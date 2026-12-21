@@ -40,8 +40,8 @@ const CONFIG = {
                  text: 'The San Francisco mint is buying. Silver sells for $60 this round.' },
     strike:    { title: 'Miners’ Strike', tint: '#A8321E', wageFactor: 2,
                  text: 'The crews want a raise. Wages are doubled this round.' },
-    tax:       { title: 'Tax Collector',  tint: '#6B5036', tax: 15,
-                 text: 'The territorial tax man rides in. Both players pay $15 now.' },
+    tax:       { title: 'Tax Collector',  tint: '#6B5036', taxRate: 0.1,
+                 text: 'The territorial tax man rides in. Each camp pays 10% of its cash now.' },
     assayer:   { title: 'Assayer’s Tip',  tint: '#2F5F8A', reveal: 2,
                  text: 'A friendly assayer marks the ground. Two face-down tiles are flipped.' },
     rockslide: { title: 'Rockslide',      tint: '#6F665A',
@@ -436,9 +436,11 @@ function startEvent() {
   fx.sound('event');
   addLog(`Event: ${ev.title}.`);
 
-  if (ev.tax) {
-    state.players.forEach(p => { p.cash = Math.max(0, p.cash - ev.tax); });
-    addLog(`The tax collector took $${ev.tax} from each camp.`);
+  if (ev.taxRate) {
+    // A share of cash, rounded down: it barely touches a struggling camp and hits the leader hardest.
+    const taken = state.players.map(p => Math.floor(p.cash * ev.taxRate));
+    state.players.forEach((p, i) => { p.cash -= taken[i]; });
+    addLog(`The tax collector took $${taken[0]} from ${playerName(0)} and $${taken[1]} from ${playerName(1)}.`);
   }
 
   if (ev.reveal) {

@@ -74,7 +74,7 @@ At the start of each round one event card is drawn and applies to that round onl
 | Copper Glut | Copper sells for $7. |
 | Silver Rush | Silver sells for $60. |
 | Miners' Strike | Wages are doubled. |
-| Tax Collector | Both players pay $15 now. |
+| Tax Collector | Each player pays 10% of their cash now, rounded down. |
 | Assayer's Tip | Two random face-down tiles are flipped. A cave-in flipped this way is safely shored up and becomes dirt. |
 | Rockslide | One random face-up dirt tile with no miner on it turns to stone. |
 | Quiet Day | Nothing happens. |
