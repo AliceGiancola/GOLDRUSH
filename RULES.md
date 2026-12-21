@@ -1,0 +1,85 @@
+# Gold Rush: Rules
+
+Two prospectors share one mountain. Dig, mine, haul ore back to camp and sell it.
+**Win** by reaching **$1,000**, or by leaving your rival unable to pay wages.
+
+## Setup
+
+- The board is an **8×8 grid**. Player 1 (Blue) has a camp in the top-left corner (A1). Player 2 (Rose) has a camp in the bottom-right corner (H8).
+- Every other tile starts **face-down**. The layout is random but mirrored, so both players get an identical mountain.
+- The 62 hidden tiles are:
+
+  | Tile | Count | Notes |
+  |---|---|---|
+  | Dirt | 28 | Open ground |
+  | Stone | 14 | Takes a second dig to clear |
+  | Copper vein | 8 | $10 per ore |
+  | Silver vein | 4 | $25 per ore |
+  | Gold vein | 4 | $60 per ore |
+  | Cave-in | 4 | Ends your turn when dug |
+
+- The tiles next to each camp are always dirt, so both players have a safe start.
+- Each player starts with **$150** and **1 miner** at their camp.
+
+## Turns
+
+- Player 1 takes a turn, then Player 2. That makes one **round**.
+- On your turn you have **3 action points (AP)**. Unused AP is lost.
+
+| Action | Cost | What it does |
+|---|---|---|
+| **Move** | 1 AP | Move one miner to a neighbouring tile (up, down, left or right). The tile must be face-up and not stone. You can't enter your rival's camp. |
+| **Dig** | 1 AP | Flip a face-down tile next to one of your miners. If it's stone, dig it again to turn it into dirt. |
+| **Mine** | 1 AP | A miner standing on a vein takes 1 ore, or 2 with a Steel Pick, if it has room to carry it. |
+| **Haul** | 1 AP | A miner standing in your camp sells all the ore it carries. |
+| **Buy** | free | Buy an upgrade from the shop, any time during your turn. |
+| **Blast** | 1 AP | Use a stick of Dynamite (see Upgrades). |
+
+- Each miner can carry **2 ore**, or **6** with a Mine Cart. Ore isn't money until it's hauled to camp and sold.
+- **Cave-in:** if you dig a cave-in, your turn ends immediately and the tile becomes dirt.
+
+## Veins
+
+- Each vein can be mined **3 times**. After that it runs dry and turns into dirt. A counter on the tile shows how many times it has been mined.
+- **Veins grow.** At the start of every round, each face-up vein picks one neighbouring tile (face-down or dirt) to spread into at the end of the round. The board shows these targets as dashed outlines, so both players can see them coming.
+  - Copper and silver spread every round.
+  - Gold spreads every **second** round.
+- The new tile becomes a fresh vein of the same metal. If it was face-down, it stays face-down until someone digs it.
+
+## Upgrades
+
+Upgrades belong to the player, so they apply to all of that player's miners.
+
+| Upgrade | Price | Effect |
+|---|---|---|
+| **Steel Pick** | $60 | Mine 2 ore per action instead of 1. |
+| **Mine Cart** | $80 | Each miner carries 6 ore instead of 2. |
+| **Second Miner** | $120 | A second miner appears in your camp. Maximum 2 miners. Adds $10 to your wages. |
+| **Dynamite** | $40 each | Costs 1 AP to use. Pick a tile up to 2 steps from one of your miners: the 3×3 area around it is flipped face-up and all stone in it is cleared. A cave-in hit by a blast collapses harmlessly. Any **rival miner** caught in the blast is sent back to their camp and loses the ore it was carrying. |
+
+## Money and wages
+
+- At the **end of every round**, each player pays **$10 per miner** in wages.
+- **Bankrupt:** if you can't pay your wages in full, you lose.
+  - If both players go bankrupt in the same round, whoever had more cash before wages wins. If that's equal too, it's a draw.
+- **Win:** the moment a sale takes you to **$1,000 or more**, you win.
+- **Time limit:** if nobody has won after **round 30**, the player with the most cash wins.
+
+## Events (added in Phase 4)
+
+At the start of each round one event card is drawn and applies to that round only:
+
+| Event | Effect |
+|---|---|
+| Gold Fever | Gold sells for $90. |
+| Copper Glut | Copper sells for $5. |
+| Silver Rush | Silver sells for $40. |
+| Miners' Strike | Wages are doubled. |
+| Tax Collector | Both players pay $15 now. |
+| Assayer's Tip | Two random face-down tiles are flipped. |
+| Rockslide | One random face-up dirt tile with no miner on it turns to stone. |
+| Quiet Day | Nothing happens. |
+
+## Computer opponent (added in Phase 5)
+
+In one-player mode, the computer plays Player 2.

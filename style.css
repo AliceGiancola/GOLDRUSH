@@ -1,0 +1,90 @@
+:root {
+  --bg: #17130F;
+  --panel: #221C16;
+  --panel-2: #2A221B;
+  --line: #3A3026;
+  --line-strong: #5A4C3C;
+  --text: #F3EBDD;
+  --muted: #B8AA94;
+
+  --copper: #D9824A;
+  --silver: #C9D1DA;
+  --gold: #F2C94C;
+
+  --p1: #6FA8FF;
+  --p2: #F27A9B;
+
+  --tile: 60px;
+  --display: 'Alfa Slab One', Georgia, serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 14px;
+}
+
+button { font-family: inherit; cursor: pointer; }
+
+.muted { color: var(--muted); }
+
+.app {
+  max-width: 1232px;
+  margin: 0 auto;
+  padding: 20px 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.brand { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.brand h1 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 34px; letter-spacing: 1px; color: var(--gold); }
+.brand p { margin: 0; }
+
+.prices { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.layout { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.col-left { flex: 1 1 250px; }
+.col-board { flex: 0 0 auto; }
+.col-right { flex: 1 1 270px; }
+
+.price-chip { padding: 6px 12px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); }
+
+.shop { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.shop-item {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.shop-item .muted { font-size: 13px; }
+.shop-item .price { font-weight: 700; color: var(--gold); }
+
+.placeholder {
+  width: calc(var(--tile) * 8 + 28px);
+  height: calc(var(--tile) * 8 + 28px);
+  margin: 0;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--line-strong);
+  border-radius: 12px;
+  color: var(--muted);
+}

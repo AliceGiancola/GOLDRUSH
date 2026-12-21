@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gold Rush</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1>GOLD RUSH</h1>
+        <p id="round-info" class="muted">Round 1 · First to $1,000 wins, or bankrupt your rival</p>
+      </div>
+      <div id="prices" class="prices" aria-label="Ore prices"></div>
+    </header>
+
+    <main class="layout">
+      <div id="players" class="col col-left"></div>
+      <div id="board-wrap" class="col col-board">
+        <p class="placeholder">The board arrives in Phase 1.</p>
+      </div>
+      <div id="side" class="col col-right"></div>
+    </main>
+
+    <section id="shop" class="shop" aria-label="Upgrade shop"></section>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
