@@ -1,4 +1,4 @@
-// Gold Rush: game rules, state and drawing.
+// Calaveras County: game rules, state and drawing.
 // Every number here comes from RULES.md. Change it in both places.
 
 const CONFIG = {

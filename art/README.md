@@ -1,4 +1,4 @@
-# Artwork for Gold Rush
+# Artwork for Calaveras County
 
 Put picture files in this folder and the game uses them on its own. A file that
 is missing keeps the game's built-in drawing, so you can add them one at a time.
