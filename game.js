@@ -1378,7 +1378,7 @@ function renderPlayers() {
     return `
       <section class="card player-card${active ? ' active' : ''}" style="--pc:${info.color}">
         <div class="card-head">
-          <h2 style="color:${info.color}">${playerName(i)} · ${info.camp}</h2>
+          <h2 style="color:${info.color}">${playerName(i)}</h2>
           ${!active ? '<span class="waiting">Waiting</span>'
             : (i === 1 && settings.vsComputer) ? '<span class="stamp">Its turn</span>' : '<span class="stamp">Your turn</span>'}
         </div>
@@ -1412,23 +1412,12 @@ function renderSide() {
   const canBlast = !locked && Object.keys(blastCentres()).length > 0;
   const outOfActions = p.miners.every(x => x.ap <= 0);
 
-  let hint;
-  if (state.over) hint = 'Game over.';
-  else if (locked) hint = '<span class="thinking" style="--pc:' + info.color + '">The computer is working its claim</span>';
-  else if (state.mode === 'blast') hint = 'Choose where to blast, up to 2 steps from this miner. The 3×3 area is blown open and any rival miner caught in it is sent home, even on a shop. Buildings and camps stand firm.';
-  else if (outOfActions) hint = `No actions left. The turn ends in ${CONFIG.autoEndDelay / 1000} seconds.`;
-  else if (here.type === 'town' && state.deeds[here.building]) {
-    const d = state.deeds[here.building];
-    const b = CONFIG.buildings[here.building];
-    const cost = deedCost(here.building);
-    hint = d.owner === state.current ? `You own the ${b.label}.`
-      : `${b.label}: ${b.text} ` + (cost > p.cash ? `You need $${cost} to buy it.` : '');
-  } else if (sellable) hint = `Sell ${carried(m)} ore here for $${cargoValue(m)}. Prices drop as you sell.`;
-  else if (pullable) hint = `This ${here.type} vein is staked by ${playerName(1 - state.current)}. Pull the stake up (1 action) before you can mine it.`;
-  else if (amount) hint = `A ${here.type} vein. Mine it for ${amount} ore.` + (canStake() ? ' Stake it so only you can mine it.' : '');
-  else if (isOre(here.type) && carried(m) >= capacity(state.current)) hint = 'Load full. Take it to the Assay Office in the centre to sell.';
-  else hint = 'Boot: walk. Pick: dig to explore. To buy a shop, walk a miner onto it.';
-
+  // Only a short line when it matters; the buttons and board say the rest.
+  let hint = '';
+  if (state.over) hint = '';
+  else if (locked) hint = '<span class="thinking" style="--pc:' + info.color + '">Computer’s turn</span>';
+  else if (state.mode === 'blast') hint = 'Pick a tile to blast.';
+  else if (outOfActions) hint = `Turn ends in ${CONFIG.autoEndDelay / 1000} seconds`;
   const tabs = p.miners.length > 1 ? `<div class="miner-tabs">${p.miners.map((x, k) =>
     `<button class="btn tab${k === state.selected ? ' on' : ''}" data-action="select" data-key="${k}" ${locked || state.over ? 'disabled' : ''}>${minerName(state.current, k)} <span class="ap">${'●'.repeat(Math.max(0, x.ap))}${'○'.repeat(Math.max(0, actionsFor(state.current) - x.ap))}</span></button>`).join('')}</div>` : '';
   const pips = Array.from({ length: actionsFor(state.current) }, (_, k) =>
@@ -1454,11 +1443,11 @@ function renderSide() {
   document.getElementById('side').innerHTML = `
     <section class="card">
       <div class="card-head">
-        <h2>${playerName(state.current)} · ${name}</h2>
+        <h2 style="color:${info.color}">${name}</h2>
         <div class="pips" aria-label="${m.ap} actions left for this miner">${pips}</div>
       </div>
       ${tabs}
-      <p class="muted small">${hint}</p>
+      ${hint ? `<p class="muted small">${hint}</p>` : ''}
       <div class="actions">${buttons.join('')}</div>
     </section>
     ${eventCard()}`;
@@ -1521,7 +1510,7 @@ function renderPrices() {
 
 // The shops: what each gives, and who owns it or what it costs.
 function renderTown() {
-  document.getElementById('shop').innerHTML = `<h2 class="town-title">Shops · walk a miner onto one to buy it</h2>` +
+  document.getElementById('shop').innerHTML = '' +
     SHOPS.map(key => {
       const b = CONFIG.buildings[key];
       const d = state.deeds[key];
@@ -1630,7 +1619,7 @@ window.addEventListener('resize', fitBoard);
 function render() {
   if (!isBotTurn()) nextMinerIfDone();
   document.getElementById('round-info').textContent =
-    `Round ${state.round} · Own ${CONFIG.deedsToWin} of ${SHOPS.length} shops to win`;
+    `Round ${state.round}`;
   renderPrices();
   renderPlayers();
   renderBoard();
