@@ -13,9 +13,9 @@ Two prospectors share one mountain. Dig, mine, haul ore back to camp and sell it
   |---|---|---|
   | Dirt | 28 | Open ground |
   | Stone | 14 | Takes a second dig to clear |
-  | Copper vein | 8 | $10 per ore |
-  | Silver vein | 4 | $25 per ore |
-  | Gold vein | 4 | $60 per ore |
+  | Copper vein | 8 | $15 per ore |
+  | Silver vein | 4 | $40 per ore |
+  | Gold vein | 4 | $90 per ore |
   | Cave-in | 4 | Ends your turn when dug |
 
 - The tiles next to each camp are always dirt, so both players have a safe start.
@@ -41,9 +41,8 @@ Two prospectors share one mountain. Dig, mine, haul ore back to camp and sell it
 ## Veins
 
 - Each vein can be mined **3 times**. After that it runs dry and turns into dirt. A counter on the tile shows how many times it has been mined.
-- **Veins grow.** At the start of every round, each face-up vein picks one neighbouring tile (face-down or dirt) to spread into at the end of the round. The board shows these targets as dashed outlines, so both players can see them coming.
-  - Copper and silver spread every round.
-  - Gold spreads every **second** round.
+- **Veins grow.** At the start of every round, each face-up vein picks one neighbouring tile (face-down or dirt) to spread into at the end of the round. The board shows these targets as dashed outlines, so both players can see them coming. Copper, silver and gold all spread every round.
+- A vein that runs dry during the round doesn't spread.
 - The new tile becomes a fresh vein of the same metal. If it was face-down, it stays face-down until someone digs it.
 
 ## Upgrades
@@ -71,9 +70,9 @@ At the start of each round one event card is drawn and applies to that round onl
 
 | Event | Effect |
 |---|---|
-| Gold Fever | Gold sells for $90. |
-| Copper Glut | Copper sells for $5. |
-| Silver Rush | Silver sells for $40. |
+| Gold Fever | Gold sells for $135. |
+| Copper Glut | Copper sells for $7. |
+| Silver Rush | Silver sells for $60. |
 | Miners' Strike | Wages are doubled. |
 | Tax Collector | Both players pay $15 now. |
 | Assayer's Tip | Two random face-down tiles are flipped. |

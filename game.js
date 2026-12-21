@@ -16,9 +16,9 @@ const CONFIG = {
   tileCounts: { dirt: 28, stone: 14, copper: 8, silver: 4, gold: 4, cavein: 4 },
 
   ore: {
-    copper: { label: 'Copper', price: 10, spreadEvery: 1, color: '#D9824A' },
-    silver: { label: 'Silver', price: 25, spreadEvery: 1, color: '#C9D1DA' },
-    gold:   { label: 'Gold',   price: 60, spreadEvery: 2, color: '#F2C94C' },
+    copper: { label: 'Copper', price: 15, spreadEvery: 1, color: '#D9824A' },
+    silver: { label: 'Silver', price: 40, spreadEvery: 1, color: '#C9D1DA' },
+    gold:   { label: 'Gold',   price: 90, spreadEvery: 1, color: '#F2C94C' },
   },
 
   upgrades: {
