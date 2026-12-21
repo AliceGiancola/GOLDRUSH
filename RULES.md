@@ -26,7 +26,7 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 | Pick | $350 | Mine 2 ore per action instead of 1. |
 | Mine Cart | $200 | Each miner carries 10 ore instead of 4. |
 | Stakes | $350 | Stake veins, free and as often as you like: only you can mine a staked vein (see Claims). |
-| Dynamite | $200 | One blast per turn (see Dynamite). |
+| Dynamite | $200 | A blast every 3rd turn (see Dynamite). |
 
 - **Buying a shop:** you can only buy a shop with a miner **standing on its tile**. He uses **1 action** to buy it, for the price in the table: the four strongest shops cost $350, the other two $200.
 - When a shop is bought, a **popup** says what the new owner can now do.
@@ -72,7 +72,7 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 
 ## Dynamite
 
-- The Dynamite owner may blast **once per turn**: pick a tile up to 2 steps from the selected miner. The 3×3 area around it is flipped face-up, stone is cleared and cave-ins collapse harmlessly.
+- The Dynamite owner may blast **once every 3 turns**: after a blast, the button reads "Blast in 2", then "Blast in 1", and it is ready again on your third turn. To blast, pick a tile up to 2 steps from the selected miner. The 3×3 area around it is flipped face-up, stone is cleared and cave-ins collapse harmlessly.
 - Rival miners in the area are sent back to their camp and lose what they carry. Stakes in the area are destroyed.
 - **Buildings and camps are never damaged**, but miners standing on a shop are caught in the blast.
 
@@ -89,8 +89,7 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 
 ## Events
 
-- In about **1 round in 7**, a **telegraph** announces an event. It starts next round and lasts **2 rounds**, so you can plan for it. Only one event is in play or announced at a time. When there's no event and none announced, no event card is shown.
-- Events affect the shared market price.
+- In about **1 round in 7**, an event starts at the beginning of the round and lasts **2 rounds**. It pops up on screen when it starts, and a small chip beside the prices shows it and the rounds it has left. Only one event runs at a time.
 
 | Event | Effect |
 |---|---|
@@ -98,9 +97,10 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 | Copper Glut | Copper sells for half price. |
 | Silver Rush | Silver sells for 50% more. |
 | Miners' Strike | Wages are doubled. |
-| Tax Collector | When it starts, each player pays 10% of their cash, rounded down. |
-| Assayer's Tip | When it starts, three random face-down tiles are flipped. A cave-in flipped this way becomes dirt. |
-| Rockslide | When it starts, two random face-up dirt tiles with no miner on them turn to stone. |
+
+## Tutorial
+
+- The first time the game opens it offers a short tutorial. **Tutorial** at the top of the screen runs it again at any time. Each step lights up the part of the screen it talks about.
 
 ## Ending the game
 

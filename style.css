@@ -6,8 +6,9 @@
   --table-light: #3A2719;
   --on-table: #F2E6CB;
   --on-table-muted: #CDB894;
-  --paper: #F1E3C3;
-  --paper-2: #E6D3A8;
+  --paper: #ECE0CF;     /* matches art/paper-card.jpg */
+  --paper-2: #DCCDB8;
+  --paper-card: url("art/paper-card.jpg") 34 fill / 12px stretch;   /* worn old card: the edge keeps its size, the middle stretches */
   --rule: #8A6A45;
   --ink: #2B1D12;
   --ink-soft: #5E4934;
@@ -129,6 +130,16 @@ button { font-family: inherit; cursor: pointer; }
 .layout { display: grid; grid-template-columns: clamp(230px, 21vw, 370px) auto clamp(290px, 23vw, 400px); justify-content: center; gap: 18px; align-items: start; }
 .col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .layout > .col:not(#board-wrap) { overflow-y: auto; overflow-x: hidden; padding: 4px; margin: -4px; }
+/* The left column glows in the colour of whoever's turn it is. */
+.layout > .col#players {
+  align-self: stretch;
+  margin: -8px;
+  padding: 12px 10px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, var(--turn, #3A2719), color-mix(in srgb, var(--turn, #3A2719) 55%, #120B06));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .35), 0 0 22px color-mix(in srgb, var(--turn, #3A2719) 60%, transparent);
+  transition: background .4s, box-shadow .4s;
+}
 @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
 
 /* ---------- paper cards with a double rule */
@@ -141,12 +152,8 @@ button { font-family: inherit; cursor: pointer; }
   display: flex;
   flex-direction: column;
   gap: 12px;
-  box-shadow:
-    inset 0 0 0 5px var(--paper),
-    inset 0 0 0 6px var(--rule),
-    inset 0 0 0 8px var(--paper),
-    inset 0 0 0 9px rgba(138, 106, 69, .55),
-    0 6px 16px rgba(0, 0, 0, .45);
+  border-image: var(--paper-card);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .45);
   padding: 16px 18px;
   gap: 8px;
 }
@@ -156,13 +163,7 @@ button { font-family: inherit; cursor: pointer; }
 
 .player-card { transform: rotate(-.4deg); }
 .player-card + .player-card { transform: rotate(.5deg); }
-.player-card.active { box-shadow:
-    inset 0 0 0 6px var(--paper),
-    inset 0 0 0 8px var(--pc),
-    inset 0 0 0 10px var(--paper),
-    inset 0 0 0 11px var(--pc),
-    0 0 0 3px rgba(242, 193, 78, .55),
-    0 8px 20px rgba(0, 0, 0, .55); }
+.player-card.active { outline: 2.5px solid var(--pc); outline-offset: -11px; box-shadow: 0 0 0 3px rgba(242, 193, 78, .55), 0 8px 20px rgba(0, 0, 0, .55); }
 
 /* rubber stamp */
 .stamp {
@@ -349,7 +350,8 @@ button { font-family: inherit; cursor: pointer; }
 .btn.primary:hover:not(:disabled) { background: #BC3C25; }
 .btn.ready { background: var(--ochre); border-color: #6E4F10; color: var(--ink); box-shadow: 0 2px 0 #6E4F10; }
 .btn.ready:hover:not(:disabled) { background: #D9A63A; }
-.btn.danger { background: var(--red-dark); border-color: #3A0F08; color: #FFE3D6; box-shadow: 0 2px 0 #3A0F08; }
+.btn.danger { background: var(--red-dark); border-color: #3A0F08; color: #FFF6EC; box-shadow: 0 2px 0 #3A0F08; font-weight: 700; }
+.btn.danger:hover:not(:disabled) { background: #8E2A18; color: #FFF6EC; }   /* the pointer is still on it when it asks "Sure?" */
 .btn.pulse { animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 50% { box-shadow: 0 2px 0 var(--red-dark), 0 0 0 6px rgba(168, 50, 30, .3); } }
 @media (prefers-reduced-motion: reduce) { .btn.pulse { animation: none; } .bar > div { transition: none; } }
@@ -372,18 +374,18 @@ button { font-family: inherit; cursor: pointer; }
 
 /* ---------- general store */
 .shop { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; container-type: inline-size; }
-/* Narrow column: names wrap and the one-line description hides (it is still in the tooltip). */
+/* Narrow column: names wrap and the one-line description hides. */
 @container (max-width: 340px) {
   .shop .shop-text b { white-space: normal; line-height: 1.05; }
   .shop .shop-text .muted { display: none; }
 }
 .town-title { grid-column: 1 / -1; margin: 0; font-family: var(--label); font-weight: 400; font-size: 15px; color: var(--on-table-muted); letter-spacing: .5px; }
-.shop-item.owned-0 { box-shadow: inset 0 0 0 4px var(--paper), inset 0 0 0 6px var(--p1), 0 4px 10px rgba(0, 0, 0, .4); }
-.shop-item.owned-1 { box-shadow: inset 0 0 0 4px var(--paper), inset 0 0 0 6px var(--p2), 0 4px 10px rgba(0, 0, 0, .4); }
+.shop-item.owned-0 { outline: 2.5px solid var(--p1); outline-offset: -6px; }
+.shop-item.owned-1 { outline: 2.5px solid var(--p2); outline-offset: -6px; }
 .shop-status { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; }
 .shop-status .price { font-family: var(--display); font-size: 15px; }
 .shop-status .small { font-size: 11px; }
-.shop-item { flex-direction: row; align-items: center; gap: 6px; padding: 7px 9px; cursor: help; box-shadow: inset 0 0 0 4px var(--paper), inset 0 0 0 5px var(--rule), 0 4px 10px rgba(0, 0, 0, .4); }
+.shop-item { flex-direction: row; align-items: center; gap: 6px; padding: 7px 9px; border-image: url("art/paper-card.jpg") 34 fill / 7px stretch; box-shadow: 0 4px 10px rgba(0, 0, 0, .4); }
 .shop-item > svg { width: 24px; height: 24px; flex: none; }
 .shop-swatch { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 4px; background: var(--hue); border: 1.5px solid var(--ink); }
 .shop-swatch svg { width: 24px; height: 24px; background: #F6ECD6; border-radius: 3px; }
@@ -406,27 +408,10 @@ button { font-family: inherit; cursor: pointer; }
 .price-chip.changed { outline-color: var(--ochre); border-style: solid; border-color: var(--red); }
 .price-chip s { color: var(--ink-soft); }
 
-/* ---------- event card: a printed card with a tinted, engraved picture */
-.event-card { flex-direction: row; align-items: center; gap: 12px; transform: rotate(.6deg); padding: 12px 14px; }
-.event-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.event-card.telegraph { outline: 2px dashed var(--tint); outline-offset: -14px; }
-.event-art {
-  flex: none;
-  width: 78px;
-  height: 56px;
-  border-radius: 8px;
-  display: grid;
-  place-items: center;
-  background: var(--tint) var(--grain);
-  box-shadow: inset 0 0 0 2px rgba(43, 29, 18, .55), inset 0 0 22px rgba(0, 0, 0, .25);
-  position: relative;
-  overflow: hidden;
-}
-.event-art::before { content: ''; position: absolute; inset: 0; background-image: repeating-linear-gradient(135deg, rgba(0, 0, 0, .12) 0 1px, transparent 1px 5px); }
-.event-art svg { position: relative; width: 74px; height: 52px; }
-.event-card .eyebrow { margin-top: 2px !important; font-size: 12px; }
-.event-title { font-family: var(--display) !important; font-size: 19px !important; letter-spacing: 0 !important; color: var(--ink); }
-.event-text { font-size: 12px; font-style: italic; color: var(--ink-soft); }
+/* ---------- events: a chip in the header while one runs; the popup shows the engraving */
+.event-chip { border-color: var(--tint); color: var(--tint); font-weight: 700; }
+.event-pop .popup-icon { width: 84px; }
+.event-pop .popup-icon svg { width: 76px; height: 54px; background: none; }
 
 /* ---------- animations (all are entrances or one-offs; reduced motion turns them off) */
 .board-frame { position: relative; isolation: isolate; }   /* keeps tile layers below the overlay */
@@ -480,11 +465,9 @@ button { font-family: inherit; cursor: pointer; }
 .cash.fx-pop { animation: pop .5s ease-out; }
 @keyframes pop { 40% { transform: scale(1.12); color: var(--red); } }
 
-.event-card.fx-deal { animation: deal .55s ease-out; }
-@keyframes deal { from { transform: translateY(-18px) rotate(-6deg); opacity: .2; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .tile svg, .tile-img, .board-frame, .cash, .event-card, .miner-fig.chosen::after { animation: none !important; }
+  .tile svg, .tile-img, .board-frame, .cash, .miner-fig.chosen::after { animation: none !important; }
   .float { animation: float-fade 1.3s linear; transform: translate(-50%, -10px); }
   @keyframes float-fade { from, 75% { opacity: 1; } to { opacity: 0; } }
 }
@@ -510,12 +493,8 @@ button { font-family: inherit; cursor: pointer; }
   flex-direction: column;
   gap: 12px;
   text-align: center;
-  box-shadow:
-    inset 0 0 0 8px var(--paper),
-    inset 0 0 0 10px var(--ink),
-    inset 0 0 0 13px var(--paper),
-    inset 0 0 0 14px var(--ink),
-    0 20px 50px rgba(0, 0, 0, .6);
+  border-image: url("art/paper-card.jpg") 34 fill / 18px stretch;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .6);
 }
 .dialog h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 40px; line-height: 1.1; }
 .dialog p { margin: 0; }
@@ -550,7 +529,9 @@ button { font-family: inherit; cursor: pointer; }
   padding: 18px 20px;
   background: var(--paper) var(--grain); color: var(--ink);
   border-radius: 4px;
-  box-shadow: inset 0 0 0 4px var(--paper), inset 0 0 0 7px var(--hue), 0 18px 50px rgba(0, 0, 0, .7);
+  border-image: url("art/paper-card.jpg") 34 fill / 14px stretch;
+  outline: 3px solid var(--hue); outline-offset: -12px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .7);
   animation: popup-in .35s cubic-bezier(.2, 1.4, .4, 1);
 }
 .popup-card h2 { margin: 2px 0 6px; font-family: var(--display); font-weight: 400; font-size: 24px; line-height: 1.1; color: var(--pc); }
@@ -560,3 +541,29 @@ button { font-family: inherit; cursor: pointer; }
 .popup-icon svg { width: 52px; height: 52px; background: #F6ECD6; border-radius: 4px; }
 @keyframes popup-in { from { transform: scale(.7); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .popup-card { animation: none; } }
+/* ---------- tutorial: a card at the bottom, and a glow on what it talks about */
+.tutorial { position: fixed; left: 0; right: 0; bottom: 18px; z-index: 95; display: grid; place-items: center; pointer-events: none; }
+.tutorial[hidden] { display: none; }
+.tutorial-card {
+  pointer-events: auto;
+  width: min(380px, calc(100vw - 32px));
+  padding: 18px 22px;
+  color: var(--ink);
+  background: var(--paper);
+  border-image: url("art/paper-card.jpg") 34 fill / 14px stretch;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .7);
+  text-align: center;
+  animation: popup-in .3s cubic-bezier(.2, 1.4, .4, 1);
+}
+.tutorial-card h2 { margin: 0 0 4px; font-family: var(--display); font-weight: 400; font-size: 22px; }
+.tutorial-card p { margin: 0 0 8px; }
+.tutorial-card .eyebrow { margin: 0; color: var(--ink-soft); font-size: 12px; }
+.tutorial-buttons { display: flex; gap: 8px; justify-content: center; margin-top: 6px; }
+.tutorial-buttons .btn { min-height: 34px; padding: 0 18px; }
+.tut-focus { position: relative; z-index: 6; outline: 3px solid #FFE27A !important; outline-offset: 2px; animation: tut-glow 1.2s ease-in-out infinite; }
+.tile.tut-focus { outline-offset: -3px; }
+@keyframes tut-glow { 50% { outline-color: #FFF6DD; filter: brightness(1.12); } }
+@media (prefers-reduced-motion: reduce) { .tut-focus, .tutorial-card { animation: none; } }
+
+/* Unexplored ground sits a shade darker than dug dirt. */
+.tile.hid .tile-img { filter: brightness(.72) saturate(.85); }
