@@ -6,7 +6,6 @@ const CONFIG = {
   actionPoints: 3,
   startCash: 300,
   winCash: 1000,
-  maxRounds: 30,
   wagePerMiner: 7,
   maxMiners: 2,
   carry: { base: 2, withCart: 6 },
@@ -18,7 +17,7 @@ const CONFIG = {
   spreadChance: 1 / 3,
 
   // Chance of an event card each round (never in round 1).
-  eventChance: 1 / 3,
+  eventChance: 1 / 7,
 
   // Hidden tile counts for the whole board (mirrored, so each half gets half).
   tileCounts: { dirt: 28, stone: 14, copper: 8, silver: 4, gold: 4, cavein: 4 },
@@ -530,15 +529,35 @@ function endRound() {
       const winner = before[0] > before[1] ? 0 : 1;
       gameOver(winner, `Both went bankrupt, but ${playerName(winner)} had more cash before wages.`);
     }
-  } else if (state.round >= CONFIG.maxRounds) {
-    const [a, b] = state.players.map(p => p.cash);
-    if (a === b) gameOver(null, `Round ${CONFIG.maxRounds} ended with both players on $${a}.`);
-    else {
-      const winner = a > b ? 0 : 1;
-      gameOver(winner, `Round ${CONFIG.maxRounds} ended and ${playerName(winner)} had the most cash.`);
-    }
   }
 }
+
+// The players call the game: whoever has the most cash wins.
+function callGame() {
+  if (state.over) return;
+  const [a, b] = state.players.map(p => p.cash);
+  if (a === b) gameOver(null, `The game was called in round ${state.round} with both players on $${a}.`);
+  else {
+    const winner = a > b ? 0 : 1;
+    gameOver(winner, `The game was called in round ${state.round}, and ${playerName(winner)} had the most cash.`);
+  }
+}
+
+// "New game" and "End game" ask for a second click while a game is running,
+// so one stray click can't throw a game away.
+const confirmFor = { key: null, timer: null };
+function confirmed(key) {
+  if (state.over || confirmFor.key === key) {
+    confirmFor.key = null;
+    return true;
+  }
+  confirmFor.key = key;
+  clearTimeout(confirmFor.timer);
+  confirmFor.timer = setTimeout(() => { confirmFor.key = null; render(); }, 4000);
+  return false;
+}
+const askNewGame = () => { if (confirmed('new')) newGame(); };
+const askEndGame = () => { if (confirmed('endgame')) callGame(); };
 
 function endTurn() {
   if (state.over) return;
@@ -830,19 +849,26 @@ function tileLabel(tile) {
   return tile.type;
 }
 
-// A painted wooden token with the player's number, so colour isn't the only clue.
-function minerToken(playerIndex) {
-  const art = `miner-${CONFIG.players[playerIndex].art}`;
-  if (ART.has(art)) {
-    // The artist's figure, with a small number badge so colour isn't the only clue.
-    return `<span class="miner-fig" aria-hidden="true"><img src="${artUrl(art)}" alt="">` +
-      `<span class="miner-badge" style="background:${CONFIG.players[playerIndex].color}">${playerIndex + 1}</span></span>`;
-  }
-  // Built-in figure until the art arrives: a prospector with hat, beard and pick,
-  // his shirt in the camp's colour.
+// A miner on the board: the figure, a number badge (so colour isn't the only clue)
+// and a nugget for each ore it carries.
+function minerToken(playerIndex, miner) {
   const col = CONFIG.players[playerIndex].color;
+  const art = `miner-${CONFIG.players[playerIndex].art}`;
+  const figure = ART.has(art) ? `<img src="${artUrl(art)}" alt="">` : drawnMiner(col);
+  const nuggets = [];
+  for (const type of ['gold', 'silver', 'copper']) {
+    for (let n = 0; n < miner.ore[type]; n++) nuggets.push(`<i style="background:${CONFIG.ore[type].color}"></i>`);
+  }
+  return `<span class="miner-fig" aria-hidden="true">${figure}` +
+    (nuggets.length ? `<span class="cargo">${nuggets.join('')}</span>` : '') +
+    `<span class="miner-badge" style="background:${col}">${playerIndex + 1}</span></span>`;
+}
+
+// Built-in figure until the art arrives: a prospector with hat, beard and pick,
+// his shirt in the camp's colour.
+function drawnMiner(col) {
   const ink = '#2A1C12';
-  const figure =
+  return (
     `<svg viewBox="0 0 30 44" aria-hidden="true">` +
     // pick over the shoulder
     `<path d="M21 6 L9 26" stroke="#6B4A2B" stroke-width="1.8" stroke-linecap="round"/>` +
@@ -860,9 +886,7 @@ function minerToken(playerIndex) {
     `<circle cx="15" cy="11" r="3.6" fill="#E2B98F" stroke="${ink}" stroke-width=".8"/>` +
     `<path d="M11.6 11.5 Q15 18 18.4 11.5 Q15 14 11.6 11.5 Z" fill="#5A3A22" stroke="${ink}" stroke-width=".5"/>` +
     `<path d="M8.5 8 H21.5 M11.5 8 Q12 3 15 3 Q18 3 18.5 8" fill="#7A5A3A" stroke="${ink}" stroke-width="1"/>` +
-    `</svg>`;
-  return `<span class="miner-fig drawn" aria-hidden="true">${figure}` +
-    `<span class="miner-badge" style="background:${col}">${playerIndex + 1}</span></span>`;
+    `</svg>`);
 }
 
 // ---------------------------------------------------------------- artwork files
@@ -910,14 +934,17 @@ function renderBoard() {
       let tokens = '';
       let who = [];
       state.players.forEach((p, i) => p.miners.forEach(m => {
-        if (m.r === r && m.c === c) { tokens += minerToken(i); who.push(playerName(i) + ' miner'); }
+        if (m.r === r && m.c === c) {
+          tokens += minerToken(i, m);
+          who.push(`${playerName(i)} miner carrying ${carried(m) ? cargoWords(m) : 'nothing'}`);
+        }
       }));
 
-      let label = `${tileName(r, c)}, ${tileLabel(tile)}`;
+      let label = tileLabel(tile);
       if (who.length) label += `, ${who.join(', ')}`;
-      if (action === 'move') label += ', click to move here (1 AP)';
-      if (action === 'dig') label += ', click to dig (1 AP)';
-      if (action === 'blast') label += ', click to blast here (1 AP)';
+      if (action === 'move') label += ', click to walk here (1 action)';
+      if (action === 'dig') label += tile.revealed ? ', click to break the stone (1 action)' : ', click to dig and explore (1 action)';
+      if (action === 'blast') label += ', click to blast here (1 action)';
       if (spread) label += `, ${spread} spreads here at the end of the round`;
 
       const effect = state.fx.tiles[key];
@@ -933,29 +960,36 @@ function renderBoard() {
         ? `<img class="tile-img" src="${artUrl(artName)}" alt=""><svg viewBox="0 0 60 60" aria-hidden="true">${spreadArt}</svg>`
         : `<svg viewBox="0 0 60 60" aria-hidden="true">${tileArt(tile)}${spreadArt}</svg>`;
 
+      // Walking and digging look different: a boot print for a walk, a pick for a dig.
+      const hint = action === 'move' || action === 'dig' ? `<span class="t-icon">${TARGET_ICONS[action]}</span>` : '';
+
       tiles += `<button class="${classes}" data-r="${r}" data-c="${c}" aria-label="${label}" title="${label}">` +
-        `${picture}${uses}` +
+        `${picture}${uses}${hint}` +
         (tokens ? `<span class="miners">${tokens}</span>` : '') + '</button>';
     }
   }
 
   // Floating text ("+2 gold", "+$90", "BOOM!") rises from the tile where it happened.
-  // A tile's top-left corner sits 14px (frame + board padding) plus 64px per step.
+  // Its position is worked out in CSS from the tile size.
   const floats = state.fx.floats.map(f =>
-    `<span class="float float-${f.kind}" style="left:${14 + f.c * 64 + 30}px; top:${14 + f.r * 64 + 10}px">${f.text}</span>`).join('');
+    `<span class="float float-${f.kind}" style="--r:${f.r}; --c:${f.c}">${f.text}</span>`).join('');
 
   document.getElementById('board-wrap').innerHTML = `
-    <div class="col-labels"><span></span>${[...LETTERS].map(l => `<span>${l}</span>`).join('')}</div>
-    <div class="board-row">
-      <div class="row-labels">${Array.from({ length: N }, (_, i) => `<span>${i + 1}</span>`).join('')}</div>
-      <div class="board-frame${state.fx.shake ? ' fx-shake' : ''}">
-        <div id="board" class="board">${tiles}</div>
-        <div class="floats" aria-hidden="true">${floats}</div>
-      </div>
-    </div>
-    <p class="legend muted">${state.mode === 'blast'
-      ? 'Red outline: blast centre. Hover to see the 3×3 area. Click anywhere else to cancel.'
-      : 'Gold outline: move there. Copper outline: dig it. Dashed outline: a vein grows here at the end of the round.'}</p>`;
+    <div class="board-frame${state.fx.shake ? ' fx-shake' : ''}">
+      <div id="board" class="board">${tiles}</div>
+      <div class="floats" aria-hidden="true">${floats}</div>
+    </div>`;
+}
+
+const TARGET_ICONS = {
+  // boot print
+  move: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3c2.6 0 3.6 2.4 3.4 5.4-.2 2.3-.9 3.6-.9 5.1H6.3C6.3 11 5 9.3 5.2 6.6 5.4 4.3 6.8 3 9 3z M6.4 15.2h5.1c.1 3-.8 5.8-2.6 5.8-1.9 0-2.6-2.6-2.5-5.8z" fill="currentColor"/><path d="M17 6.5c1.7 0 2.3 1.6 2.2 3.5-.1 1.5-.6 2.3-.6 3.3h-3.4c0-1.6-.8-2.7-.7-4.4.1-1.5 1-2.4 2.5-2.4z M15.3 14.6h3.3c.1 2-.5 3.8-1.7 3.8s-1.7-1.7-1.6-3.8z" fill="currentColor" opacity=".7"/></svg>',
+  // pickaxe
+  dig: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M3.5 8.5C8 3 16 3 20.5 8.5" stroke-width="2.6"/><path d="M12 5.5 L12 21" stroke-width="2.6"/></svg>',
+};
+
+function cargoWords(m) {
+  return Object.entries(m.ore).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${k}`).join(', ');
 }
 
 // While choosing a blast, light up the 3×3 area under the pointer or keyboard focus.
@@ -969,12 +1003,13 @@ function previewBlast(e) {
   }
 }
 
-function cartText(player) {
-  const totals = { copper: 0, silver: 0, gold: 0 };
-  player.miners.forEach(m => { for (const k in totals) totals[k] += m.ore[k]; });
-  const parts = Object.entries(totals).filter(([, n]) => n > 0)
+// One line per miner: what it carries, out of how much, and what it would sell for now.
+function loadText(player, m) {
+  const parts = Object.entries(m.ore).filter(([, n]) => n > 0)
     .map(([k, n]) => `<span style="color:${CONFIG.ore[k].ink}">${n} ${k}</span>`);
-  return parts.length ? parts.join(' · ') : '<span class="muted">Empty</span>';
+  const what = parts.length ? parts.join(' · ') : '<span class="muted">nothing</span>';
+  const worth = carried(m) ? ` <span class="muted">($${cargoValue(m)})</span>` : '';
+  return `${what} <span class="muted">· ${carried(m)}/${capacity(player)}</span>${worth}`;
 }
 
 function renderPlayers() {
@@ -999,9 +1034,8 @@ function renderPlayers() {
           <p class="muted small bar-note">${pct}% of the way to $${CONFIG.winCash.toLocaleString()}</p>
         </div>
         <dl class="stats">
-          <div><dt>Miners</dt><dd>${p.miners.length}</dd></div>
-          <div><dt>Wages</dt><dd>−$${wages(p)} / round${currentEvent().wageFactor ? ' (strike!)' : ''}</dd></div>
-          <div class="wide"><dt>In cart (up to ${capacity(p)} per miner)</dt><dd>${cartText(p)}</dd></div>
+          ${p.miners.map((m, k) => `<div class="wide"><dt>Miner ${k + 1} carries</dt><dd>${loadText(p, m)}</dd></div>`).join('')}
+          <div class="wide"><dt>Wages</dt><dd>−$${wages(p)} a round${currentEvent().wageFactor ? ' (strike!)' : ''}</dd></div>
         </dl>
         ${chips.length ? `<div class="chips">${chips.map(c => `<span style="background:${info.chip}">${c}</span>`).join('')}</div>` : ''}
       </section>`;
@@ -1015,7 +1049,6 @@ function renderSide() {
     `<span class="pip${i < state.ap ? ' on' : ''}"></span>`).join('');
 
   const here = state.board[m.r][m.c];
-  const where = `<b>${tileName(m.r, m.c)}</b>`;
   const locked = isBotTurn();   // the computer is playing: the person's controls are off
   const amount = locked ? 0 : mineAmount();
   const haulable = !locked && canHaul();
@@ -1026,10 +1059,10 @@ function renderSide() {
   else if (locked) hint = '<span class="thinking" style="--pc:' + info.color + '">The computer is working its claim</span>';
   else if (state.mode === 'blast') hint = 'Choose where to blast: any tile up to 2 steps from one of your miners. The 3×3 area around it is blown open, and any rival miner caught in it is sent home.';
   else if (state.ap <= 0) hint = 'No action points left. You can still buy upgrades, then end your turn.';
-  else if (amount) hint = `Your miner is on a ${here.type} vein at ${where}. Mine it for ${amount} ore, or move on.`;
+  else if (amount) hint = `Your miner is on a ${here.type} vein. Mine it for ${amount} ore, or move on.`;
   else if (isOre(here.type)) hint = `Your miner's load is full (${carried(m)}/${capacity(me())}). Head back to camp to haul it.`;
   else if (canHaul()) hint = `Your miner is home. Haul to sell ${carried(m)} ore for $${cargoValue(m)}.`;
-  else hint = `Your miner is on ${where}. Click a highlighted tile next to it to move or dig.`;
+  else hint = 'Boot print: walk there. Pick: dig into the rock to explore.';
   if (me().miners.length > 1 && !state.mode && !state.over && !locked) hint += ' Click your other miner to switch.';
   const haulLabel = haulable ? `Haul $${cargoValue(m)}` : 'Haul';
   const mineLabel = amount ? `Mine +${amount}` : 'Mine';
@@ -1049,11 +1082,7 @@ function renderSide() {
         <button class="btn primary${state.ap === 0 && !state.over && !locked ? ' pulse' : ''}" data-action="end" ${state.over || locked ? 'disabled' : ''}>End turn</button>
       </div>
     </section>
-    ${eventCard()}
-    <section class="card">
-      <h2>Mine log</h2>
-      <ol class="log">${state.log.map(l => `<li>${l}</li>`).join('')}</ol>
-    </section>`;
+    ${eventCard()}`;
 }
 
 // This round's event, printed like a playing card with an engraved picture.
@@ -1064,7 +1093,7 @@ function eventCard() {
       <div class="event-art" style="--tint:#5F7346">${EVENT_ICONS.quiet}</div>
       <p class="eyebrow">Round ${state.round}</p>
       <h2 class="event-title">All quiet</h2>
-      <p class="event-text">No news from town this round. Each round there’s a 1 in 3 chance of an event.</p>
+      <p class="event-text">No news from town this round. Each round there’s a 1 in ${Math.round(1 / CONFIG.eventChance)} chance of an event.</p>
     </section>`;
   }
   const ev = currentEvent();
@@ -1122,14 +1151,14 @@ function renderShop() {
     if (key === 'miner' && p.miners.length >= CONFIG.maxMiners) status = `${CONFIG.maxMiners}/${CONFIG.maxMiners} miners`;
     if (key === 'dynamite' && p.upgrades.dynamite) status = `You have ${p.upgrades.dynamite}`;
     const ok = canBuy(key) && !isBotTurn();
-    return `<div class="shop-item">
-        <div class="shop-head">
-          <div class="shop-title">${SHOP_ICONS[key]}<b>${u.label}</b></div>
-          ${status ? `<span class="owned" style="--pc:${CONFIG.players[state.current].color}">${status}</span>` : ''}
+    return `<div class="shop-item" title="${u.text}">
+        ${SHOP_ICONS[key]}
+        <div class="shop-text">
+          <b>${u.label}</b>
+          ${status ? `<span class="owned" style="--pc:${CONFIG.players[state.current].color}">${status}</span>` : `<span class="muted">${u.text}</span>`}
         </div>
-        <span class="muted">${u.text}</span>
         <button class="btn buy" data-action="buy" data-key="${key}" ${ok ? '' : 'disabled'}
-          aria-label="${who}: buy ${u.label} for $${u.price}">Buy $${u.price}</button>
+          aria-label="${who}: buy ${u.label} for $${u.price}">$${u.price}</button>
       </div>`;
   }).join('');
 }
@@ -1159,7 +1188,7 @@ function renderOverlay() {
 
 function render() {
   document.getElementById('round-info').textContent =
-    `Round ${state.round} of ${CONFIG.maxRounds} · First to $${CONFIG.winCash.toLocaleString()} wins, or bankrupt your rival`;
+    `Round ${state.round} · First to $${CONFIG.winCash.toLocaleString()} wins, or bankrupt your rival`;
   renderPrices();
   renderPlayers();
   renderBoard();
@@ -1180,13 +1209,28 @@ function renderMute() {
   const btn = document.getElementById('mute');
   if (!btn) return;
   btn.setAttribute('aria-pressed', String(sound.muted));
-  btn.textContent = sound.muted ? 'Sound off' : 'Sound on';
+  btn.setAttribute('aria-label', sound.muted ? 'Sound off' : 'Sound on');
+  btn.title = sound.muted ? 'Sound off: click to turn on' : 'Sound on: click to turn off';
+  btn.innerHTML = sound.muted ? SPEAKER_OFF : SPEAKER_ON;
+  // Second-click confirmation for New game / End game.
+  const ng = document.getElementById('new-game');
+  const eg = document.getElementById('end-game');
+  if (ng) { ng.textContent = confirmFor.key === 'new' ? 'Sure? Click again' : 'New game'; ng.classList.toggle('danger', confirmFor.key === 'new'); }
+  if (eg) {
+    eg.textContent = confirmFor.key === 'endgame' ? 'Sure? Click again' : 'End game';
+    eg.classList.toggle('danger', confirmFor.key === 'endgame');
+    eg.disabled = !!state.over;
+  }
   const opp = document.getElementById('opponent');
   if (opp) {
     opp.setAttribute('aria-pressed', String(settings.vsComputer));
     opp.textContent = settings.vsComputer ? 'Player 2: computer' : 'Player 2: a person';
   }
 }
+
+const SPEAKER_BODY = '<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>';
+const SPEAKER_ON = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${SPEAKER_BODY}<path d="M16 9.5a4 4 0 0 1 0 5M18.5 7a7.5 7.5 0 0 1 0 10"/></svg>`;
+const SPEAKER_OFF = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${SPEAKER_BODY}<path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>`;
 
 function toggleMute() {
   sound.setMuted(!sound.muted);
@@ -1203,8 +1247,8 @@ document.getElementById('board-wrap').addEventListener('click', e => {
 document.getElementById('board-wrap').addEventListener('mouseover', previewBlast);
 document.getElementById('board-wrap').addEventListener('focusin', previewBlast);
 
-const ACTIONS = { mine, haul, buy, blast: toggleBlast, end: endTurn, new: newGame, mute: toggleMute, opponent: toggleOpponent };
-const ALWAYS_ALLOWED = new Set(['new', 'mute', 'opponent']);   // usable even during the computer's turn
+const ACTIONS = { mine, haul, buy, blast: toggleBlast, end: endTurn, new: askNewGame, endgame: askEndGame, mute: toggleMute, opponent: toggleOpponent };
+const ALWAYS_ALLOWED = new Set(['new', 'endgame', 'mute', 'opponent']);   // usable even during the computer's turn
 
 document.addEventListener('click', e => {
   const btn = e.target.closest('[data-action]');

@@ -33,26 +33,26 @@
   <div class="app">
     <header class="topbar">
       <div class="brand">
-        <p class="ribbon">California · 1849</p>
         <h1>Gold Rush!</h1>
-        <p id="round-info" class="round-info">Round 1 · First to $1,000 wins, or bankrupt your rival</p>
+        <p id="round-info" class="round-info">Round 1</p>
       </div>
-      <div class="top-right">
-        <div class="toggles">
-          <button id="opponent" class="btn mute" data-action="opponent" aria-pressed="false">Player 2: a person</button>
-          <button id="mute" class="btn mute" data-action="mute" aria-pressed="false">Sound on</button>
-        </div>
-        <div id="prices" class="prices" aria-label="Ore prices"></div>
+      <div id="prices" class="prices" aria-label="Ore prices"></div>
+      <div class="toggles">
+        <button id="new-game" class="btn small-btn" data-action="new">New game</button>
+        <button id="end-game" class="btn small-btn" data-action="endgame" title="End the game now: the player with the most cash wins">End game</button>
+        <button id="opponent" class="btn small-btn" data-action="opponent" aria-pressed="false">Player 2: a person</button>
+        <button id="mute" class="btn small-btn icon-btn" data-action="mute" aria-pressed="false" aria-label="Sound on" title="Sound on"></button>
       </div>
     </header>
 
     <main class="layout">
       <div id="players" class="col col-left"></div>
       <div id="board-wrap" class="col col-board"></div>
-      <div id="side" class="col col-right"></div>
+      <div class="col col-right">
+        <div id="side" class="col"></div>
+        <section id="shop" class="shop" aria-label="General store"></section>
+      </div>
     </main>
-
-    <section id="shop" class="shop" aria-label="General store"></section>
   </div>
 
   <div id="overlay" class="overlay" hidden></div>

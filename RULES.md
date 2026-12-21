@@ -5,7 +5,7 @@ Two prospectors share one mountain. Dig, mine, haul ore back to camp and sell it
 
 ## Setup
 
-- The board is an **8×8 grid**. Player 1 (Red Camp) is in the top-left corner (A1). Player 2 (Blue Camp) is in the bottom-right corner (H8).
+- The board is an **8×8 grid**. Player 1 (Red Camp) is in the top-left corner. Player 2 (Blue Camp) is in the bottom-right corner.
 - Every other tile starts **face-down**. The layout is random but mirrored, so both players get an identical mountain.
 - The 62 hidden tiles are:
 
@@ -64,11 +64,11 @@ Upgrades belong to the player, so they apply to all of that player's miners.
 - **Bankrupt:** if you can't pay even your first miner's wages, you lose.
   - If both players go bankrupt in the same round, whoever had more cash before wages wins. If that's equal too, it's a draw.
 - **Win:** the moment a sale takes you to **$1,000 or more**, you win.
-- **Time limit:** if nobody has won after **round 30**, the player with the most cash wins.
+- **No round limit.** Play on until someone wins. The **End game** button (click it twice to confirm) ends the game at once: the player with the most cash wins. **New game** also asks for a second click while a game is running.
 
 ## Events
 
-From round 2 on, each round has a **1 in 3 chance** of an event card; most rounds are quiet. An event applies to that round only. The deck holds one of each card and is reshuffled once all 7 have been drawn.
+From round 2 on, each round has a **1 in 7 chance** of an event card; most rounds are quiet. An event applies to that round only. The deck holds one of each card and is reshuffled once all 7 have been drawn.
 
 | Event | Effect |
 |---|---|
