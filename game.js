@@ -6,17 +6,16 @@ const CONFIG = {
   actions: 3,             // actions per miner per turn
   extraActions: 4,        // ... with the Extra Action shop
   startCash: 300,
-  wagePerMiner: 5,        // your own miner's wage; the Extra Miner works for free
+  wagePerMiner: 5,        // per miner per round, so $10 with two
   carry: { base: 4, withCart: 10 },
   veinUses: 12,
 
   // Shops: buying one gives its owner that shop's upgrade. Own enough to win.
-  deedPrice: 150,
+  deedPrice: 200,
   buyoutFactor: 1.5,      // buying a shop from your rival costs this × its price, paid to them
   deedsToWin: 4,
 
-  stakePrice: 20,
-  royaltyShare: 0.5,      // the rival pays this share of the price for each ore from a staked vein
+  autoEndDelay: 2000,     // ms after a player's last action before the turn ends on its own
   blastRange: 2,
   goldMinDistance: 4,     // gold is never closer than this many steps to a camp
 
@@ -37,9 +36,9 @@ const CONFIG = {
   // steps at the end of each round.
   ore: {
     // color: the ore drawn on dark tiles. ink: the ore's name printed on paper.
-    copper: { label: 'Copper', price: 20, step: 2, color: '#E08A4F', ink: '#9A4318' },
+    copper: { label: 'Copper', price: 30, step: 3, color: '#E08A4F', ink: '#9A4318' },
     silver: { label: 'Silver', price: 60, step: 4, color: '#D3DAE0', ink: '#4F5B66' },
-    gold:   { label: 'Gold',   price: 135, step: 9, color: '#F2C14E', ink: '#8A5F0C' },
+    gold:   { label: 'Gold',   price: 105, step: 7, color: '#F2C14E', ink: '#8A5F0C' },
   },
   priceFloor: 0.4,
   recoverySteps: 2,
@@ -52,8 +51,8 @@ const CONFIG = {
     pick:     { label: 'Pick',         short: 'Mine 2 ore per action', text: 'Owner mines 2 ore per action instead of 1.' },
     cart:     { label: 'Mine Cart',    short: 'Carry 10 ore',          text: 'Owner’s miners carry 10 ore instead of 4.' },
     dynamite: { label: 'Dynamite',     short: 'Blast once a turn',     text: 'Owner may blast once a turn: clears a 3×3 area and sends rival miners in it home.' },
-    stakes:   { label: 'Stakes',       short: 'Charge for your veins', text: 'Owner stakes veins for $20. The rival pays half the price for each ore mined from a stake.' },
-    miner:    { label: 'Extra Miner',  short: 'A free extra miner',    text: 'Owner gets an extra miner, free, for as long as they own this shop.' },
+    stakes:   { label: 'Stakes',       short: 'Claim a vein a turn',   text: 'Owner may stake one vein a turn, free. Only the owner can mine a staked vein; a rival must spend an action pulling the stake up first.' },
+    miner:    { label: 'Extra Miner',  short: 'A second miner',        text: 'Owner gets a second miner for as long as they own this shop. He draws wages like the first.' },
     action:   { label: 'Extra Action', short: '4 actions per miner',   text: 'Owner’s miners get 4 actions a turn instead of 3.' },
   },
 
@@ -77,8 +76,8 @@ const CONFIG = {
   },
 
   players: [
-    { name: 'Player 1', camp: 'Red Camp',  art: 'red',  color: '#A8321E', tent: '#E9B9A6', chip: '#F0CDBF', start: { r: 0, c: 0 } },
-    { name: 'Player 2', camp: 'Blue Camp', art: 'blue', color: '#2F5F8A', tent: '#B9CDE0', chip: '#CFDCE8', start: { r: 8, c: 8 } },
+    { name: 'Player 1', camp: 'Red Camp',  art: 'red',  color: '#A8321E', tent: '#E9B9A6', chip: '#F0CDBF', start: { r: 0, c: 0 }, miners: ['Jed', 'Clem'] },
+    { name: 'Player 2', camp: 'Blue Camp', art: 'blue', color: '#2F5F8A', tent: '#B9CDE0', chip: '#CFDCE8', start: { r: 8, c: 8 }, miners: ['Hank', 'Abe'] },
   ],
 };
 
@@ -216,6 +215,8 @@ function newGame() {
   state.log = [];
   state.over = null;
   state.mode = null;
+  state.stakedThisTurn = false;
+  state.turnNo = (state.turnNo || 0) + 1;   // stops any pending automatic turn end
   state.blasted = false;
   state.event = null;
   state.eventLeft = 0;
@@ -244,6 +245,7 @@ const settings = {
   vsComputer: (() => { try { return localStorage.getItem('goldrush-vs') === 'computer'; } catch (e) { return false; } })(),
 };
 
+const minerName = (i, k) => CONFIG.players[i].miners[k] || `Miner ${k + 1}`;
 const playerName = i => (i === 1 && settings.vsComputer) ? 'Computer' : CONFIG.players[i].name;
 const isBotTurn = () => settings.vsComputer && state.current === 1 && !state.over;
 
@@ -255,7 +257,7 @@ const capacity = i => owns(i, 'cart') ? CONFIG.carry.withCart : CONFIG.carry.bas
 const perMine = i => owns(i, 'pick') ? 2 : 1;
 const actionsFor = i => owns(i, 'action') ? CONFIG.extraActions : CONFIG.actions;
 const carried = miner => miner.ore.copper + miner.ore.silver + miner.ore.gold;
-const wages = player => player.miners.filter(m => !m.extra).length * CONFIG.wagePerMiner * (currentEvent().wageFactor || 1);
+const wages = player => player.miners.length * CONFIG.wagePerMiner * (currentEvent().wageFactor || 1);
 const tileAt = m => state.board[m.r][m.c];
 
 // The price one ore of this metal sells for right now (market price × any event).
@@ -277,12 +279,13 @@ function quoteSale(load) {
 }
 const cargoValue = miner => quoteSale(miner.ore).total;
 
-// The fee for mining `amount` ore from a vein staked by the rival (0 if none).
-function royalty(tile, amount) {
-  const holder = state.deeds.stakes.owner;
-  if (!tile.staked || holder === null || holder === state.current) return 0;
-  return Math.round(salePrice(tile.type) * CONFIG.royaltyShare) * amount;
-}
+// A vein staked by whoever owns the Stakes shop: nobody else may mine it.
+const rivalStake = tile => !!tile.staked && state.deeds.stakes.owner !== null && state.deeds.stakes.owner !== state.current;
+
+// One miner to a tile, except at the Assay Office and in the camps.
+const sharedGround = tile => tile.type === 'camp' || tile.building === 'assay';
+const minerAt = (r, c) => state.players.some(p => p.miners.some(m => m.r === r && m.c === c));
+const blocked = (r, c) => !sharedGround(state.board[r][c]) && minerAt(r, c);
 
 // What buying this shop costs the current player right now (null if they can't).
 const buyoutPrice = price => Math.ceil(price * CONFIG.buyoutFactor / 5) * 5;
@@ -303,7 +306,7 @@ function mineAmount() {
   const tile = tileAt(m);
   if (!isOre(tile.type)) return 0;
   const amount = Math.max(0, Math.min(perMine(state.current), capacity(state.current) - carried(m)));
-  if (amount && royalty(tile, amount) > me().cash) return 0;   // can't pay the claim's owner
+  if (rivalStake(tile)) return 0;   // pull the stake up first
   return amount;
 }
 
@@ -322,11 +325,15 @@ function deedHere() {
   return { shop, cost };
 }
 
+// The Stakes owner may stake one vein a turn, free (the miner needs an action left, but keeps it).
 function canStake() {
-  if (!canAct() || !owns(state.current, 'stakes') || me().cash < CONFIG.stakePrice) return false;
+  if (!canAct() || !owns(state.current, 'stakes') || state.stakedThisTurn) return false;
   const tile = tileAt(selectedMiner());
   return isOre(tile.type) && !tile.staked;
 }
+
+// Pulling up a rival's stake takes one action.
+const canPull = () => canAct() && rivalStake(tileAt(selectedMiner()));
 
 // What the selected miner can do to each neighbouring tile: 'move' or 'dig'.
 function targets() {
@@ -338,6 +345,7 @@ function targets() {
     const key = n.r + ',' + n.c;
     if (!tile.revealed || tile.type === 'stone') result[key] = 'dig';
     else if (tile.type === 'camp' && tile.owner !== state.current) continue;
+    else if (blocked(n.r, n.c)) continue;   // someone is already standing there
     else result[key] = 'move';
   }
   return result;
@@ -394,18 +402,11 @@ function mine() {
   const m = selectedMiner();
   const tile = tileAt(m);
   const metal = tile.type;
-  const fee = royalty(tile, amount);
-  if (fee) {
-    me().cash -= fee;
-    state.players[1 - state.current].cash += fee;
-    state.fx.cash = state.current;
-    addLog(`${playerName(state.current)} paid $${fee} to mine ${playerName(1 - state.current)}'s claim.`);
-  }
   m.ore[metal] += amount;
   tile.uses++;
   m.ap--;
   fx.sound('mine');
-  fx.float(m.r, m.c, `+${amount} ${metal}` + (fee ? ` (−$${fee})` : ''), metal);
+  fx.float(m.r, m.c, `+${amount} ${metal}`, metal);
   if (tile.uses >= CONFIG.veinUses) {
     tile.type = 'dirt';
     tile.uses = 0;
@@ -461,11 +462,20 @@ function stake() {
   if (!canStake()) return;
   const m = selectedMiner();
   tileAt(m).staked = true;
-  me().cash -= CONFIG.stakePrice;
-  m.ap--;
+  state.stakedThisTurn = true;
   fx.sound('clank');
   fx.float(m.r, m.c, 'Staked!', 'cash');
   addLog(`${playerName(state.current)} staked a ${tileAt(m).type} claim.`);
+}
+
+function pullStake() {
+  if (!canPull()) return;
+  const m = selectedMiner();
+  tileAt(m).staked = false;
+  m.ap--;
+  fx.sound('clank');
+  fx.float(m.r, m.c, 'Stake pulled!', 'boom');
+  addLog(`${playerName(state.current)} pulled up ${playerName(1 - state.current)}'s stake.`);
 }
 
 function selectMiner(key) {
@@ -738,6 +748,8 @@ function endTurn() {
   state.selected = 0;
   state.mode = null;
   state.blasted = false;
+  state.stakedThisTurn = false;
+  state.turnNo = (state.turnNo || 0) + 1;
   addLog(`${playerName(i)}'s turn.`);
 
   // Still holding enough of the town after the rival's whole turn? That's the game.
@@ -754,20 +766,34 @@ function onTileClick(r, c) {
     render();
     return;
   }
-  // Clicking one of your own miners selects it.
-  const own = me().miners.findIndex((m, i) => m.r === r && m.c === c && i !== state.selected);
-  const sel = selectedMiner();
-  if (own >= 0 && !(sel.r === r && sel.c === c)) {
-    state.selected = own;
-    render();
-    return;
-  }
+  // Miners are chosen with the tabs in the side panel, never by clicking the board.
   const action = targets()[r + ',' + c];
   if (action === 'move') move(r, c);
   else if (action === 'dig') dig(r, c);
-  else if (own >= 0) state.selected = own;   // two of your miners on one tile: switch between them
   else return;
   render();
+}
+
+// When the selected miner runs out of actions, hand over to one who still has some.
+function nextMinerIfDone() {
+  if (state.over || selectedMiner().ap > 0) return;
+  const k = me().miners.findIndex(m => m.ap > 0);
+  if (k >= 0) { state.selected = k; state.mode = null; }
+}
+
+// Once every miner has used his actions, the turn ends by itself after a short pause.
+const autoEnd = { timer: null };
+function scheduleAutoEnd() {
+  if (autoEnd.timer || state.over || isBotTurn() || state.mode) return;
+  if (!me().miners.every(m => m.ap <= 0)) return;
+  const turn = state.turnNo;
+  autoEnd.timer = setTimeout(() => {
+    autoEnd.timer = null;
+    if (state.turnNo === turn && !state.over && !isBotTurn() && me().miners.every(m => m.ap <= 0)) {
+      endTurn();
+      render();
+    }
+  }, CONFIG.autoEndDelay);
 }
 
 // ---------------------------------------------------------------- computer opponent
@@ -802,6 +828,7 @@ function routeStep(from, isGoal, who) {
     for (const n of neighbours(r, c)) {
       const t = state.board[n.r][n.c];
       if (t.type === 'camp' && t.owner !== who) continue;
+      if (blocked(n.r, n.c)) continue;   // one miner to a tile
       const cost = (!t.revealed || t.type === 'stone') ? 2 : 1;
       const v = id(n.r, n.c);
       if (dist[u] + cost < dist[v]) { dist[v] = dist[u] + cost; prev[v] = u; }
@@ -813,6 +840,8 @@ function routeStep(from, isGoal, who) {
 function wantedShop() {
   let best = null;
   for (const shop of SHOPS) {
+    const at = buildingAt(shop);
+    if (blocked(at.r, at.c)) continue;   // someone is standing in it
     const cost = deedCost(shop);
     if (cost !== null && (!best || cost < best.cost)) best = { shop, cost };
   }
@@ -854,12 +883,14 @@ function aiAction() {
       goal = (r, c) => state.board[r][c].building === 'assay';        // sell
     } else {
       if (mineAmount()) {
-        if (canStake() && p.cash - CONFIG.stakePrice >= reserve) stake(); else mine();
+        if (canStake()) stake();   // free, and keeps the action
+        mine();
         return true;
       }
+      if (canPull()) { pullStake(); return true; }
       const vein = (r, c) => {
         const t = state.board[r][c];
-        return t.revealed && isOre(t.type) && !p.miners.some(o => o !== m && o.r === r && o.c === c);
+        return t.revealed && isOre(t.type) && !blocked(r, c);
       };
       const toVein = routeStep(m, vein, who);
       if (carried(m) && (!toVein || toVein.dist > 6)) goal = (r, c) => state.board[r][c].building === 'assay';
@@ -1074,8 +1105,8 @@ function tileLabel(tile) {
 // carries. The selected miner stands on a glowing ring with a marker over his head.
 function minerToken(playerIndex, miner, index) {
   const col = CONFIG.players[playerIndex].color;
-  const art = `miner-${CONFIG.players[playerIndex].art}`;
-  const figure = ART.has(art) ? `<img src="${artUrl(art)}" alt="">` : drawnMiner(col);
+  const art = `miner-${CONFIG.players[playerIndex].art}` + (index ? '-2' : '');
+  const figure = ART.has(art) ? `<img src="${artUrl(art)}" alt="">` : drawnMiner(col, index);
   const nuggets = [];
   for (const type of METALS) {
     for (let n = 0; n < miner.ore[type]; n++) nuggets.push(`<i style="background:${CONFIG.ore[type].color}"></i>`);
@@ -1085,13 +1116,39 @@ function minerToken(playerIndex, miner, index) {
   const chosen = mine && index === state.selected && !isBotTurn();
   return `<span class="miner-fig p${playerIndex}${tired ? ' tired' : ''}${chosen ? ' chosen' : ''}" aria-hidden="true">${figure}` +
     (nuggets.length ? `<span class="cargo">${nuggets.join('')}</span>` : '') +
-    `<span class="miner-badge" style="background:${col}">${index + 1}</span></span>`;
+    `<span class="miner-badge" style="background:${col}">${minerName(playerIndex, index)[0]}</span></span>`;
 }
 
 // Built-in figure until the art arrives: a prospector with hat, beard and pick,
 // his shirt in the camp's colour.
-function drawnMiner(col) {
+function drawnMiner(col, variant = 0) {
   const ink = '#2A1C12';
+  if (variant) {
+    // The second miner: tall stovepipe hat, moustache, striped shirt, shovel and lantern.
+    return (
+      `<svg viewBox="0 0 30 44" aria-hidden="true">` +
+      // shovel held upright on the left
+      `<path d="M5 4 L5 30" stroke="#6B4A2B" stroke-width="1.8" stroke-linecap="round"/>` +
+      `<path d="M2.5 30 H7.5 L7 36 Q5 39 3 36 Z" fill="#8C8F93" stroke="${ink}" stroke-width=".9"/>` +
+      // legs and boots
+      `<path d="M12 30 L11 40 M18 30 L19 40" stroke="#3B3B46" stroke-width="3.4" stroke-linecap="round"/>` +
+      `<path d="M8.5 41 h4.5 M17.5 41 h4.5" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>` +
+      // striped shirt
+      `<path d="M9 17 Q15 14 21 17 L20 31 H10 Z" fill="#F1E4C8" stroke="${ink}" stroke-width="1"/>` +
+      `<path d="M11 17 V31 M14 15.8 V31 M17 15.8 V31 M19.6 17 V31" stroke="${col}" stroke-width="1.6"/>` +
+      `<path d="M9.5 22 H20.5" stroke="${ink}" stroke-width="1.2"/>` +
+      // arms: one on the shovel, one holding a lantern
+      `<path d="M9.5 18 L6 24 M20.5 18 L23 26" stroke="${col}" stroke-width="2.6" stroke-linecap="round" fill="none"/>` +
+      `<path d="M23 26 V28" stroke="${ink}" stroke-width=".8"/><rect x="20.8" y="28" width="4.4" height="5.5" rx="1" fill="#FFD66E" stroke="${ink}" stroke-width=".8"/>` +
+      `<circle cx="23" cy="30.7" r="3.6" fill="#FFD66E" opacity=".35"/>` +
+      // head, moustache and stovepipe hat
+      `<circle cx="15" cy="11.5" r="3.4" fill="#E2B98F" stroke="${ink}" stroke-width=".8"/>` +
+      `<path d="M12.5 13 Q15 12 17.5 13" stroke="#5A3A22" stroke-width="1.3" fill="none" stroke-linecap="round"/>` +
+      `<path d="M10.5 8.3 H19.5" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>` +
+      `<rect x="12" y="1" width="6" height="7.3" fill="#2B2420" stroke="${ink}" stroke-width=".8"/>` +
+      `<rect x="12" y="5.6" width="6" height="1.4" fill="${col}"/>` +
+      `</svg>`);
+  }
   return (
     `<svg viewBox="0 0 30 44" aria-hidden="true">` +
     // pick over the shoulder
@@ -1119,7 +1176,7 @@ function drawnMiner(col) {
 // exists replaces the built-in drawing; any that are missing keep the drawing.
 const ART_FILES = [
   'tile-hidden', 'tile-dirt', 'tile-stone', 'tile-copper', 'tile-silver', 'tile-gold',
-  'camp-red', 'camp-blue', 'miner-red', 'miner-blue',
+  'camp-red', 'camp-blue', 'miner-red', 'miner-blue', 'miner-red-2', 'miner-blue-2',
   'town-assay', 'shop-pick', 'shop-cart', 'shop-dynamite', 'shop-stakes', 'shop-miner', 'shop-action',
 ];
 const ART = new Set();                 // names of the files that loaded
@@ -1173,7 +1230,7 @@ function renderBoard() {
       state.players.forEach((p, i) => p.miners.forEach((m, k) => {
         if (m.r === r && m.c === c) {
           tokens += minerToken(i, m, k);
-          who.push(`${playerName(i)} miner carrying ${carried(m) ? cargoWords(m) : 'nothing'}`);
+          who.push(`${playerName(i)}'s ${minerName(i, k)} carrying ${carried(m) ? cargoWords(m) : 'nothing'}`);
         }
       }));
 
@@ -1243,13 +1300,28 @@ function previewBlast(e) {
   }
 }
 
-// One line per miner: what it carries, out of how much, and what it would sell for now.
-function loadText(i, m) {
-  const parts = Object.entries(m.ore).filter(([, n]) => n > 0)
-    .map(([k, n]) => `<span style="color:${CONFIG.ore[k].ink}">${n} ${k}</span>`);
-  const what = parts.length ? parts.join(' · ') : '<span class="muted">nothing</span>';
-  const worth = carried(m) ? ` <span class="muted">($${cargoValue(m)})</span>` : '';
-  return `${what} <span class="muted">· ${carried(m)}/${capacity(i)}</span>${worth}`;
+// One block per miner: portrait, name, actions left, and a load bar with one slot
+// per ore he can carry, filled in the ore's colour, plus what the load would sell for now.
+function minerRow(i, m, k, active) {
+  const cap = capacity(i);
+  const slots = [];
+  for (const type of METALS) for (let n = 0; n < m.ore[type]; n++) slots.push(`<i style="background:${CONFIG.ore[type].color}"></i>`);
+  while (slots.length < cap) slots.push('<i></i>');
+  const parts = METALS.filter(t => m.ore[t] > 0)
+    .map(t => `<span class="ore-count"><i style="background:${CONFIG.ore[t].color}"></i>${m.ore[t]} ${t}</span>`);
+  const what = parts.length ? parts.join('') : '<span class="muted">empty</span>';
+  const worth = carried(m) ? `<b class="worth">$${cargoValue(m)}</b>` : '';
+  const ap = active
+    ? `<span class="ap" aria-label="${m.ap} actions left">${'●'.repeat(Math.max(0, m.ap))}${'○'.repeat(Math.max(0, actionsFor(i) - m.ap))}</span>` : '';
+  const chosen = active && k === state.selected && !isBotTurn();
+  return `<div class="miner-row${chosen ? ' chosen' : ''}">
+      <span class="portrait">${drawnMiner(CONFIG.players[i].color, k)}</span>
+      <div class="miner-info">
+        <div class="miner-line"><b class="miner-name">${minerName(i, k)}</b>${ap}</div>
+        <div class="load-bar" aria-label="Carrying ${carried(m)} of ${cap}">${slots.join('')}</div>
+        <div class="miner-line small">${what}<span class="muted">${carried(m)}/${cap}</span>${worth}</div>
+      </div>
+    </div>`;
 }
 
 function renderPlayers() {
@@ -1274,10 +1346,8 @@ function renderPlayers() {
           </div>
         </div>
         ${owned.length ? `<div class="chips">${owned.map(k => `<span style="background:${info.chip}" title="${CONFIG.buildings[k].text}">${CONFIG.buildings[k].label}</span>`).join('')}</div>` : ''}
-        <dl class="stats">
-          ${p.miners.map((m, k) => `<div class="wide"><dt>Miner ${k + 1}${active ? ` · ${m.ap} action${m.ap === 1 ? '' : 's'} left` : ''}</dt><dd>${loadText(i, m)}</dd></div>`).join('')}
-          <div class="wide"><dt>Wages</dt><dd>−$${wages(p)} a round${currentEvent().wageFactor ? ' (strike!)' : ''}</dd></div>
-        </dl>
+        <div class="miner-rows">${p.miners.map((m, k) => minerRow(i, m, k, active)).join('')}</div>
+        <p class="wages muted small">Wages −$${wages(p)} a round${currentEvent().wageFactor ? ' (strike!)' : ''}</p>
       </section>`;
   }).join('');
 }
@@ -1292,6 +1362,8 @@ function renderSide() {
   const sellable = !locked && canSell();
   const deal = locked ? null : deedHere();
   const stakeable = !locked && canStake();
+  const pullable = !locked && canPull();
+  const name = minerName(state.current, state.selected);
   const hasPowder = owns(state.current, 'dynamite');
   const canBlast = !locked && Object.keys(blastCentres()).length > 0;
   const outOfActions = p.miners.every(x => x.ap <= 0);
@@ -1300,7 +1372,7 @@ function renderSide() {
   if (state.over) hint = 'Game over.';
   else if (locked) hint = '<span class="thinking" style="--pc:' + info.color + '">The computer is working its claim</span>';
   else if (state.mode === 'blast') hint = 'Choose where to blast, up to 2 steps from this miner. The 3×3 area is blown open and any rival miner caught in it is sent home, even on a shop. Buildings and camps stand firm.';
-  else if (m.ap <= 0) hint = outOfActions ? 'No actions left. End your turn.' : 'This miner is done for the turn. Pick another miner.';
+  else if (outOfActions) hint = `No actions left. The turn ends in ${CONFIG.autoEndDelay / 1000} seconds.`;
   else if (here.type === 'town' && state.deeds[here.building]) {
     const d = state.deeds[here.building];
     const b = CONFIG.buildings[here.building];
@@ -1308,12 +1380,13 @@ function renderSide() {
     hint = d.owner === state.current ? `You own the ${b.label}.`
       : `${b.label}: ${b.text} ` + (cost > p.cash ? `You need $${cost} to buy it.` : '');
   } else if (sellable) hint = `Sell ${carried(m)} ore here for $${cargoValue(m)}. Prices drop as you sell.`;
-  else if (amount) hint = `A ${here.type} vein. Mine it for ${amount} ore.` + (royalty(here, amount) ? ` It's staked: you pay $${royalty(here, amount)}.` : '');
+  else if (pullable) hint = `This ${here.type} vein is staked by ${playerName(1 - state.current)}. Pull the stake up (1 action) before you can mine it.`;
+  else if (amount) hint = `A ${here.type} vein. Mine it for ${amount} ore.` + (canStake() ? ' Stake it so only you can mine it.' : '');
   else if (isOre(here.type) && carried(m) >= capacity(state.current)) hint = 'Load full. Take it to the Assay Office in the centre to sell.';
   else hint = 'Boot: walk. Pick: dig to explore. To buy a shop, walk a miner onto it.';
 
   const tabs = p.miners.length > 1 ? `<div class="miner-tabs">${p.miners.map((x, k) =>
-    `<button class="btn tab${k === state.selected ? ' on' : ''}" data-action="select" data-key="${k}" ${locked || state.over ? 'disabled' : ''}>Miner ${k + 1} <span class="ap">${'●'.repeat(Math.max(0, x.ap))}${'○'.repeat(Math.max(0, actionsFor(state.current) - x.ap))}</span></button>`).join('')}</div>` : '';
+    `<button class="btn tab${k === state.selected ? ' on' : ''}" data-action="select" data-key="${k}" ${locked || state.over ? 'disabled' : ''}>${minerName(state.current, k)} <span class="ap">${'●'.repeat(Math.max(0, x.ap))}${'○'.repeat(Math.max(0, actionsFor(state.current) - x.ap))}</span></button>`).join('')}</div>` : '';
   const pips = Array.from({ length: actionsFor(state.current) }, (_, k) =>
     `<span class="pip${k < m.ap ? ' on' : ''}"></span>`).join('');
 
@@ -1329,14 +1402,15 @@ function renderSide() {
       ? `<button class="btn${deal ? ' ready' : ''}" data-action="deed" ${deal ? '' : 'disabled'}>${deedLabel}</button>`
       : '',
   ];
-  if (owns(state.current, 'stakes')) buttons.push(`<button class="btn" data-action="stake" ${stakeable ? '' : 'disabled'}>Stake $${CONFIG.stakePrice}</button>`);
+  if (owns(state.current, 'stakes')) buttons.push(`<button class="btn${stakeable ? ' ready' : ''}" data-action="stake" ${stakeable ? '' : 'disabled'} title="One free stake a turn. Only you can mine a staked vein.">${state.stakedThisTurn ? 'Staked this turn' : 'Stake (free)'}</button>`);
+  if (pullable) buttons.push(`<button class="btn ready" data-action="pull">Pull stake</button>`);
   if (hasPowder) buttons.push(`<button class="btn${state.mode === 'blast' ? ' danger' : ''}" data-action="blast" ${canBlast || state.mode ? '' : 'disabled'}>${state.mode === 'blast' ? 'Cancel blast' : 'Blast'}</button>`);
   buttons.push(`<button class="btn primary${outOfActions && !state.over && !locked ? ' pulse' : ''} end-btn" data-action="end" ${state.over || locked ? 'disabled' : ''}>End turn</button>`);
 
   document.getElementById('side').innerHTML = `
     <section class="card">
       <div class="card-head">
-        <h2>${playerName(state.current)}${p.miners.length > 1 ? ` · Miner ${state.selected + 1}` : ''}</h2>
+        <h2>${playerName(state.current)} · ${name}</h2>
         <div class="pips" aria-label="${m.ap} actions left for this miner">${pips}</div>
       </div>
       ${tabs}
@@ -1475,6 +1549,7 @@ function fitBoard() {
 window.addEventListener('resize', fitBoard);
 
 function render() {
+  if (!isBotTurn()) nextMinerIfDone();
   document.getElementById('round-info').textContent =
     `Round ${state.round} · Own ${CONFIG.deedsToWin} of ${SHOPS.length} shops to win`;
   renderPrices();
@@ -1492,6 +1567,7 @@ function render() {
 
   // If it's now the computer's turn, queue its next action.
   scheduleBot();
+  scheduleAutoEnd();
 }
 
 const SPEAKER_BODY = '<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>';
@@ -1538,7 +1614,7 @@ document.getElementById('board-wrap').addEventListener('mouseover', previewBlast
 document.getElementById('board-wrap').addEventListener('focusin', previewBlast);
 
 const ACTIONS = {
-  mine, sell, deed: buyDeed, stake, blast: toggleBlast, select: selectMiner, end: endTurn,
+  mine, sell, deed: buyDeed, stake, pull: pullStake, blast: toggleBlast, select: selectMiner, end: endTurn,
   new: askNewGame, endgame: askEndGame, mute: toggleMute, opponent: toggleOpponent,
 };
 const ALWAYS_ALLOWED = new Set(['new', 'endgame', 'mute', 'opponent']);   // usable even during the computer's turn

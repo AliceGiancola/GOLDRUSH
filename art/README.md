@@ -20,6 +20,8 @@ All files are PNG and named exactly as below (lower case).
 | `camp-blue.png` | Player 2's camp: the same, in blue | 240 × 240 |
 | `miner-red.png` | Player 1's miner, full body, standing | 160 × 240, transparent background |
 | `miner-blue.png` | Player 2's miner, full body, standing | 160 × 240, transparent background |
+| `miner-red-2.png` | Player 1's second miner (Clem): must look clearly different from the first, e.g. stovepipe hat, shovel, lantern | 160 × 240, transparent background |
+| `miner-blue-2.png` | Player 2's second miner (Abe): the same idea in blue | 160 × 240, transparent background |
 | `town-assay.png` | Assay Office: where ore is weighed and bought (scales on the sign) | 240 × 240 |
 | `shop-pick.png` | Pick shop (mine 2 ore per action) | 240 × 240 |
 | `shop-cart.png` | Minecart shop (carry 10 ore) | 240 × 240 |
