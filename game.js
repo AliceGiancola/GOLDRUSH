@@ -995,18 +995,17 @@ function inkOn(hex) {
   return lum > 150 ? INK : '#FFF6EC';
 }
 
-// The Assay Office and the shops: a plain block of the building's colour with its icon
-// and name, standing on the dirt (bare: the dirt is a picture underneath).
+// The Assay Office and the shops: a plain block of the building's colour with a big icon,
+// standing on the dirt (bare: the dirt is a picture underneath). The price or owner tag
+// sits along the bottom, below the icon.
 function townArt(tile, bare = false) {
   const key = tile.building;
   const base = bare ? '' : '<rect width="60" height="60" fill="#A97E4E"/><rect width="60" height="60" fill="url(#stipple)"/>';
   const hue = key === 'assay' ? '#F4F2E6' : CONFIG.buildings[key].hue;
-  const label = key === 'assay' ? 'ASSAY' : CONFIG.buildings[key].label.toUpperCase();
   const ink = inkOn(hue);
   return base +
-    `<rect x="5" y="5" width="50" height="50" rx="4" fill="${hue}"/>` +
-    `<svg x="16" y="9" width="28" height="28" viewBox="0 0 40 40" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${ICON_BODIES[key]}</svg>` +
-    `<text x="30" y="49" text-anchor="middle" font-family="Georgia, serif" font-size="${label.length > 8 ? 5.4 : 7.2}" font-weight="700" letter-spacing=".3" fill="${ink}">${label}</text>`;
+    `<rect x="3" y="3" width="54" height="54" rx="5" fill="${hue}"/>` +
+    `<svg x="11" y="${key === 'assay' ? 11 : 4}" width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${ICON_BODIES[key]}</svg>`;
 }
 
 function tileArt(tile, bare = false) {
@@ -1406,14 +1405,16 @@ function renderPrices() {
     const now = salePrice(type);
     const dir = now === o.price ? '' : `<small class="${now < o.price ? 'down' : 'up'}">${now < o.price ? '▼' : '▲'}</small>`;
     return `<div class="price-row"><i class="nugget" style="background:${o.color}"></i>` +
-      `<span class="price-name">${o.label}</span><b class="price-now">$${now}</b>${dir}</div>`;
+      `<span class="price-name">${o.label}</span><b class="price-now">$${now} ${dir}</b></div>`;
   }).join('');
   const ev = state.event
     ? `<div class="event-chip" style="--tint:${currentEvent().tint}">${currentEvent().title} · ${state.eventLeft} round${state.eventLeft === 1 ? '' : 's'} left</div>`
     : '';
   document.getElementById('prices').innerHTML = `
     <section class="card prices-card">
-      <h2>Ore prices <span class="muted small">each, at the Assay Office</span></h2>
+      <span class="pin" aria-hidden="true"></span>
+      <h2>Ore prices</h2>
+      <p class="muted small">What the Assay Office pays for one ore</p>
       <div class="price-rows">${rows}</div>
       ${ev}
     </section>`;
@@ -1429,9 +1430,10 @@ function renderTown() {
       const status = owner
         ? `<span class="owned" style="--pc:${owner.color}">P${d.owner + 1}</span><span class="muted small">$${buyoutPrice(d.price)}</span>`
         : `<span class="price">$${d.price}</span>`;
-      return `<div class="shop-item${owner ? ` owned-${d.owner}` : ''}" style="--hue:${b.hue}">
-        <span class="shop-swatch">${icon(key)}</span>
-        <div class="shop-text"><b>${b.label}</b><span class="muted">${b.short}</span></div>
+      const ink = inkOn(b.hue);
+      return `<div class="shop-item${owner ? ` owned-${d.owner}` : ''}" style="--hue:${b.hue}; --on:${ink}">
+        <span class="shop-swatch">${icon(key, `stroke="${ink}" stroke-width="2.4"`)}</span>
+        <div class="shop-text"><b>${b.label}</b></div>
         <div class="shop-status">${status}</div>
       </div>`;
     }).join('');
@@ -1621,7 +1623,7 @@ document.getElementById('board-wrap').addEventListener('focusin', previewBlast);
 // Each paper card gets one of eight turned or flipped copies of the card picture,
 // so they don't all look the same. The order on screen is stable, so they don't flicker.
 function varyPaper() {
-  document.querySelectorAll('.card, .shop-item, .popup-card, .tutorial-card, .dialog').forEach((el, i) => {
+  document.querySelectorAll('.card, .popup-card, .tutorial-card, .dialog').forEach((el, i) => {
     el.style.borderImageSource = `url("art/paper-card-${(i * 3) % 8 + 1}.png")`;
   });
 }

@@ -17,7 +17,7 @@ All files are PNG (except the paper card, a JPG) and named exactly as below (low
 | `tile-silver.png` | A silver vein in the rock | 240 × 240 |
 | `tile-gold.png` | A gold vein in the rock | 240 × 240 |
 | `tile-<kind>-1.png` … `tile-<kind>-9.png` | Nine variations of any tile above (`hidden`, `dirt`, `stone`, `copper`, `silver`, `gold`). Each square of the board always uses the same one, so the ground doesn't look tiled. They take priority over the single file. | 240 × 240 |
-| `paper-card-1.png` … `paper-card-8.png` | The worn old paper behind the player cards, shop list, price card, popups and tutorial: one picture turned and flipped eight ways so the cards don't all look the same. Transparent outside the card's own edge. The outer 34 pixels keep their size; the middle stretches. | any, about 735 × 490 |
+| `paper-card-1.png` … `paper-card-8.png` | The worn old paper behind the player cards, price note, action panel, popups and tutorial: one picture turned and flipped eight ways so the cards don't all look the same. Transparent outside the card's own edge. The outer 34 pixels keep their size; the middle stretches. | any, about 735 × 490 |
 | `camp-red.png` | Player 1's camp: a tent and fire, with red canvas or flag | 240 × 240 |
 | `camp-blue.png` | Player 2's camp: the same, in blue | 240 × 240 |
 | `miner-red.png` | Player 1's miner, full body, standing | 160 × 240, transparent background |

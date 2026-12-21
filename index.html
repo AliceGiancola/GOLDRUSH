@@ -6,7 +6,7 @@
   <title>Calaveras County</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Rye&family=IM+Fell+English+SC&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
   <!-- Engraving patterns shared by every tile drawing. -->
@@ -45,11 +45,13 @@
     </header>
 
     <main class="layout">
-      <div id="players" class="col col-left"></div>
+      <div class="col col-left">
+        <div id="players" class="col"></div>
+        <div id="prices" aria-label="Ore prices"></div>
+      </div>
       <div id="board-wrap" class="col col-board"></div>
       <div class="col col-right">
         <div id="side" class="col"></div>
-        <div id="prices" aria-label="Ore prices"></div>
         <section id="shop" class="shop" aria-label="General store"></section>
       </div>
     </main>
@@ -57,6 +59,6 @@
 
   <div id="overlay" class="overlay" hidden></div>
 
-  <script src="game.js"></script>
+  <script src="game.js?v=8"></script>
 </body>
 </html>

@@ -57,7 +57,7 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 
 ## The shared market
 
-- Prices start at **copper $30, silver $60, gold $105**. The **Ore prices** card on the right shows what one ore of each metal sells for right now.
+- Prices start at **copper $30, silver $60, gold $105**. The **Ore prices** note pinned under the player cards shows what one ore of each metal sells for right now.
 - **Every ore sold lowers that metal's price for both players:** copper −$3, silver −$4, gold −$7 per ore. A load is priced one ore at a time, so a big load sells for less towards the end.
 - Prices never fall below 40% of the starting price. At the end of each round, each price recovers by two steps (for example, gold +$14), up to its starting price.
 - Sell first, or flood the market just before your rival arrives.

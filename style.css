@@ -240,8 +240,8 @@ button { font-family: inherit; cursor: pointer; }
 .tile:hover .t-icon { opacity: .95; }
 /* Shop tag: owner (P1 / P2 in their colour) or price, drawn above every outline. */
 .owner-tag {
-  position: absolute; top: 3px; left: 3px; z-index: 3;
-  font-family: var(--display); font-size: clamp(9px, calc(var(--tile) * .17), 15px); line-height: 1;
+  position: absolute; bottom: 3px; left: 50%; transform: translateX(-50%); z-index: 3;
+  font-family: var(--display); font-size: clamp(9px, calc(var(--tile) * .19), 16px); line-height: 1; white-space: nowrap;
   color: #FFF6DD; background: var(--pc); padding: 2px 4px 1px; border-radius: 3px;
   border: 1.5px solid #FFF6DD; box-shadow: 0 1px 3px rgba(0, 0, 0, .7);
   pointer-events: none;
@@ -351,19 +351,19 @@ button { font-family: inherit; cursor: pointer; }
 .col-right { container-type: inline-size; }
 @container (max-width: 340px) { .shop { grid-template-columns: 1fr; } }
 .town-title { grid-column: 1 / -1; margin: 0; font-family: var(--label); font-weight: 400; font-size: 15px; color: var(--on-table-muted); letter-spacing: .5px; }
-.shop-item.owned-0 { outline: 2.5px solid var(--p1); outline-offset: -6px; }
-.shop-item.owned-1 { outline: 2.5px solid var(--p2); outline-offset: -6px; }
+.shop-item.owned-0 { outline: 3px solid var(--p1); outline-offset: 1px; }
+.shop-item.owned-1 { outline: 3px solid var(--p2); outline-offset: 1px; }
 .shop-status { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; }
 .shop-status .price { font-family: var(--display); font-size: 15px; }
+.shop-item .shop-status .muted { color: inherit; opacity: .8; }
 .shop-status .small { font-size: 11px; }
-.shop-item { flex-direction: row; align-items: center; gap: 6px; padding: 8px 9px; border-image: url("art/paper-card-1.png") 34 fill / 7px stretch; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .4)); }
+.shop-item { flex-direction: row; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 6px; border-image: none; background: var(--hue); color: var(--on); box-shadow: 0 3px 6px rgba(0, 0, 0, .45); filter: none; }
 .shop-item > svg { width: 24px; height: 24px; flex: none; }
-.shop-swatch { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 4px; background: var(--hue); border: 1.5px solid var(--ink); }
-.shop-swatch svg { width: 24px; height: 24px; background: #F6ECD6; border-radius: 3px; }
+.shop-swatch { flex: none; display: grid; place-items: center; width: 30px; height: 30px; }
+.shop-swatch svg { width: 28px; height: 28px; }
 .shop-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
-.shop-text b { font-family: var(--label); font-weight: 400; font-size: 14px; line-height: 1.1; }
-.shop-text .muted { font-size: 11px; line-height: 1.2; }
-.owned { font-family: var(--label); font-size: 13px; color: var(--pc); border: 1.5px solid var(--pc); border-radius: 3px; padding: 0 6px; white-space: nowrap; }
+.shop-text b { font-family: var(--label); font-weight: 400; font-size: 15px; line-height: 1.1; }
+.owned { font-family: var(--label); font-size: 13px; color: #FFF6EC; background: var(--pc); border: 1.5px solid #FFF6EC; border-radius: 3px; padding: 0 6px; white-space: nowrap; }
 .shop-item .buy { min-height: 34px; min-width: 64px; font-size: 16px; padding: 0 10px; }
 
 /* ---------- header extras */
@@ -377,15 +377,22 @@ button { font-family: inherit; cursor: pointer; }
 @keyframes dots { from { width: 0; } to { width: 1.2em; } }
 @media (prefers-reduced-motion: reduce) { .thinking::after { animation: none; } }
 
-/* ---------- ore prices: a card in the right column */
-.prices-card { gap: 6px; padding: 14px 16px; }
-.prices-card h2 { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.prices-card h2 .small { font-family: var(--body, Georgia, serif); font-size: 12px; letter-spacing: 0; text-transform: none; }
-.price-rows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.price-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-.price-row .nugget { width: 11px; height: 11px; border-radius: 3px; transform: rotate(12deg); border: 1px solid var(--ink); flex: none; }
+/* ---------- ore prices: a note pinned under the player cards */
+.prices-card { gap: 4px; padding: 16px 16px 12px; transform: rotate(-1deg); }
+.prices-card .pin {
+  position: absolute; top: 7px; left: 50%; transform: translateX(-50%);
+  width: 14px; height: 14px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #F08A74, #B02E1E 55%, #5E140A);
+  box-shadow: 0 3px 3px rgba(0, 0, 0, .55);
+}
+.prices-card h2 { margin-top: 4px !important; }
+.prices-card .small { font-size: 12px; margin-bottom: 2px; }
+.price-rows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.price-row { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 5px; }
+.price-row .nugget { width: 11px; height: 11px; border-radius: 3px; transform: rotate(12deg); border: 1px solid var(--ink); flex: none; align-self: center; }
 .price-name { font-family: var(--label); font-size: 14px; }
-.price-now { font-family: var(--display); font-weight: 400; font-size: 17px; }
+.price-now { grid-column: 1 / -1; font-family: var(--display); font-weight: 400; font-size: 19px; display: inline; }
+.price-row small { font-family: var(--body, Georgia, serif); font-size: 11px; vertical-align: 2px; }
 .price-row small.down { color: var(--red); }
 .price-row small.up { color: #2E7A3A; }
 
