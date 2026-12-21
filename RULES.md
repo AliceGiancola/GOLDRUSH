@@ -10,7 +10,7 @@ rival can't pay their wages.
 
 - **11×11 grid.** Red Camp (Player 1) is in the top-left corner and Blue Camp (Player 2) in the bottom-right.
 - The **Assay Office** stands in the centre. Everyone sells ore there; nobody can own it.
-- The **six shops** are scattered across the mountain, in different places every game, at least 4 steps from either camp and never next to another building. They come in three pairs of similar price (Extra Action and Extra Miner, Pick and Mine Cart, Stakes and Dynamite), and each pair stands on two spots mirrored through the centre: if one is nearer your camp, its partner is just as near your rival's.
+- The **six shops** are scattered across the mountain, in different places every game, at least 4 steps from either camp and never next to another building. They come in three pairs of the same price (Extra Action and Extra Miner, Pick and Stakes, Mine Cart and Dynamite), and each pair stands on two spots mirrored through the centre: if one is nearer your camp, its partner is just as near your rival's.
 - Each shop has its **own colour, roof shape and name board**, so you can tell them apart at a glance.
 - Buildings are always face-up. Every other tile starts face-down: dirt, stone, cave-ins and copper, silver and gold veins. The layout is random but mirrored, so both players get the same mountain.
 - **Gold is never within 3 steps of a camp.** The tiles next to each camp are always dirt.
@@ -21,14 +21,14 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 
 | Shop | Price | What the owner gets |
 |---|---|---|
-| Extra Action | $280 | Each miner gets 4 actions a turn instead of 3. |
-| Extra Miner | $260 | A second miner, the **Crew**. He draws wages like the first, turns up at your camp and starts work next turn. This is the only way to get a second miner: nobody ever has more than 2. |
-| Pick | $220 | Mine 2 ore per action instead of 1. |
+| Extra Action | $350 | Each miner gets 4 actions a turn instead of 3. |
+| Extra Miner | $350 | A second miner, the **Crew**. He draws wages like the first, turns up at your camp and starts work next turn. This is the only way to get a second miner: nobody ever has more than 2. |
+| Pick | $350 | Mine 2 ore per action instead of 1. |
 | Mine Cart | $200 | Each miner carries 10 ore instead of 4. |
-| Stakes | $180 | Stake veins, free and as often as you like: only you can mine a staked vein (see Claims). |
-| Dynamite | $160 | One blast per turn (see Dynamite). |
+| Stakes | $350 | Stake veins, free and as often as you like: only you can mine a staked vein (see Claims). |
+| Dynamite | $200 | One blast per turn (see Dynamite). |
 
-- **Buying a shop:** you can only buy a shop with a miner **standing on its tile**. He uses **1 action** to buy it, for the price in the table: stronger shops cost more.
+- **Buying a shop:** you can only buy a shop with a miner **standing on its tile**. He uses **1 action** to buy it, for the price in the table: the four strongest shops cost $350, the other two $200.
 - When a shop is bought, a **popup** says what the new owner can now do.
 - **Hostile buyout:** if your rival owns it, you can still buy it for **1.5× its price** (rounded up to $5). The money goes **to your rival**, and the shop's price becomes what you paid, so buying back and forth gets dearer every time.
 - **You win** if you own 4 shops **at the start of your turn**. Your rival always gets one full turn to buy one back.
@@ -52,7 +52,7 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 | **Pull stake** | 1 | Pull up the rival's stake on the vein the miner stands on, so it can be mined. |
 | **Blast** | 1 | Use Dynamite (Dynamite owner only). |
 
-- On the board, a **boot print** marks a tile you can walk to, a **pick** a tile you can dig, and a ring with an arrow over his head marks the miner you have selected. Your first miner has a name (Jed for Red, Hank for Blue); your second miner is the **Crew**. Each wears a badge with his initial (round for Player 1, square for Player 2). The Crew wears a different outfit: a miner's helmet with a lamp, cream shirt and overalls in the camp colour, with a shovel. The player cards on the left show each miner's load as a bar with one slot per ore he can carry, coloured by metal, and what it would sell for now. Shops show a tag: the owner (P1 or P2) or the price.
+- On the board, a **boot print** marks a tile you can walk to, a **pick** a tile you can dig, and a ring with an arrow over his head marks the miner you have selected. Your first miner is the **Miner**; your second is the **Crew**. Each wears a badge with his initial (round for Player 1, square for Player 2). The Crew wears a different outfit: a miner's helmet with a lamp, cream shirt and overalls in the camp colour, with a shovel. The player cards on the left show each miner's load as a bar with one slot per ore he can carry, coloured by metal, and what it would sell for now. Shops show a tag: the owner (P1 or P2) or the price.
 - A miner carries **4 ore**, or **10** with the Minecart. Ore is only money once it's sold at the Assay Office. Camps don't buy ore.
 
 ## The shared market

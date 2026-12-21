@@ -48,13 +48,13 @@ const CONFIG = {
   // same distance from both camps; which shop goes where changes every game.
   buildings: {
     assay:    { label: 'Assay Office', text: 'Sell ore here. Every ore sold lowers its price for both players.' },
-    // price: what the shop costs at first, by how strong it is. hue: the shop's own colour.
-    pick:     { label: 'Pick',         price: 220, hue: '#56636E', roof: 'false', short: 'Mine 2 ore per action', text: 'Your miners mine 2 ore per action instead of 1.' },
+    // price: what the shop costs at first. Two tiers: the strongest shops $350, the rest $200. hue: the shop's own colour.
+    pick:     { label: 'Pick',         price: 350, hue: '#56636E', roof: 'false', short: 'Mine 2 ore per action', text: 'Your miners mine 2 ore per action instead of 1.' },
     cart:     { label: 'Mine Cart',    price: 200, hue: '#4E7A3A', roof: 'gable', short: 'Carry 10 ore',          text: 'Your miners carry 10 ore instead of 4.' },
-    dynamite: { label: 'Dynamite',     price: 160, hue: '#C8641E', roof: 'dome',  short: 'Blast once a turn',     text: 'Once a turn you may blast a 3×3 area up to 2 steps from a miner: it clears rock and sends rival miners in it home, empty-handed.' },
-    stakes:   { label: 'Stakes',       price: 180, hue: '#B8901C', roof: 'flat',  short: 'Claim veins, free',     text: 'Stake any vein your miner stands on, free and as often as you like. Only you can mine a staked vein; a rival must spend an action pulling the stake up.' },
-    miner:    { label: 'Extra Miner',  price: 260, hue: '#6D4C8A', roof: 'gable', short: 'Hire a crew',           text: 'A second miner, the Crew, joins you at camp and starts next turn. He draws wages like the first.' },
-    action:   { label: 'Extra Action', price: 280, hue: '#2F7F7A', roof: 'tower', short: '4 actions per miner',   text: 'Each of your miners gets 4 actions a turn instead of 3.' },  },
+    dynamite: { label: 'Dynamite',     price: 200, hue: '#C8641E', roof: 'dome',  short: 'Blast once a turn',     text: 'Once a turn you may blast a 3×3 area up to 2 steps from a miner: it clears rock and sends rival miners in it home, empty-handed.' },
+    stakes:   { label: 'Stakes',       price: 350, hue: '#B8901C', roof: 'flat',  short: 'Claim veins, free',     text: 'Stake any vein your miner stands on, free and as often as you like. Only you can mine a staked vein; a rival must spend an action pulling the stake up.' },
+    miner:    { label: 'Extra Miner',  price: 350, hue: '#6D4C8A', roof: 'gable', short: 'Hire a crew',           text: 'A second miner, the Crew, joins you at camp and starts next turn. He draws wages like the first.' },
+    action:   { label: 'Extra Action', price: 350, hue: '#2F7F7A', roof: 'tower', short: '4 actions per miner',   text: 'Each of your miners gets 4 actions a turn instead of 3.' },  },
 
   // When an event is telegraphed, it starts next round and lasts eventRounds rounds.
   // The deck is shuffled, and reshuffled once every card has been drawn.
@@ -76,8 +76,8 @@ const CONFIG = {
   },
 
   players: [
-    { name: 'Player 1', camp: 'Red Camp',  art: 'red',  color: '#A8321E', tent: '#E9B9A6', chip: '#F0CDBF', start: { r: 0, c: 0 }, miners: ['Jed', 'Crew'] },
-    { name: 'Player 2', camp: 'Blue Camp', art: 'blue', color: '#2F5F8A', tent: '#B9CDE0', chip: '#CFDCE8', start: { r: 10, c: 10 }, miners: ['Hank', 'Crew'] },
+    { name: 'Player 1', camp: 'Red Camp',  art: 'red',  color: '#A8321E', tent: '#E9B9A6', chip: '#F0CDBF', start: { r: 0, c: 0 }, miners: ['Miner', 'Crew'] },
+    { name: 'Player 2', camp: 'Blue Camp', art: 'blue', color: '#2F5F8A', tent: '#B9CDE0', chip: '#CFDCE8', start: { r: 10, c: 10 }, miners: ['Miner', 'Crew'] },
   ],
 };
 
@@ -140,10 +140,10 @@ function neighbours(r, c) {
 const buildingAt = key => state.places[key];
 
 // Choose this game's building spots. The Assay Office stands in the centre. The shops
-// come in three pairs of similar price; each pair stands on two spots mirrored through
+// come in three pairs of the same price; each pair stands on two spots mirrored through
 // the centre, so if one shop is nearer Red Camp, its partner is just as near Blue Camp.
 // Shops are kept away from the camps and from each other.
-const SHOP_PAIRS = [['action', 'miner'], ['pick', 'cart'], ['stakes', 'dynamite']];
+const SHOP_PAIRS = [['action', 'miner'], ['pick', 'stakes'], ['cart', 'dynamite']];
 function placeBuildings() {
   const N = CONFIG.boardSize;
   const mid = Math.floor(N / 2);
