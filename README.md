@@ -20,3 +20,4 @@ See [RULES.md](RULES.md).
 | `index.html` | Page layout |
 | `style.css` | Look and feel |
 | `game.js` | Game rules, state and drawing |
+| `art/` | Optional hand-made pictures for tiles, camps and miners: see [art/README.md](art/README.md) |

@@ -225,7 +225,7 @@ button { font-family: inherit; cursor: pointer; }
   background: #3B2E23;
   cursor: default;
 }
-.tile svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.tile > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .tile::after { content: ''; position: absolute; inset: 0; border-radius: 3px; pointer-events: none; }
 .tile.t-move, .tile.t-dig { cursor: pointer; }
 .tile.t-move::after { box-shadow: inset 0 0 0 3px var(--gold), 0 0 0 0 transparent; background: rgba(255, 231, 168, .1); }
@@ -237,7 +237,7 @@ button { font-family: inherit; cursor: pointer; }
 .tile.in-blast::after { box-shadow: inset 0 0 0 3px var(--danger); background: rgba(226, 85, 47, .38); }
 .tile:focus-visible { outline: 3px solid #FFF6DD; outline-offset: 2px; }
 
-.miners { position: absolute; right: 3px; bottom: 3px; display: flex; gap: 2px; }
+.miners { position: absolute; right: 1px; bottom: 2px; display: flex; gap: 2px; }
 .miner {
   width: 24px; height: 24px;
   border-radius: 50%;
@@ -245,6 +245,19 @@ button { font-family: inherit; cursor: pointer; }
   box-shadow: 0 2px 3px rgba(0, 0, 0, .6);
   display: grid; place-items: center;
   font-family: var(--display); font-size: 12px; line-height: 1; color: var(--paper);
+}
+/* Team-supplied artwork (art/*.png), used in place of the drawings when present */
+.tile-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.miner-fig { position: relative; display: block; width: 36px; height: 52px; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .7)); }
+.miner-fig svg { position: static; width: 100%; height: 100%; display: block; }
+.miner-fig + .miner-fig { margin-left: -18px; }
+.miner-fig img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; display: block; }
+.miner-badge {
+  position: absolute; right: -2px; bottom: -2px;
+  width: 14px; height: 14px; border-radius: 50%;
+  border: 1.5px solid var(--paper);
+  display: grid; place-items: center;
+  font-family: var(--display); font-size: 8px; line-height: 1; color: var(--paper);
 }
 .uses {
   position: absolute; top: 3px; left: 3px;
@@ -364,16 +377,16 @@ button { font-family: inherit; cursor: pointer; }
   to { transform: translate(-50%, -30px); opacity: 0; }
 }
 
-.tile.fx-flip svg { animation: flip .4s ease-out; }
+.tile.fx-flip > svg, .tile.fx-flip .tile-img { animation: flip .4s ease-out; }
 @keyframes flip { from { transform: perspective(220px) rotateY(90deg); filter: brightness(1.8); } }
 
-.tile.fx-grow svg { animation: grow .9s ease-out; }
+.tile.fx-grow > svg, .tile.fx-grow .tile-img { animation: grow .9s ease-out; }
 @keyframes grow { from { filter: brightness(2.2) saturate(1.5); transform: scale(.85); } }
 
-.tile.fx-blast svg { animation: blast-flash .7s ease-out; }
+.tile.fx-blast > svg, .tile.fx-blast .tile-img { animation: blast-flash .7s ease-out; }
 @keyframes blast-flash { from { filter: brightness(3.5) sepia(1) saturate(4) hue-rotate(-20deg); } }
 
-.tile.fx-cave svg { animation: cave .6s ease-out; }
+.tile.fx-cave > svg, .tile.fx-cave .tile-img { animation: cave .6s ease-out; }
 @keyframes cave { from { filter: brightness(.2); transform: translateY(-6px); } 50% { transform: translateY(2px); } }
 
 .board-frame.fx-shake { animation: shake .45s ease-out; }
@@ -391,7 +404,7 @@ button { font-family: inherit; cursor: pointer; }
 @keyframes deal { from { transform: translateY(-18px) rotate(-6deg); opacity: .2; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .tile svg, .board-frame, .cash, .event-card { animation: none !important; }
+  .tile svg, .tile-img, .board-frame, .cash, .event-card { animation: none !important; }
   .float { animation: float-fade 1.3s linear; transform: translate(-50%, -10px); }
   @keyframes float-fade { from, 75% { opacity: 1; } to { opacity: 0; } }
 }

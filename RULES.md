@@ -19,7 +19,7 @@ Two prospectors share one mountain. Dig, mine, haul ore back to camp and sell it
   | Cave-in | 4 | Ends your turn when dug |
 
 - The tiles next to each camp are always dirt, so both players have a safe start.
-- Each player starts with **$150** and **1 miner** at their camp.
+- Each player starts with **$300** and **1 miner** at their camp.
 
 ## Turns
 
@@ -40,8 +40,9 @@ Two prospectors share one mountain. Dig, mine, haul ore back to camp and sell it
 
 ## Veins
 
-- Each vein can be mined **3 times**. After that it runs dry and turns into dirt. A counter on the tile shows how many times it has been mined.
-- **Veins grow.** At the start of every round, each face-up vein picks one neighbouring tile (face-down or dirt) to spread into at the end of the round. The board shows these targets as dashed outlines, so both players can see them coming. Copper, silver and gold all spread every round.
+- Each vein can be mined **5 times**. After that it runs dry and turns into dirt. A counter on the tile shows how many times it has been mined.
+- **Veins can grow, once.** Each of the mountain's original veins can spread **one time per game**. At the start of each round, every face-up original vein that hasn't spread yet has a **1 in 3 chance** to pick a neighbouring tile (face-down or dirt) to spread into at the end of the round. The board shows these targets as dashed outlines, so both players can see them coming.
+- A vein that grew out of another vein never spreads, so no metal takes over the board.
 - A vein that runs dry during the round doesn't spread.
 - The new tile becomes a fresh vein of the same metal. If it was face-down, it stays face-down until someone digs it.
 
@@ -53,20 +54,21 @@ Upgrades belong to the player, so they apply to all of that player's miners.
 |---|---|---|
 | **Steel Pick** | $60 | Mine 2 ore per action instead of 1. |
 | **Mine Cart** | $80 | Each miner carries 6 ore instead of 2. |
-| **Second Miner** | $120 | A second miner appears in your camp. Maximum 2 miners. Adds $10 to your wages. |
+| **Second Miner** | $120 | A second miner appears in your camp. Maximum 2 miners. Adds $7 to your wages. |
 | **Dynamite** | $40 each | Costs 1 AP to use. Pick a tile up to 2 steps from one of your miners: the 3×3 area around it is flipped face-up and all stone in it is cleared. A cave-in hit by a blast collapses harmlessly. Any **rival miner** caught in the blast is sent back to their camp and loses the ore it was carrying. |
 
 ## Money and wages
 
-- At the **end of every round**, each player pays **$10 per miner** in wages.
-- **Bankrupt:** if you can't pay your wages in full, you lose.
+- At the **end of every round**, each player pays **$7 per miner** in wages.
+- **Hired miner quits:** if you can't pay your Second Miner, he quits and leaves the board, along with any ore he was carrying. You then pay wages for the miner you have left.
+- **Bankrupt:** if you can't pay even your first miner's wages, you lose.
   - If both players go bankrupt in the same round, whoever had more cash before wages wins. If that's equal too, it's a draw.
 - **Win:** the moment a sale takes you to **$1,000 or more**, you win.
 - **Time limit:** if nobody has won after **round 30**, the player with the most cash wins.
 
 ## Events
 
-At the start of each round one event card is drawn and applies to that round only. The deck holds one of each card and is reshuffled once all 8 have been drawn, so every event comes up once in any 8 rounds.
+From round 2 on, each round has a **1 in 3 chance** of an event card; most rounds are quiet. An event applies to that round only. The deck holds one of each card and is reshuffled once all 7 have been drawn.
 
 | Event | Effect |
 |---|---|
@@ -77,7 +79,6 @@ At the start of each round one event card is drawn and applies to that round onl
 | Tax Collector | Each player pays 10% of their cash now, rounded down. |
 | Assayer's Tip | Two random face-down tiles are flipped. A cave-in flipped this way is safely shored up and becomes dirt. |
 | Rockslide | One random face-up dirt tile with no miner on it turns to stone. |
-| Quiet Day | Nothing happens. |
 
 ## Computer opponent
 
@@ -88,3 +89,7 @@ The computer plays by the same rules and sees the same board. It:
 - digs toward the nearest vein it can see, mines until its load is full, then walks home to sell;
 - heads home early if selling would win the game or if it's running short of wage money;
 - throws Dynamite at your miner when it is carrying 2 or more ore and is in range.
+
+## Artwork
+
+The tile, camp and miner pictures can be replaced with hand-made art. See [art/README.md](art/README.md) for the file names and sizes. Any picture that's missing uses the built-in drawing.

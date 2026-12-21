@@ -4,32 +4,40 @@
 const CONFIG = {
   boardSize: 8,
   actionPoints: 3,
-  startCash: 150,
+  startCash: 300,
   winCash: 1000,
   maxRounds: 30,
-  wagePerMiner: 10,
+  wagePerMiner: 7,
   maxMiners: 2,
   carry: { base: 2, withCart: 6 },
-  veinUses: 3,
+  veinUses: 5,
+  hiredQuit: true,   // a hired miner you can't pay quits instead of you going bankrupt
+
+  // Only the board's original veins spread, each at most once per game, with this
+  // chance per round once face-up. New veins never spread, so no metal takes over.
+  spreadChance: 1 / 3,
+
+  // Chance of an event card each round (never in round 1).
+  eventChance: 1 / 3,
 
   // Hidden tile counts for the whole board (mirrored, so each half gets half).
   tileCounts: { dirt: 28, stone: 14, copper: 8, silver: 4, gold: 4, cavein: 4 },
 
   ore: {
     // color: the ore drawn on dark tiles. ink: the ore's name printed on paper.
-    copper: { label: 'Copper', price: 15, spreadEvery: 1, color: '#E08A4F', ink: '#9A4318' },
-    silver: { label: 'Silver', price: 40, spreadEvery: 1, color: '#D3DAE0', ink: '#4F5B66' },
-    gold:   { label: 'Gold',   price: 90, spreadEvery: 1, color: '#F2C14E', ink: '#8A5F0C' },
+    copper: { label: 'Copper', price: 15, color: '#E08A4F', ink: '#9A4318' },
+    silver: { label: 'Silver', price: 40, color: '#D3DAE0', ink: '#4F5B66' },
+    gold:   { label: 'Gold',   price: 90, color: '#F2C14E', ink: '#8A5F0C' },
   },
 
   upgrades: {
     pick:     { label: 'Steel Pick',   price: 60,  text: 'Mine 2 ore per action instead of 1.' },
     cart:     { label: 'Mine Cart',    price: 80,  text: 'Each miner carries 6 ore instead of 2.' },
-    miner:    { label: 'Second Miner', price: 120, text: 'Another miner in your camp. Adds $10 wages.' },
+    miner:    { label: 'Second Miner', price: 120, text: 'Another miner in your camp. Adds $7 wages a round.' },
     dynamite: { label: 'Dynamite',     price: 40,  text: 'Blast open a 3×3 area, or send a rival miner home.' },
   },
 
-  // One event card is drawn at the start of each round and lasts for that round.
+  // When a round has an event, one card is drawn and lasts for that round.
   // The deck is shuffled, and reshuffled once every card has been drawn.
   events: {
     fever:     { title: 'Gold Fever',     tint: '#C9962B', prices: { gold: 135 },
@@ -46,13 +54,11 @@ const CONFIG = {
                  text: 'A friendly assayer marks the ground. Two face-down tiles are flipped.' },
     rockslide: { title: 'Rockslide',      tint: '#6F665A',
                  text: 'Loose rock comes down. One dug-out tile fills with stone.' },
-    quiet:     { title: 'Quiet Day',      tint: '#5F7346',
-                 text: 'Nothing but birdsong in the hills. No event this round.' },
   },
 
   players: [
-    { name: 'Player 1', camp: 'Red Camp',  color: '#A8321E', tent: '#E9B9A6', chip: '#F0CDBF', start: { r: 0, c: 0 } },
-    { name: 'Player 2', camp: 'Blue Camp', color: '#2F5F8A', tent: '#B9CDE0', chip: '#CFDCE8', start: { r: 7, c: 7 } },
+    { name: 'Player 1', camp: 'Red Camp',  art: 'red',  color: '#A8321E', tent: '#E9B9A6', chip: '#F0CDBF', start: { r: 0, c: 0 } },
+    { name: 'Player 2', camp: 'Blue Camp', art: 'blue', color: '#2F5F8A', tent: '#B9CDE0', chip: '#CFDCE8', start: { r: 7, c: 7 } },
   ],
 };
 
@@ -73,7 +79,7 @@ const state = {
   over: null,     // when the game ends: { winner: 0 | 1 | null, reason }
   spreads: [],    // veins that grow at the end of this round: { r, c, type, from: { r, c } }
   mode: null,     // 'blast' while choosing where to use Dynamite
-  event: 'quiet', // this round's event card (a key of CONFIG.events)
+  event: null,    // this round's event card (a key of CONFIG.events), or null for none
   deck: [],       // event cards still to draw
   fx: null,       // animations and sounds for the next redraw (see freshFx)
 };
@@ -108,9 +114,10 @@ function neighbours(r, c) {
 function generateBoard() {
   const N = CONFIG.boardSize;
   const board = Array.from({ length: N }, () => Array(N).fill(null));
+  // original: one of the board's starting veins, which may spread once.
   const setPair = (r, c, type) => {
-    board[r][c] = { type, revealed: false, uses: 0 };
-    board[N - 1 - r][N - 1 - c] = { type, revealed: false, uses: 0 };
+    board[r][c] = { type, revealed: false, uses: 0, original: isOre(type) };
+    board[N - 1 - r][N - 1 - c] = { type, revealed: false, uses: 0, original: isOre(type) };
   };
 
   CONFIG.players.forEach((p, i) => {
@@ -299,7 +306,8 @@ function haul() {
 
 // ---------------------------------------------------------------- veins
 
-// At the start of each round, every face-up vein picks a neighbour to grow into.
+// At the start of each round, each face-up original vein that hasn't spread yet has a
+// chance to pick a neighbour to grow into at the end of the round.
 function chooseSpreads() {
   const N = CONFIG.boardSize;
   const taken = new Set();
@@ -307,8 +315,8 @@ function chooseSpreads() {
   for (let r = 0; r < N; r++) {
     for (let c = 0; c < N; c++) {
       const tile = state.board[r][c];
-      if (!tile.revealed || !isOre(tile.type)) continue;
-      if (state.round % CONFIG.ore[tile.type].spreadEvery !== 0) continue;
+      if (!tile.revealed || !isOre(tile.type) || !tile.original || tile.hasSpread) continue;
+      if (Math.random() >= CONFIG.spreadChance) continue;
       const options = neighbours(r, c).filter(n => {
         const t = state.board[n.r][n.c];
         return !taken.has(n.r + ',' + n.c) && t.type !== 'camp' && !isOre(t.type) &&
@@ -331,6 +339,8 @@ function applySpreads() {
     if (target.type === 'camp' || isOre(target.type)) continue;
     target.type = s.type;
     target.uses = 0;
+    target.original = false;   // new veins never spread
+    source.hasSpread = true;   // and each original spreads only once
     fx.tile(s.r, s.c, 'grow');
     addLog(`${CONFIG.ore[s.type].label} spread to ${tileName(s.r, s.c)}${target.revealed ? '' : ' (still face-down)'}.`);
   }
@@ -435,9 +445,15 @@ function drawEvent() {
   return state.deck.pop();
 }
 
+// Whether this round has an event: never in round 1, otherwise a 1-in-3 chance.
+function eventThisRound() {
+  return state.round > 1 && Math.random() < CONFIG.eventChance;
+}
+
 // Runs at the start of every round, after the vein spreads are chosen.
 function startEvent() {
-  state.event = drawEvent();
+  state.event = eventThisRound() ? drawEvent() : null;
+  if (!state.event) return;
   const ev = currentEvent();
   state.fx.card = true;
   fx.sound('event');
@@ -494,6 +510,11 @@ function endRound() {
   const before = state.players.map(p => p.cash);
   const broke = [];
   state.players.forEach((p, i) => {
+    // Short of wage money? Hired miners walk off (with whatever they carry) before you go bust.
+    while (CONFIG.hiredQuit && p.miners.length > 1 && p.cash < wages(p)) {
+      p.miners.pop();
+      addLog(`${playerName(i)} couldn't pay a hired miner, so he quit.`);
+    }
     const due = wages(p);
     if (p.cash < due) broke.push(i);
     p.cash = Math.max(0, p.cash - due);
@@ -811,7 +832,63 @@ function tileLabel(tile) {
 
 // A painted wooden token with the player's number, so colour isn't the only clue.
 function minerToken(playerIndex) {
-  return `<span class="miner" style="background:${CONFIG.players[playerIndex].color}" aria-hidden="true">${playerIndex + 1}</span>`;
+  const art = `miner-${CONFIG.players[playerIndex].art}`;
+  if (ART.has(art)) {
+    // The artist's figure, with a small number badge so colour isn't the only clue.
+    return `<span class="miner-fig" aria-hidden="true"><img src="${artUrl(art)}" alt="">` +
+      `<span class="miner-badge" style="background:${CONFIG.players[playerIndex].color}">${playerIndex + 1}</span></span>`;
+  }
+  // Built-in figure until the art arrives: a prospector with hat, beard and pick,
+  // his shirt in the camp's colour.
+  const col = CONFIG.players[playerIndex].color;
+  const ink = '#2A1C12';
+  const figure =
+    `<svg viewBox="0 0 30 44" aria-hidden="true">` +
+    // pick over the shoulder
+    `<path d="M21 6 L9 26" stroke="#6B4A2B" stroke-width="1.8" stroke-linecap="round"/>` +
+    `<path d="M16 3 Q22 3 27 8" stroke="${ink}" stroke-width="2" fill="none" stroke-linecap="round"/>` +
+    // legs and boots
+    `<path d="M12 30 L11 40 M18 30 L19 40" stroke="#4A3626" stroke-width="3.4" stroke-linecap="round"/>` +
+    `<path d="M8.5 41 h4.5 M17.5 41 h4.5" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>` +
+    // shirt with hatching
+    `<path d="M9 17 Q15 14 21 17 L20 31 H10 Z" fill="${col}" stroke="${ink}" stroke-width="1"/>` +
+    `<path d="M11 20 l2 -2 M11 24 l4 -4 M11 28 l6 -6 M14 30 l5 -5" stroke="${ink}" stroke-width=".5" opacity=".5"/>` +
+    // braces and arms
+    `<path d="M12 17 L13 31 M18 17 L17 31" stroke="${ink}" stroke-width=".9"/>` +
+    `<path d="M9.5 18 L7 27 M20.5 18 L22 24 L17 22" stroke="${col}" stroke-width="2.6" stroke-linecap="round" fill="none"/>` +
+    // head, beard and wide hat
+    `<circle cx="15" cy="11" r="3.6" fill="#E2B98F" stroke="${ink}" stroke-width=".8"/>` +
+    `<path d="M11.6 11.5 Q15 18 18.4 11.5 Q15 14 11.6 11.5 Z" fill="#5A3A22" stroke="${ink}" stroke-width=".5"/>` +
+    `<path d="M8.5 8 H21.5 M11.5 8 Q12 3 15 3 Q18 3 18.5 8" fill="#7A5A3A" stroke="${ink}" stroke-width="1"/>` +
+    `</svg>`;
+  return `<span class="miner-fig drawn" aria-hidden="true">${figure}` +
+    `<span class="miner-badge" style="background:${col}">${playerIndex + 1}</span></span>`;
+}
+
+// ---------------------------------------------------------------- artwork files
+
+// Pictures the team can supply in the art/ folder (see art/README.md). Each one that
+// exists replaces the built-in drawing; any that are missing keep the drawing.
+const ART_FILES = [
+  'tile-hidden', 'tile-dirt', 'tile-stone', 'tile-copper', 'tile-silver', 'tile-gold',
+  'camp-red', 'camp-blue', 'miner-red', 'miner-blue',
+];
+const ART = new Set();                 // names of the files that loaded
+const artUrl = name => `art/${name}.png`;
+
+function loadArt() {
+  for (const name of ART_FILES) {
+    const img = new Image();
+    img.onload = () => { ART.add(name); render(); };
+    img.src = artUrl(name);            // a missing file simply never loads
+  }
+}
+
+// Which art file shows this tile, if the team has supplied it.
+function tileArtName(tile) {
+  if (!tile.revealed) return 'tile-hidden';
+  if (tile.type === 'camp') return `camp-${CONFIG.players[tile.owner].art}`;
+  return `tile-${tile.type}`;
 }
 
 function renderBoard() {
@@ -851,8 +928,13 @@ function renderBoard() {
         ? `<rect x="3" y="3" width="54" height="54" rx="5" fill="none" stroke="${CONFIG.ore[spread].color}" stroke-width="2.5" stroke-dasharray="5 4"/>`
         : '';
 
+      const artName = tileArtName(tile);
+      const picture = ART.has(artName)
+        ? `<img class="tile-img" src="${artUrl(artName)}" alt=""><svg viewBox="0 0 60 60" aria-hidden="true">${spreadArt}</svg>`
+        : `<svg viewBox="0 0 60 60" aria-hidden="true">${tileArt(tile)}${spreadArt}</svg>`;
+
       tiles += `<button class="${classes}" data-r="${r}" data-c="${c}" aria-label="${label}" title="${label}">` +
-        `<svg viewBox="0 0 60 60" aria-hidden="true">${tileArt(tile)}${spreadArt}</svg>${uses}` +
+        `${picture}${uses}` +
         (tokens ? `<span class="miners">${tokens}</span>` : '') + '</button>';
     }
   }
@@ -976,6 +1058,15 @@ function renderSide() {
 
 // This round's event, printed like a playing card with an engraved picture.
 function eventCard() {
+  if (!state.event) {
+    return `
+    <section class="card event-card quiet" aria-label="No event this round">
+      <div class="event-art" style="--tint:#5F7346">${EVENT_ICONS.quiet}</div>
+      <p class="eyebrow">Round ${state.round}</p>
+      <h2 class="event-title">All quiet</h2>
+      <p class="event-text">No news from town this round. Each round there’s a 1 in 3 chance of an event.</p>
+    </section>`;
+  }
   const ev = currentEvent();
   return `
     <section class="card event-card${state.fx.card ? ' fx-deal' : ''}" style="--tint:${ev.tint}" aria-label="Event this round: ${ev.title}">
@@ -1132,3 +1223,4 @@ document.addEventListener('keydown', e => {
 });
 
 newGame();
+loadArt();
