@@ -1,95 +1,128 @@
 # Gold Rush: Rules
 
-Two prospectors share one mountain. Dig, mine, haul ore back to camp and sell it.
-**Win** by reaching **$1,000**, or by leaving your rival unable to pay wages.
+Two prospectors work one mountain with a boomtown at its heart. Mine ore, sell it in
+town, and use the money to **buy up the town** before your rival does.
 
-## Setup
+**Win** by owning **4 of the 6 town shops** at the start of your turn, or when your
+rival can't pay their wages.
 
-- The board is an **8×8 grid**. Player 1 (Red Camp) is in the top-left corner. Player 2 (Blue Camp) is in the bottom-right corner.
-- Every other tile starts **face-down**. The layout is random but mirrored, so both players get an identical mountain.
-- The 62 hidden tiles are:
+## The board
 
-  | Tile | Count | Notes |
-  |---|---|---|
-  | Dirt | 28 | Open ground |
-  | Stone | 14 | Takes a second dig to clear |
-  | Copper vein | 8 | $15 per ore |
-  | Silver vein | 4 | $40 per ore |
-  | Gold vein | 4 | $90 per ore |
-  | Cave-in | 4 | Ends your turn when dug |
+- **9×9 grid.** Red Camp (Player 1) is in the top-left corner and Blue Camp (Player 2) in the bottom-right.
+- **Boomtown** fills the centre 3×3. Its tiles are always face-up:
+  - the **Assay Office** in the middle, where everyone sells ore (nobody can own it);
+  - **six shops** around it, each with its own upgrade;
+  - two **Main Street** tiles, the way in from each side.
+- Every other tile starts face-down: dirt, stone, cave-ins and copper, silver and gold veins. The layout is random but mirrored, so both players get the same mountain.
+- **Gold is never within 3 steps of a camp.** The tiles next to each camp are always dirt.
 
-- The tiles next to each camp are always dirt, so both players have a safe start.
-- Each player starts with **$300** and **1 miner** at their camp.
+## The six shops
 
-## Turns
+Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 
-- Player 1 takes a turn, then Player 2. That makes one **round**.
-- On your turn you have **3 action points (AP)**. Unused AP is lost.
+| Shop | Upgrade | What the owner gets |
+|---|---|---|
+| General Store | Steel Pick | Mine 2 ore per action instead of 1. |
+| Wagon Works | Mine Carts | Each miner carries 10 ore instead of 4. |
+| Powder House | Dynamite | One blast per turn (see Dynamite). |
+| Saloon | Third Miner | You may hire a third miner. |
+| Land Office | Claim Stakes | You may stake veins (see Claims). |
+| Livery Stable | Mules | Each miner gets 4 actions a turn instead of 3. |
+
+- **Buying a shop:** a miner standing in the shop uses **1 action** to buy it. An unowned shop costs **$150**.
+- **Hostile buyout:** if your rival owns it, you can still buy it for **1.5× its price** (rounded up to $5). The money goes **to your rival**, and the shop's price becomes what you paid, so buying back and forth gets dearer every time.
+- **You win** if you own 4 shops **at the start of your turn**. Your rival always gets one full turn to buy one back.
+- Losing a shop loses its upgrade at once. If you lose the Saloon, your third miner leaves at the end of the round.
+
+## Turns and actions
+
+- Player 1 takes a turn, then Player 2. That makes one round.
+- **Each miner has 3 actions per turn** of his own (4 with Mules). Click a miner, or use the miner tabs, to choose which one acts.
 
 | Action | Cost | What it does |
 |---|---|---|
-| **Move** | 1 AP | Move one miner to a neighbouring tile (up, down, left or right). The tile must be face-up and not stone. You can't enter your rival's camp. |
-| **Dig** | 1 AP | Flip a face-down tile next to one of your miners. If it's stone, dig it again to turn it into dirt. |
-| **Mine** | 1 AP | A miner standing on a vein takes 1 ore, or 2 with a Steel Pick, if it has room to carry it. |
-| **Haul** | 1 AP | A miner standing in your camp sells all the ore it carries. |
-| **Buy** | free | Buy an upgrade from the shop, any time during your turn. |
-| **Blast** | 1 AP | Use a stick of Dynamite (see Upgrades). |
+| **Move** | 1 | Step to a neighbouring face-up tile that isn't stone. You can't enter your rival's camp. |
+| **Dig** | 1 | Flip a face-down neighbouring tile. Stone needs a second dig. A cave-in ends that miner's turn. |
+| **Mine** | 1 | Take 1 ore (2 with the Steel Pick) from the vein the miner stands on, if he has room. |
+| **Sell** | 1 | In the Assay Office: sell everything the miner carries. |
+| **Buy shop** | 1 | In a shop: buy it (see above). |
+| **Stake** | 1 | Stake the vein the miner stands on ($20; Land Office owner only). |
+| **Jump** | 1 | Move onto a rival miner's tile and take half his load (see Claim jumping). |
+| **Blast** | 1 | Use Dynamite (Powder House owner only). |
+| **Hire** | free | Pay $100 for another miner. He appears in your camp and starts work next turn. Most miners: 2, or 3 with the Saloon. |
 
-- Each miner can carry **2 ore**, or **6** with a Mine Cart. Ore isn't money until it's hauled to camp and sold.
-- **Cave-in:** if you dig a cave-in, your turn ends immediately and the tile becomes dirt.
+- On the board, a **boot print** marks a tile you can walk to, a **pick** a tile you can dig, and a **grabbing hand** a rival miner you can jump.
+- A miner carries **4 ore**, or **10** with Mine Carts. Ore is only money once it's sold at the Assay Office. Camps don't buy ore.
+
+## The shared market
+
+- Prices start at **copper $20, silver $60, gold $135**.
+- **Every ore sold lowers that metal's price for both players:** copper −$2, silver −$4, gold −$9 per ore. A load is priced one ore at a time, so a big load sells for less towards the end.
+- Prices never fall below 40% of the starting price. At the end of each round, each price recovers by two steps (for example, gold +$18), up to its starting price.
+- Sell first, or flood the market just before your rival arrives.
+
+## Claims
+
+- The Land Office owner can **stake** a face-up vein for $20 and 1 action.
+- When the rival mines a staked vein, they pay **half the current price** per ore to whoever owns the Land Office. The owner mines it free.
+- Stakes belong to the Land Office: if it changes hands, every stake changes hands too.
+- A Dynamite blast destroys stakes in its area. When a vein runs dry, its stake is gone.
+
+## Claim jumping
+
+- Use **Jump** to move onto a rival miner's tile: you take **half his load**, rounded up, most valuable ore first, as much as you have room for.
+- **Safe ground:** nobody can be jumped in town or in a camp.
+- **Escort:** a miner standing on the same tile as a partner can't be jumped.
+- After a jump, **both** miners are left alone until their owner's next turn: no jumping straight back.
+
+## Dynamite
+
+- The Powder House owner may blast **once per turn**: pick a tile up to 2 steps from the selected miner. The 3×3 area around it is flipped face-up, stone is cleared and cave-ins collapse harmlessly.
+- Rival miners in the area are sent back to their camp and lose what they carry. Stakes in the area are destroyed.
+- **Town tiles and camps are never affected.**
 
 ## Veins
 
-- Each vein can be mined **5 times**. After that it runs dry and turns into dirt. A counter on the tile shows how many times it has been mined.
-- **Veins can grow, once.** Each of the mountain's original veins can spread **one time per game**. At the start of each round, every face-up original vein that hasn't spread yet has a **1 in 3 chance** to pick a neighbouring tile (face-down or dirt) to spread into at the end of the round. The board shows these targets as dashed outlines, so both players can see them coming.
-- A vein that grew out of another vein never spreads, so no metal takes over the board.
-- A vein that runs dry during the round doesn't spread.
-- The new tile becomes a fresh vein of the same metal. If it was face-down, it stays face-down until someone digs it.
+- Each vein can be mined **5 times**, then it runs dry and turns into dirt. A counter on the tile shows how many times it has been mined.
+- Each of the mountain's original veins can spread **once per game**. At the start of each round, every face-up original vein that hasn't spread has a **1 in 3 chance** to pick a neighbouring tile (face-down or dirt) to spread into at the end of the round. Dashed outlines show these targets. Veins that grew this way never spread.
 
-## Upgrades
+## Money, wages and bankruptcy
 
-Upgrades belong to the player, so they apply to all of that player's miners.
-
-| Upgrade | Price | Effect |
-|---|---|---|
-| **Steel Pick** | $60 | Mine 2 ore per action instead of 1. |
-| **Mine Cart** | $80 | Each miner carries 6 ore instead of 2. |
-| **Second Miner** | $120 | A second miner appears in your camp. Maximum 2 miners. Adds $7 to your wages. |
-| **Dynamite** | $40 each | Costs 1 AP to use. Pick a tile up to 2 steps from one of your miners: the 3×3 area around it is flipped face-up and all stone in it is cleared. A cave-in hit by a blast collapses harmlessly. Any **rival miner** caught in the blast is sent back to their camp and loses the ore it was carrying. |
-
-## Money and wages
-
-- At the **end of every round**, each player pays **$7 per miner** in wages.
-- **Hired miner quits:** if you can't pay your Second Miner, he quits and leaves the board, along with any ore he was carrying. You then pay wages for the miner you have left.
-- **Bankrupt:** if you can't pay even your first miner's wages, you lose.
-  - If both players go bankrupt in the same round, whoever had more cash before wages wins. If that's equal too, it's a draw.
-- **Win:** the moment a sale takes you to **$1,000 or more**, you win.
-- **No round limit.** Play on until someone wins. The **End game** button (click it twice to confirm) ends the game at once: the player with the most cash wins. **New game** also asks for a second click while a game is running.
+- Each player starts with **$300** and one miner.
+- At the end of every round, each player pays **$5 per miner** in wages.
+- If you can't pay a hired miner, he quits and leaves the board, with any ore he was carrying.
+- If you can't pay even your first miner, you're **bankrupt and lose**. If both go bankrupt in the same round, whoever had more cash before wages wins.
 
 ## Events
 
-From round 2 on, each round has a **1 in 7 chance** of an event card; most rounds are quiet. An event applies to that round only. The deck holds one of each card and is reshuffled once all 7 have been drawn.
+- In about **1 round in 7**, a **telegraph** announces an event. It starts next round and lasts **2 rounds**, so you can plan for it. Only one event is in play or announced at a time.
+- Events affect the shared market price.
 
 | Event | Effect |
 |---|---|
-| Gold Fever | Gold sells for $135. |
-| Copper Glut | Copper sells for $7. |
-| Silver Rush | Silver sells for $60. |
+| Gold Fever | Gold sells for 50% more. |
+| Copper Glut | Copper sells for half price. |
+| Silver Rush | Silver sells for 50% more. |
 | Miners' Strike | Wages are doubled. |
-| Tax Collector | Each player pays 10% of their cash now, rounded down. |
-| Assayer's Tip | Two random face-down tiles are flipped. A cave-in flipped this way is safely shored up and becomes dirt. |
-| Rockslide | One random face-up dirt tile with no miner on it turns to stone. |
+| Tax Collector | When it starts, each player pays 10% of their cash, rounded down. |
+| Assayer's Tip | When it starts, three random face-down tiles are flipped. A cave-in flipped this way becomes dirt. |
+| Rockslide | When it starts, two random face-up dirt tiles with no miner on them turn to stone. |
+
+## Ending the game
+
+- There's no round limit. The game ends when someone owns the town or goes bankrupt.
+- **End game** (click twice to confirm) ends it at once: whoever owns more shops wins, then whoever has more cash. **New game** also asks for a second click while a game is running.
 
 ## Computer opponent
 
-Use the **Player 2** button at the top of the screen to have the computer play Player 2. The game remembers this choice. You can switch at any time, even in the middle of a game.
+Use the **Player 2** button at the top of the screen to have the computer play Player 2. The game remembers this choice, and you can switch at any time.
 
 The computer plays by the same rules and sees the same board. It:
-- buys the Steel Pick first, then the Mine Cart, a Second Miner and Dynamite, always keeping enough cash for two rounds of wages;
-- digs toward the nearest vein it can see, mines until its load is full, then walks home to sell;
-- heads home early if selling would win the game or if it's running short of wage money;
-- throws Dynamite at your miner when it is carrying 2 or more ore and is in range.
+- mines the nearest vein and sells at the Assay Office when its load is full, or when the sale would let it buy a shop;
+- heads for the cheapest shop it doesn't own as soon as it can afford it with some cash to spare for wages, including buyouts;
+- jumps your miner when he's carrying 2 or more ore next to it, and blasts him if it owns the Powder House;
+- stakes the veins it mines when it owns the Land Office, and hires a second miner once it owns a shop.
 
 ## Artwork
 
-The tile, camp and miner pictures can be replaced with hand-made art. See [art/README.md](art/README.md) for the file names and sizes. Any picture that's missing uses the built-in drawing.
+The tile, camp, shop and miner pictures can be replaced with hand-made art. See [art/README.md](art/README.md) for the file names and sizes. Any picture that's missing uses the built-in drawing.

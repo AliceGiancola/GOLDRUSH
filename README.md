@@ -1,7 +1,8 @@
 # Gold Rush
 
-A two-player mining game for the browser: dig, mine, haul ore and sell it.
-The first to $1,000 wins, or you win by bankrupting your rival.
+A two-player mining game for the browser: dig for ore, sell it in town, and use
+the money to buy up the town's shops. Own 4 of the 6 shops to win, or bankrupt
+your rival.
 
 ## Play
 
@@ -20,4 +21,4 @@ See [RULES.md](RULES.md).
 | `index.html` | Page layout |
 | `style.css` | Look and feel |
 | `game.js` | Game rules, state and drawing |
-| `art/` | Optional hand-made pictures for tiles, camps and miners: see [art/README.md](art/README.md) |
+| `art/` | Optional hand-made pictures for tiles, camps, shops and miners: see [art/README.md](art/README.md) |
