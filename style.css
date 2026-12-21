@@ -126,8 +126,9 @@ button { font-family: inherit; cursor: pointer; }
 .price-chip b { font-weight: 400; }
 
 /* ---------- layout */
-.layout { display: grid; grid-template-columns: minmax(220px, 380px) auto minmax(280px, 400px); justify-content: center; gap: 18px; align-items: start; }
+.layout { display: grid; grid-template-columns: clamp(230px, 21vw, 370px) auto clamp(290px, 23vw, 400px); justify-content: center; gap: 18px; align-items: start; }
 .col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.layout > .col:not(#board-wrap) { overflow-y: auto; overflow-x: hidden; padding: 4px; margin: -4px; }
 @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
 
 /* ---------- paper cards with a double rule */
@@ -345,7 +346,12 @@ button { font-family: inherit; cursor: pointer; }
 .log li:first-child { color: var(--ink); font-weight: 700; }
 
 /* ---------- general store */
-.shop { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.shop { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; container-type: inline-size; }
+/* Narrow column: names wrap and the one-line description hides (it is still in the tooltip). */
+@container (max-width: 340px) {
+  .shop .shop-text b { white-space: normal; line-height: 1.05; }
+  .shop .shop-text .muted { display: none; }
+}
 .town-title { grid-column: 1 / -1; margin: 0; font-family: var(--label); font-weight: 400; font-size: 15px; color: var(--on-table-muted); letter-spacing: .5px; }
 .shop-item.owned-0 { box-shadow: inset 0 0 0 4px var(--paper), inset 0 0 0 6px var(--p1), 0 4px 10px rgba(0, 0, 0, .4); }
 .shop-item.owned-1 { box-shadow: inset 0 0 0 4px var(--paper), inset 0 0 0 6px var(--p2), 0 4px 10px rgba(0, 0, 0, .4); }

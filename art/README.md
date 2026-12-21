@@ -21,13 +21,12 @@ All files are PNG and named exactly as below (lower case).
 | `miner-red.png` | Player 1's miner, full body, standing | 160 × 240, transparent background |
 | `miner-blue.png` | Player 2's miner, full body, standing | 160 × 240, transparent background |
 | `town-assay.png` | Assay Office: where ore is weighed and bought (scales on the sign) | 240 × 240 |
-| `town-store.png` | General Store (Steel Pick) | 240 × 240 |
-| `town-wagon.png` | Wagon Works (Mine Carts) | 240 × 240 |
-| `town-powder.png` | Powder House (Dynamite) | 240 × 240 |
-| `town-saloon.png` | Saloon (hire a third miner) | 240 × 240 |
-| `town-land.png` | Land Office (claim stakes) | 240 × 240 |
-| `town-livery.png` | Livery Stable (mules) | 240 × 240 |
-| `town-street.png` | Main Street: plain boardwalk or dirt road between the buildings | 240 × 240 |
+| `shop-pick.png` | Pick shop (mine 2 ore per action) | 240 × 240 |
+| `shop-cart.png` | Minecart shop (carry 10 ore) | 240 × 240 |
+| `shop-dynamite.png` | Dynamite shop (blast once a turn) | 240 × 240 |
+| `shop-stakes.png` | Stakes shop (claim stakes on veins) | 240 × 240 |
+| `shop-miner.png` | Extra Miner shop (a free extra miner) | 240 × 240 |
+| `shop-action.png` | Extra Action shop (4 actions per miner) | 240 × 240 |
 
 ## Notes for the artist
 
@@ -47,7 +46,7 @@ All files are PNG and named exactly as below (lower case).
 - Keep the feet at the bottom edge of the picture: the figure stands in the
   lower-right corner of the tile.
 - Square tiles are cropped to fit if they are not exactly square.
-- **Town buildings** are frontier false-front shops, seen from the front. Make
+- **Buildings** (the Assay Office and the shops) are frontier false-front shops, seen from the front. Make
   each one easy to tell apart at a glance (its sign or something in the window
   shows the upgrade). Leave the top edge fairly plain: the game draws the
   owner's red or blue flag and frame over the picture.

@@ -1,7 +1,7 @@
 # Gold Rush
 
-A two-player mining game for the browser: dig for ore, sell it in town, and use
-the money to buy up the town's shops. Own 4 of the 6 shops to win, or bankrupt
+A two-player mining game for the browser: dig for ore, sell it at the Assay Office,
+and use the money to buy up the shops dotted around the mountain. Own 4 of the 6 shops to win, or bankrupt
 your rival.
 
 ## Play

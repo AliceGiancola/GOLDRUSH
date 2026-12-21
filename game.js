@@ -4,14 +4,13 @@
 const CONFIG = {
   boardSize: 9,
   actions: 3,             // actions per miner per turn
-  liveryActions: 4,       // ... with the Livery Stable
+  extraActions: 4,        // ... with the Extra Action shop
   startCash: 300,
   wagePerMiner: 5,
   hireCost: 100,
-  maxMiners: 2,
-  saloonMaxMiners: 3,
+  maxMiners: 2,           // miners you can hire (the Extra Miner shop adds one more, free)
   carry: { base: 4, withCart: 10 },
-  veinUses: 5,
+  veinUses: 12,
   hiredQuit: true,        // a hired miner you can't pay quits instead of you going bankrupt
 
   // Shops: buying one gives its owner that shop's upgrade. Own enough to win.
@@ -34,7 +33,7 @@ const CONFIG = {
   eventRounds: 2,
 
   // Hidden tile counts for the whole board (mirrored, so each half gets half).
-  tileCounts: { dirt: 32, stone: 16, copper: 10, silver: 4, gold: 4, cavein: 4 },
+  tileCounts: { dirt: 34, stone: 16, copper: 10, silver: 4, gold: 4, cavein: 4 },
 
   // The shared market: every ore sold lowers that metal's price by `step` for both
   // players, down to priceFloor × the starting price. Prices recover recoverySteps
@@ -48,17 +47,17 @@ const CONFIG = {
   priceFloor: 0.4,
   recoverySteps: 2,
 
-  // The town fills the centre 3×3. `at` is the offset from the centre tile.
+  // The Assay Office stands in the centre of the board. The six shops are dotted
+  // along the diagonal between the other two corners, where every tile is the
+  // same distance from both camps; which shop goes where changes every game.
   buildings: {
-    assay:  { label: 'Assay Office',  at: [0, 0],   text: 'Sell ore here. Every ore sold lowers its price for both players.' },
-    store:  { label: 'General Store', at: [-1, 0],  upgrade: 'Steel Pick',   text: 'Owner mines 2 ore per action instead of 1.' },
-    wagon:  { label: 'Wagon Works',   at: [1, 0],   upgrade: 'Mine Carts',   text: 'Owner’s miners carry 10 ore instead of 4.' },
-    powder: { label: 'Powder House',  at: [0, -1],  upgrade: 'Dynamite',     text: 'Owner may blast once a turn: clears a 3×3 area and sends rival miners in it home.' },
-    saloon: { label: 'Saloon',        at: [0, 1],   upgrade: 'Third Miner',  text: 'Owner may hire a third miner.' },
-    land:   { label: 'Land Office',   at: [-1, 1],  upgrade: 'Claim Stakes', text: 'Owner stakes veins for $20. The rival pays half the price for each ore mined from a stake.' },
-    livery: { label: 'Livery Stable', at: [1, -1],  upgrade: 'Mules',        text: 'Owner’s miners get 4 actions a turn instead of 3.' },
-    street: { label: 'Main Street',   at: [-1, -1], text: 'Open ground in town. Nobody can be jumped in town.' },
-    street2:{ label: 'Main Street',   at: [1, 1],   text: 'Open ground in town. Nobody can be jumped in town.' },
+    assay:    { label: 'Assay Office', text: 'Sell ore here. Every ore sold lowers its price for both players.' },
+    pick:     { label: 'Pick',         short: 'Mine 2 ore per action', text: 'Owner mines 2 ore per action instead of 1.' },
+    cart:     { label: 'Mine Cart',    short: 'Carry 10 ore',          text: 'Owner’s miners carry 10 ore instead of 4.' },
+    dynamite: { label: 'Dynamite',     short: 'Blast once a turn',     text: 'Owner may blast once a turn: clears a 3×3 area and sends rival miners in it home.' },
+    stakes:   { label: 'Stakes',       short: 'Charge for your veins', text: 'Owner stakes veins for $20. The rival pays half the price for each ore mined from a stake.' },
+    miner:    { label: 'Extra Miner',  short: 'A free extra miner',    text: 'Owner gets an extra miner, free, for as long as they own this shop.' },
+    action:   { label: 'Extra Action', short: '4 actions per miner',   text: 'Owner’s miners get 4 actions a turn instead of 3.' },
   },
 
   // When an event is telegraphed, it starts next round and lasts eventRounds rounds.
@@ -87,7 +86,7 @@ const CONFIG = {
 };
 
 // The six shops that can be bought, in display order.
-const SHOPS = ['store', 'wagon', 'powder', 'saloon', 'land', 'livery'];
+const SHOPS = ['pick', 'cart', 'dynamite', 'stakes', 'miner', 'action'];
 const METALS = ['gold', 'silver', 'copper'];   // most valuable first
 const isOre = type => type in CONFIG.ore;
 const emptyLoad = () => ({ copper: 0, silver: 0, gold: 0 });
@@ -111,6 +110,7 @@ const state = {
   deck: [],       // event cards still to draw
   market: {},     // current price of each metal
   deeds: {},      // deeds[shop] = { owner: 0 | 1 | null, price }
+  places: {},     // places[building] = { r, c }
   fx: null,       // animations and sounds for the next redraw (see freshFx)
 };
 
@@ -141,12 +141,21 @@ function neighbours(r, c) {
 }
 
 // Where each building stands on the board.
-function buildingAt(key) {
-  const mid = Math.floor(CONFIG.boardSize / 2);
-  const [dr, dc] = CONFIG.buildings[key].at;
-  return { r: mid + dr, c: mid + dc };
-}
+const buildingAt = key => state.places[key];
 
+// Choose this game's building spots: the Assay Office in the centre and the shops,
+// in random order, on random tiles of the diagonal that is equally far from both camps.
+function placeBuildings() {
+  const N = CONFIG.boardSize;
+  const mid = Math.floor(N / 2);
+  // Spots come in mirrored pairs (r, N-1-r) and (N-1-r, r), so the rest of the board can stay mirrored.
+  const pairs = [];
+  for (let r = 0; r < mid; r++) pairs.push([{ r, c: N - 1 - r }, { r: N - 1 - r, c: r }]);
+  const spots = shuffle(pairs).slice(0, SHOPS.length / 2).flat();
+  const places = { assay: { r: mid, c: mid } };
+  shuffle([...SHOPS]).forEach((key, i) => { places[key] = spots[i]; });
+  return places;
+}
 // Random board, mirrored through the centre so both camps face the same mountain.
 function generateBoard() {
   const N = CONFIG.boardSize;
@@ -161,8 +170,7 @@ function generateBoard() {
   CONFIG.players.forEach((p, i) => {
     board[p.start.r][p.start.c] = { type: 'camp', owner: i, revealed: true, uses: 0 };
   });
-  for (const key of Object.keys(CONFIG.buildings)) {
-    const { r, c } = buildingAt(key);
+  for (const [key, { r, c }] of Object.entries(state.places)) {
     board[r][c] = { type: 'town', building: key, revealed: true, uses: 0 };
   }
 
@@ -202,6 +210,7 @@ function generateBoard() {
 const newMiner = (start, ap) => ({ r: start.r, c: start.c, ore: emptyLoad(), ap, safe: false });
 
 function newGame() {
+  state.places = placeBuildings();
   state.board = generateBoard();
   state.players = CONFIG.players.map(p => ({ cash: CONFIG.startCash, miners: [newMiner(p.start, CONFIG.actions)] }));
   state.current = 0;
@@ -245,10 +254,10 @@ const owns = (i, shop) => state.deeds[shop] && state.deeds[shop].owner === i;
 const deedsOwned = i => SHOPS.filter(k => owns(i, k)).length;
 const currentEvent = () => CONFIG.events[state.event] || {};
 
-const capacity = i => owns(i, 'wagon') ? CONFIG.carry.withCart : CONFIG.carry.base;
-const perMine = i => owns(i, 'store') ? 2 : 1;
-const actionsFor = i => owns(i, 'livery') ? CONFIG.liveryActions : CONFIG.actions;
-const minerLimit = i => owns(i, 'saloon') ? CONFIG.saloonMaxMiners : CONFIG.maxMiners;
+const capacity = i => owns(i, 'cart') ? CONFIG.carry.withCart : CONFIG.carry.base;
+const perMine = i => owns(i, 'pick') ? 2 : 1;
+const actionsFor = i => owns(i, 'action') ? CONFIG.extraActions : CONFIG.actions;
+const hiredCount = player => player.miners.filter(m => !m.extra).length;
 const carried = miner => miner.ore.copper + miner.ore.silver + miner.ore.gold;
 const wages = player => player.miners.length * CONFIG.wagePerMiner * (currentEvent().wageFactor || 1);
 const tileAt = m => state.board[m.r][m.c];
@@ -274,7 +283,7 @@ const cargoValue = miner => quoteSale(miner.ore).total;
 
 // The fee for mining `amount` ore from a vein staked by the rival (0 if none).
 function royalty(tile, amount) {
-  const holder = state.deeds.land.owner;
+  const holder = state.deeds.stakes.owner;
   if (!tile.staked || holder === null || holder === state.current) return 0;
   return Math.round(salePrice(tile.type) * CONFIG.royaltyShare) * amount;
 }
@@ -318,18 +327,18 @@ function deedHere() {
 }
 
 function canStake() {
-  if (!canAct() || !owns(state.current, 'land') || me().cash < CONFIG.stakePrice) return false;
+  if (!canAct() || !owns(state.current, 'stakes') || me().cash < CONFIG.stakePrice) return false;
   const tile = tileAt(selectedMiner());
   return isOre(tile.type) && !tile.staked;
 }
 
-const canHire = () => !state.over && me().miners.length < minerLimit(state.current) && me().cash >= CONFIG.hireCost;
+const canHire = () => !state.over && hiredCount(me()) < CONFIG.maxMiners && me().cash >= CONFIG.hireCost;
 
 // The rival miner at (r, c) that can be jumped, if any. Town and camps are safe ground,
 // a miner standing with a partner is escorted, and a miner just jumped is left alone.
 function jumpVictim(r, c) {
   const tile = state.board[r][c];
-  if (tile.type === 'town' || tile.type === 'camp') return null;
+  if (safeGround(tile)) return null;
   const there = state.players[1 - state.current].miners.filter(m => m.r === r && m.c === c);
   if (there.length !== 1) return null;
   const victim = there[0];
@@ -450,6 +459,10 @@ function buyDeed() {
   }
   d.owner = state.current;
   selectedMiner().ap--;
+  if (deal.shop === 'miner') {
+    // The new owner's extra hand turns up at camp and starts next turn.
+    me().miners.push({ ...newMiner(CONFIG.players[state.current].start, 0), extra: true });
+  }
   const m = selectedMiner();
   fx.sound('deed');
   fx.tile(m.r, m.c, 'grow');
@@ -558,7 +571,7 @@ function applySpreads() {
 // Tiles that can be the centre of a blast: up to blastRange steps from the selected miner.
 function blastCentres() {
   const result = {};
-  if (!canAct() || !owns(state.current, 'powder') || state.blasted) return result;
+  if (!canAct() || !owns(state.current, 'dynamite') || state.blasted) return result;
   const N = CONFIG.boardSize;
   const m = selectedMiner();
   for (let r = 0; r < N; r++) {
@@ -580,7 +593,8 @@ function blastArea(r, c) {
   return cells;
 }
 
-const safeGround = tile => tile.type === 'camp' || tile.type === 'town';
+// Camps and the Assay Office are safe: no jumping or blasting there. Shops are not.
+const safeGround = tile => tile.type === 'camp' || tile.building === 'assay';
 
 function blast(r, c) {
   if (!blastCentres()[r + ',' + c]) return;
@@ -590,6 +604,7 @@ function blast(r, c) {
   for (const { r: y, c: x } of area) {
     const tile = state.board[y][x];
     fx.tile(y, x, 'blast');
+    if (tile.type === 'town') continue;   // buildings stand firm (the miners in them don't)
     tile.revealed = true;
     tile.staked = false;
     if (tile.type === 'stone' || tile.type === 'cavein') tile.type = 'dirt';
@@ -702,14 +717,17 @@ function endRound() {
   const before = state.players.map(p => p.cash);
   const broke = [];
   state.players.forEach((p, i) => {
-    // Lost the Saloon? The third miner leaves.
-    while (p.miners.length > minerLimit(i)) {
-      p.miners.pop();
-      addLog(`${playerName(i)} no longer owns the Saloon, so the third miner left.`);
+    // Lost the Extra Miner shop? That miner leaves, with whatever he carries.
+    if (!owns(i, 'miner') && p.miners.some(m => m.extra)) {
+      p.miners = p.miners.filter(m => !m.extra);
+      addLog(`${playerName(i)} lost the Extra Miner shop, so that miner left.`);
     }
     // Short of wage money? Hired miners walk off (with whatever they carry) before you go bust.
-    while (CONFIG.hiredQuit && p.miners.length > 1 && p.cash < wages(p)) {
-      p.miners.pop();
+    // The free Extra Miner never quits; the newest hired hand goes first.
+    let quitter;
+    while (CONFIG.hiredQuit && p.cash < wages(p) &&
+           (quitter = p.miners.findLastIndex((m, k) => k > 0 && !m.extra)) > 0) {
+      p.miners.splice(quitter, 1);
       addLog(`${playerName(i)} couldn't pay a hired miner, so he quit.`);
     }
     const due = wages(p);
@@ -738,7 +756,7 @@ function callGame() {
   const [a, b] = state.players.map(p => p.cash);
   if (d0 !== d1) {
     const winner = d0 > d1 ? 0 : 1;
-    gameOver(winner, `The game was called in round ${state.round}, and ${playerName(winner)} owned more of the town.`);
+    gameOver(winner, `The game was called in round ${state.round}, and ${playerName(winner)} owned more shops.`);
   } else if (a !== b) {
     const winner = a > b ? 0 : 1;
     gameOver(winner, `The game was called in round ${state.round}. Both owned ${d0} shops, and ${playerName(winner)} had more cash.`);
@@ -787,7 +805,7 @@ function endTurn() {
 
   // Still holding enough of the town after the rival's whole turn? That's the game.
   if (deedsOwned(i) >= CONFIG.deedsToWin) {
-    gameOver(i, `${playerName(i)} held ${deedsOwned(i)} of the ${SHOPS.length} shops for a whole round and owns the town.`);
+    gameOver(i, `${playerName(i)} held ${deedsOwned(i)} of the ${SHOPS.length} shops for a whole round and wins.`);
   }
 }
 
@@ -1032,12 +1050,11 @@ const INK = '#1A120B';
 // Used for the town's shop signs and the town list.
 const ICON_BODIES = {
   assay: '<path d="M20 5 v27 M7 11 h26 M12 33 h16"/><path d="M7 11 l-5 10 h10 z M33 11 l-5 10 h10 z" fill="#F2C14E"/><circle cx="20" cy="5" r="2" fill="#F2C14E"/>',
-  store: '<path d="M6 13 Q20 2 34 13" fill="#B8BEC4"/><path d="M6 13 Q20 6 34 13"/><path d="M20 8 L20 37" stroke-width="3.2" stroke="#7A4E28"/><path d="M20 8 L20 37" stroke-width="1"/>',
-  wagon: '<path d="M5 12 H35 L31 28 H9 Z" fill="#8C6640"/><path d="M8 12 L14 6 L20 10 L26 5 L32 12" fill="#F2C14E"/><circle cx="13" cy="32" r="4" fill="#5E4934"/><circle cx="27" cy="32" r="4" fill="#5E4934"/><path d="M2 37 H38"/>',
-  powder: '<rect x="9" y="15" width="7" height="20" rx="1" fill="#B8381F"/><rect x="16.5" y="15" width="7" height="20" rx="1" fill="#B8381F"/><rect x="24" y="15" width="7" height="20" rx="1" fill="#B8381F"/><path d="M8 22 H32" stroke-width="2.4"/><path d="M20 15 Q20 8 26 7 Q30 6 31 3"/><path d="M31 3 l2 -1 M31 3 l1 2 M31 3 l-2 -1" stroke="#E2552F"/>',
-  saloon: '<path d="M10 11 h16 v22 a2 2 0 0 1 -2 2 h-12 a2 2 0 0 1 -2 -2 z" fill="#E9B949"/><path d="M26 15 h4 a4 4 0 0 1 4 4 v6 a4 4 0 0 1 -4 4 h-4"/><path d="M9 11 q3 -6 7 -2 q3 -5 7 -1 q3 -3 4 3" fill="#FFF6DD"/><path d="M14 17 v13 M19 17 v13" stroke-opacity=".5"/>',
-  land: '<path d="M13 37 L13 5" stroke-width="3" stroke="#7A4E28"/><path d="M13 6 L33 11 L13 16 Z" fill="#C9962B"/><path d="M4 37 H36"/><path d="M22 28 l6 -6 M24 33 l8 -8" stroke-opacity=".5"/>',
-  livery: '<path d="M11 6 v13 a9 9 0 0 0 18 0 v-13" stroke-width="6" stroke="#8D8D8D"/><path d="M11 6 v13 a9 9 0 0 0 18 0 v-13"/><circle cx="11" cy="11" r="1" fill="' + INK + '"/><circle cx="29" cy="11" r="1" fill="' + INK + '"/><circle cx="13" cy="21" r="1" fill="' + INK + '"/><circle cx="27" cy="21" r="1" fill="' + INK + '"/>',
+  pick: '<path d="M6 13 Q20 2 34 13" fill="#B8BEC4"/><path d="M6 13 Q20 6 34 13"/><path d="M20 8 L20 37" stroke-width="3.2" stroke="#7A4E28"/><path d="M20 8 L20 37" stroke-width="1"/>',
+  cart: '<path d="M5 12 H35 L31 28 H9 Z" fill="#8C6640"/><path d="M8 12 L14 6 L20 10 L26 5 L32 12" fill="#F2C14E"/><circle cx="13" cy="32" r="4" fill="#5E4934"/><circle cx="27" cy="32" r="4" fill="#5E4934"/><path d="M2 37 H38"/>',
+  dynamite: '<rect x="9" y="15" width="7" height="20" rx="1" fill="#B8381F"/><rect x="16.5" y="15" width="7" height="20" rx="1" fill="#B8381F"/><rect x="24" y="15" width="7" height="20" rx="1" fill="#B8381F"/><path d="M8 22 H32" stroke-width="2.4"/><path d="M20 15 Q20 8 26 7 Q30 6 31 3"/><path d="M31 3 l2 -1 M31 3 l1 2 M31 3 l-2 -1" stroke="#E2552F"/>',
+  stakes: '<path d="M13 37 L13 5" stroke-width="3" stroke="#7A4E28"/><path d="M13 6 L33 11 L13 16 Z" fill="#C9962B"/><path d="M4 37 H36"/><path d="M22 28 l6 -6 M24 33 l8 -8" stroke-opacity=".5"/>',
+  action: '<path d="M11 4 H29 M11 36 H29" stroke-width="2.4"/><path d="M13 4 C13 14 20 16 20 20 C20 24 13 26 13 36 H27 C27 26 20 24 20 20 C20 16 27 14 27 4 Z" fill="#F1E3C3"/><path d="M15 33 Q20 27 25 33 Z M16 9 H24 Q22 14 20 15 Q18 14 16 9 Z" fill="#C9962B" stroke-width="1"/>',
   miner: '<path d="M7 27 Q7 11 20 10 Q33 11 33 27 Z" fill="#D8CFC0"/><path d="M4 27 H36 Q36 31 32 31 H8 Q4 31 4 27 Z" fill="#7A3A22"/><rect x="16" y="13" width="8" height="8" rx="2" fill="#C9962B"/><circle cx="20" cy="17" r="2.2" fill="#FFF3C4"/>',
 };
 const icon = (key, attrs = '') =>
@@ -1047,11 +1064,7 @@ const icon = (key, attrs = '') =>
 function townArt(tile) {
   const key = tile.building;
   const base = '<rect width="60" height="60" fill="#CDB68A"/><rect width="60" height="60" fill="url(#stipple)" opacity=".6"/>';
-  if (key === 'street' || key === 'street2') {
-    // Boardwalk planks.
-    return base + `<path d="M0 14 H60 M0 28 H60 M0 42 H60 M0 56 H60" stroke="${INK}" stroke-opacity=".35"/>` +
-      `<path d="M18 0 V14 M44 14 V28 M24 28 V42 M50 42 V56 M10 42 V56" stroke="${INK}" stroke-opacity=".3"/>`;
-  }
+
   const deed = state.deeds[key];
   const owner = deed && deed.owner !== null ? CONFIG.players[deed.owner] : null;
   const wall = key === 'assay' ? '#B79153' : '#9E7A4F';
@@ -1108,7 +1121,7 @@ function tileArt(tile) {
 
 // A claim stake on a vein, with a pennant in the Land Office owner's colour.
 function stakeArt() {
-  const holder = state.deeds.land.owner;
+  const holder = state.deeds.stakes.owner;
   const col = holder === null ? '#9C9385' : CONFIG.players[holder].color;
   return `<path d="M48 58 V34" stroke="#6B4A2B" stroke-width="3"/><path d="M48 58 V34" stroke="${INK}" stroke-width=".8"/>` +
     `<path d="M48 34 L59 38 L48 42 Z" fill="${col}" stroke="${INK}" stroke-width="1"/>`;
@@ -1121,7 +1134,7 @@ function tileLabel(tile) {
     const b = CONFIG.buildings[tile.building];
     const d = state.deeds[tile.building];
     if (!d) return b.label;
-    return `${b.label} (${b.upgrade}), ` + (d.owner === null ? `for sale at $${d.price}` : `owned by ${playerName(d.owner)}`);
+    return `${b.label} shop, ` + (d.owner === null ? `for sale at $${d.price}` : `owned by ${playerName(d.owner)}`);
   }
   if (isOre(tile.type)) return CONFIG.ore[tile.type].label.toLowerCase() + ' vein' + (tile.staked ? ', staked' : '');
   return tile.type;
@@ -1175,7 +1188,7 @@ function drawnMiner(col) {
 const ART_FILES = [
   'tile-hidden', 'tile-dirt', 'tile-stone', 'tile-copper', 'tile-silver', 'tile-gold',
   'camp-red', 'camp-blue', 'miner-red', 'miner-blue',
-  'town-assay', 'town-store', 'town-wagon', 'town-powder', 'town-saloon', 'town-land', 'town-livery', 'town-street',
+  'town-assay', 'shop-pick', 'shop-cart', 'shop-dynamite', 'shop-stakes', 'shop-miner', 'shop-action',
 ];
 const ART = new Set();                 // names of the files that loaded
 const artUrl = name => `art/${name}.png`;
@@ -1192,7 +1205,7 @@ function loadArt() {
 function tileArtName(tile) {
   if (!tile.revealed) return 'tile-hidden';
   if (tile.type === 'camp') return `camp-${CONFIG.players[tile.owner].art}`;
-  if (tile.type === 'town') return tile.building === 'street2' ? 'town-street' : `town-${tile.building}`;
+  if (tile.type === 'town') return tile.building === 'assay' ? 'town-assay' : `shop-${tile.building}`;
   return `tile-${tile.type}`;
 }
 
@@ -1323,7 +1336,7 @@ function renderPlayers() {
             <span class="deed-marks">${marks}</span>
           </div>
         </div>
-        ${owned.length ? `<div class="chips">${owned.map(k => `<span style="background:${info.chip}" title="${CONFIG.buildings[k].text}">${CONFIG.buildings[k].upgrade}</span>`).join('')}</div>` : ''}
+        ${owned.length ? `<div class="chips">${owned.map(k => `<span style="background:${info.chip}" title="${CONFIG.buildings[k].text}">${CONFIG.buildings[k].label}</span>`).join('')}</div>` : ''}
         <dl class="stats">
           ${p.miners.map((m, k) => `<div class="wide"><dt>Miner ${k + 1}${active ? ` · ${m.ap} action${m.ap === 1 ? '' : 's'} left` : ''}</dt><dd>${loadText(i, m)}</dd></div>`).join('')}
           <div class="wide"><dt>Wages</dt><dd>−$${wages(p)} a round${currentEvent().wageFactor ? ' (strike!)' : ''}</dd></div>
@@ -1343,14 +1356,14 @@ function renderSide() {
   const deal = locked ? null : deedHere();
   const stakeable = !locked && canStake();
   const hireable = !locked && canHire();
-  const hasPowder = owns(state.current, 'powder');
+  const hasPowder = owns(state.current, 'dynamite');
   const canBlast = !locked && Object.keys(blastCentres()).length > 0;
   const outOfActions = p.miners.every(x => x.ap <= 0);
 
   let hint;
   if (state.over) hint = 'Game over.';
   else if (locked) hint = '<span class="thinking" style="--pc:' + info.color + '">The computer is working its claim</span>';
-  else if (state.mode === 'blast') hint = 'Choose where to blast, up to 2 steps from this miner. The 3×3 area is blown open and any rival miner caught in it is sent home. Town and camps are safe.';
+  else if (state.mode === 'blast') hint = 'Choose where to blast, up to 2 steps from this miner. The 3×3 area is blown open and any rival miner caught in it is sent home, even on a shop. Buildings and camps stand firm.';
   else if (m.ap <= 0) hint = outOfActions ? 'No actions left. End your turn.' : 'This miner is done for the turn. Pick another miner.';
   else if (here.type === 'town' && state.deeds[here.building]) {
     const d = state.deeds[here.building];
@@ -1360,24 +1373,28 @@ function renderSide() {
       : `${b.label}: ${b.text} ` + (cost > p.cash ? `You need $${cost} to buy it.` : '');
   } else if (sellable) hint = `Sell ${carried(m)} ore here for $${cargoValue(m)}. Prices drop as you sell.`;
   else if (amount) hint = `A ${here.type} vein. Mine it for ${amount} ore.` + (royalty(here, amount) ? ` It's staked: you pay $${royalty(here, amount)}.` : '');
-  else if (isOre(here.type) && carried(m) >= capacity(state.current)) hint = 'Load full. Take it to the Assay Office in town to sell.';
-  else hint = 'Boot: walk. Pick: dig to explore. Hand: jump a rival miner and take half his load.';
+  else if (isOre(here.type) && carried(m) >= capacity(state.current)) hint = 'Load full. Take it to the Assay Office in the centre to sell.';
+  else hint = 'Boot: walk. Pick: dig to explore. Hand: jump a rival miner. To buy a shop, walk a miner onto it.';
 
   const tabs = p.miners.length > 1 ? `<div class="miner-tabs">${p.miners.map((x, k) =>
     `<button class="btn tab${k === state.selected ? ' on' : ''}" data-action="select" data-key="${k}" ${locked || state.over ? 'disabled' : ''}>Miner ${k + 1} <span class="ap">${'●'.repeat(Math.max(0, x.ap))}${'○'.repeat(Math.max(0, actionsFor(state.current) - x.ap))}</span></button>`).join('')}</div>` : '';
   const pips = Array.from({ length: actionsFor(state.current) }, (_, k) =>
     `<span class="pip${k < m.ap ? ' on' : ''}"></span>`).join('');
 
+  // The Buy button only appears while the miner stands on a shop he could buy.
+  const onShop = !locked && !state.over && here.type === 'town' && deedCost(here.building) !== null;
   const deedLabel = deal
-    ? (state.deeds[deal.shop].owner === null ? `Buy shop $${deal.cost}` : `Buy out $${deal.cost}`)
-    : 'Buy shop';
+    ? (state.deeds[deal.shop].owner === null ? `Buy ${CONFIG.buildings[deal.shop].label} $${deal.cost}` : `Buy out $${deal.cost}`)
+    : `Need $${onShop ? deedCost(here.building) : ''}`;
   const buttons = [
     `<button class="btn${amount ? ' ready' : ''}" data-action="mine" ${amount ? '' : 'disabled'}>${amount ? `Mine +${amount}` : 'Mine'}</button>`,
     `<button class="btn${sellable ? ' ready' : ''}" data-action="sell" ${sellable ? '' : 'disabled'}>${sellable ? `Sell $${cargoValue(m)}` : 'Sell'}</button>`,
-    `<button class="btn${deal ? ' ready' : ''}" data-action="deed" ${deal ? '' : 'disabled'}>${deedLabel}</button>`,
+    onShop
+      ? `<button class="btn${deal ? ' ready' : ''}" data-action="deed" ${deal ? '' : 'disabled'}>${deedLabel}</button>`
+      : '',
     `<button class="btn" data-action="hire" ${hireable ? '' : 'disabled'} title="A new miner appears at your camp and starts next turn. Adds $${CONFIG.wagePerMiner} wages a round.">Hire $${CONFIG.hireCost}</button>`,
   ];
-  if (owns(state.current, 'land')) buttons.push(`<button class="btn" data-action="stake" ${stakeable ? '' : 'disabled'}>Stake $${CONFIG.stakePrice}</button>`);
+  if (owns(state.current, 'stakes')) buttons.push(`<button class="btn" data-action="stake" ${stakeable ? '' : 'disabled'}>Stake $${CONFIG.stakePrice}</button>`);
   if (hasPowder) buttons.push(`<button class="btn${state.mode === 'blast' ? ' danger' : ''}" data-action="blast" ${canBlast || state.mode ? '' : 'disabled'}>${state.mode === 'blast' ? 'Cancel blast' : 'Blast'}</button>`);
   buttons.push(`<button class="btn primary${outOfActions && !state.over && !locked ? ' pulse' : ''} end-btn" data-action="end" ${state.over || locked ? 'disabled' : ''}>End turn</button>`);
 
@@ -1457,9 +1474,9 @@ function renderPrices() {
   }).join('');
 }
 
-// The town: each shop, its upgrade, and who owns it or what it costs.
+// The shops: what each gives, and who owns it or what it costs.
 function renderTown() {
-  document.getElementById('shop').innerHTML = `<h2 class="town-title">Boomtown shops · hover for details</h2>` +
+  document.getElementById('shop').innerHTML = `<h2 class="town-title">Shops · walk a miner onto one to buy it</h2>` +
     SHOPS.map(key => {
       const b = CONFIG.buildings[key];
       const d = state.deeds[key];
@@ -1467,9 +1484,9 @@ function renderTown() {
       const status = owner
         ? `<span class="owned" style="--pc:${owner.color}">P${d.owner + 1}</span><span class="muted small">$${buyoutPrice(d.price)}</span>`
         : `<span class="price">$${d.price}</span>`;
-      return `<div class="shop-item${owner ? ` owned-${d.owner}` : ''}" title="${b.label} (${b.upgrade}): ${b.text}">
+      return `<div class="shop-item${owner ? ` owned-${d.owner}` : ''}" title="${b.label}: ${b.text}">
         ${icon(key)}
-        <div class="shop-text"><b>${b.upgrade}</b><span class="muted">${b.label}</span></div>
+        <div class="shop-text"><b>${b.label}</b><span class="muted">${b.short}</span></div>
         <div class="shop-status">${status}</div>
       </div>`;
     }).join('');
@@ -1499,6 +1516,29 @@ function renderOverlay() {
   if (!wasOpen) el.querySelector('button').focus();
 }
 
+// Size the tiles so the whole board fits the space left between the header and the
+// side columns, whatever the window size.
+function fitBoard() {
+  const wrap = document.getElementById('board-wrap');
+  const layout = wrap && wrap.parentElement;
+  if (!layout || !layout.getBoundingClientRect) return;
+  const top = wrap.getBoundingClientRect().top + window.scrollY;
+  const availH = window.innerHeight - top - 14;
+  const cols = [...layout.children].filter(el => el !== wrap);
+  const stacked = getComputedStyle(layout).gridTemplateColumns.split(' ').length < 3;
+  const gap = parseFloat(getComputedStyle(layout).columnGap) || 0;
+  const availW = stacked ? layout.clientWidth
+    : layout.clientWidth - cols.reduce((w, el) => w + el.getBoundingClientRect().width, 0) - gap * 2;
+  const N = CONFIG.boardSize;
+  // board = N tiles + (N-1) gaps of 4px + 8px board padding + 20px frame padding
+  const fit = Math.floor((Math.min(stacked ? availW : Math.min(availH, availW), 2000) - 4 * (N - 1) - 28) / N);
+  const tile = Math.max(30, Math.min(100, fit));
+  document.documentElement.style.setProperty('--tile', tile + 'px');
+  if (!stacked) cols.forEach(el => { el.style.maxHeight = Math.max(300, availH) + 'px'; });
+  else cols.forEach(el => { el.style.maxHeight = ''; });
+}
+window.addEventListener('resize', fitBoard);
+
 function render() {
   document.getElementById('round-info').textContent =
     `Round ${state.round} · Own ${CONFIG.deedsToWin} of ${SHOPS.length} shops to win`;
@@ -1509,6 +1549,7 @@ function render() {
   renderTown();
   renderOverlay();
   renderMute();
+  fitBoard();
 
   // Play this action's sounds once, then clear its effects so they don't replay.
   state.fx.sounds.forEach(name => sound.play(name));
