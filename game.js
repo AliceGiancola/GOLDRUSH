@@ -17,7 +17,7 @@ const CONFIG = {
 
   autoEndDelay: 0,        // ms after a player's last action before the turn ends on its own (0 = at once)
   blastRange: 2,
-  dynamiteRecharge: 3,    // after a blast, the owner's turns until the next one (3: every third turn)
+  dynamiteRecharge: 4,    // after a blast, the owner's turns until the next one (4: every fourth turn)
   goldMinDistance: 5,     // gold is never closer than this many steps to a camp
 
   // Only the board's original veins spread, each at most once per game, with this
@@ -51,7 +51,7 @@ const CONFIG = {
     // price: what the shop costs at first. Two tiers: the strongest shops $350, the rest $200. hue: the shop's own colour.
     pick:     { label: 'Pick',         price: 350, hue: '#56636E', roof: 'false', short: 'Mine 2 ore per action', text: 'Mine 2 ore per action.' },
     cart:     { label: 'Mine Cart',    price: 200, hue: '#4E7A3A', roof: 'gable', short: 'Carry 10 ore',          text: 'Each miner carries 10 ore.' },
-    dynamite: { label: 'Dynamite',     price: 200, hue: '#C8641E', roof: 'dome',  short: 'Blast every 3rd turn',  text: 'Every 3rd turn, blast a 3×3 area near a miner. Rivals caught in it go home empty.' },
+    dynamite: { label: 'Dynamite',     price: 200, hue: '#C8641E', roof: 'dome',  short: 'Blast every 4th turn',  text: 'Every 4th turn, blast a 3×3 area near a miner. Rivals caught in it go home empty.' },
     stakes:   { label: 'Stakes',       price: 350, hue: '#B8901C', roof: 'flat',  short: 'Claim veins, free',     text: 'Stake veins for free. Only you can mine them.' },
     miner:    { label: 'Extra Miner',  price: 350, hue: '#6D4C8A', roof: 'gable', short: 'Hire a crew',           text: 'A second miner, the Crew, joins you at camp.' },
     action:   { label: 'Extra Action', price: 350, hue: '#2F7F7A', roof: 'tower', short: '4 actions per miner',   text: '4 actions per miner each turn.' },  },
@@ -1026,7 +1026,7 @@ function shopFront(key, owner) {
     (owner ? `<path d="M49 16 V1.5" stroke="${INK}" stroke-width="1.6"/><path d="M49 1.5 L59 4.5 L49 7.5 Z" fill="${owner.color}" stroke="${INK}" stroke-width="1"/>` : '');
 }
 
-function tileArt(tile) {
+function tileArt(tile, bare = false) {
   if (!tile.revealed) {
     // Unexplored rock, in the dark.
     return '<rect width="60" height="60" fill="#3A2C20"/><rect width="60" height="60" fill="url(#hatch)"/>' +
@@ -1048,7 +1048,7 @@ function tileArt(tile) {
     case 'camp': {
       // A canvas tent with a flag in the player's colour.
       const p = CONFIG.players[tile.owner];
-      return '<rect width="60" height="60" fill="#EADBB8"/><rect width="60" height="60" fill="url(#stipple)" opacity=".5"/>' +
+      return (bare ? '' : '<rect width="60" height="60" fill="#EADBB8"/><rect width="60" height="60" fill="url(#stipple)" opacity=".5"/>') +
         `<path d="M8 50 L30 16 L52 50 Z" fill="${p.tent}" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>` +
         `<path d="M30 16 L30 50 M22 50 L30 36 L38 50" stroke="${INK}" stroke-width="1.6" fill="#3A2C20" stroke-linejoin="round"/>` +
         `<path d="M30 16 L30 6" stroke="${INK}" stroke-width="1.6"/><path d="M30 6 L42 9 L30 12 Z" fill="${p.color}" stroke="${INK}" stroke-width="1"/>` +
@@ -1106,8 +1106,7 @@ function minerToken(playerIndex, miner, index) {
   const tired = mine && miner.ap <= 0;
   const chosen = mine && index === state.selected && !isBotTurn();
   return `<span class="miner-fig p${playerIndex}${tired ? ' tired' : ''}${chosen ? ' chosen' : ''}" aria-hidden="true">${figure}` +
-    (nuggets.length ? `<span class="cargo">${nuggets.join('')}</span>` : '') +
-    `<span class="miner-badge" style="background:${col}">${minerName(playerIndex, index)[0]}</span></span>`;
+    (nuggets.length ? `<span class="cargo">${nuggets.join('')}</span>` : '') + '</span>';
 }
 
 // Built-in figure until the art arrives: a prospector with hat, beard and pick,
@@ -1201,13 +1200,6 @@ function tileArtName(tile, r, c) {
   return `tile-${tile.type}`;
 }
 
-const TARGET_ICONS = {
-  // boot print
-  move: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3c2.6 0 3.6 2.4 3.4 5.4-.2 2.3-.9 3.6-.9 5.1H6.3C6.3 11 5 9.3 5.2 6.6 5.4 4.3 6.8 3 9 3z M6.4 15.2h5.1c.1 3-.8 5.8-2.6 5.8-1.9 0-2.6-2.6-2.5-5.8z" fill="currentColor"/><path d="M17 6.5c1.7 0 2.3 1.6 2.2 3.5-.1 1.5-.6 2.3-.6 3.3h-3.4c0-1.6-.8-2.7-.7-4.4.1-1.5 1-2.4 2.5-2.4z M15.3 14.6h3.3c.1 2-.5 3.8-1.7 3.8s-1.7-1.7-1.6-3.8z" fill="currentColor" opacity=".7"/></svg>',
-  // pickaxe
-  dig: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M3.5 8.5C8 3 16 3 20.5 8.5" stroke-width="2.6"/><path d="M12 5.5 L12 21" stroke-width="2.6"/></svg>',
-};
-
 function cargoWords(m) {
   return Object.entries(m.ore).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${k}`).join(', ');
 }
@@ -1255,15 +1247,19 @@ function renderBoard() {
         : '') + (tile.staked && tile.revealed && isOre(tile.type) ? stakeArt() : '');
 
       const artName = tileArtName(tile, r, c);
-      const picture = ART.has(artName)
+      // A camp without its own picture stands on dark mineral rock, like the mine around it.
+      const campGround = tile.type === 'camp' && !ART.has(artName) && tileArtName({ revealed: true, type: 'stone' }, r, c);
+      const picture = campGround && ART.has(campGround)
+        ? `<img class="tile-img camp-ground" src="${artUrl(campGround)}" alt=""><svg viewBox="0 0 60 60" aria-hidden="true">${tileArt(tile, true)}${extras}</svg>`
+        : ART.has(artName)
         ? `<img class="tile-img" src="${artUrl(artName)}" alt=""><svg viewBox="0 0 60 60" aria-hidden="true">${extras}` +
           (deed && deed.owner !== null   // the owner's flag over the artist's shop
             ? `<path d="M30 11 V2" stroke="${INK}" stroke-width="1.4"/><path d="M30 2 L44 5 L30 8 Z" fill="${CONFIG.players[deed.owner].color}" stroke="${INK}" stroke-width="1"/>`
             : '') + '</svg>'
         : `<svg viewBox="0 0 60 60" aria-hidden="true">${tileArt(tile)}${extras}</svg>`;
 
-      // Walking and digging look different: boot print, pick.
-      const hint = TARGET_ICONS[action] ? `<span class="t-icon">${TARGET_ICONS[action]}</span>` : '';
+      // Walk: a small dot. Dig: a small ring.
+      const hint = action === 'move' || action === 'dig' ? '<span class="t-icon"></span>' : '';
 
       // Shops carry a tag on top, above any outline: the owner, or the price if for sale.
       const tag = deed

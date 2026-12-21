@@ -27,7 +27,7 @@ All files are PNG (except the paper card, a JPG) and named exactly as below (low
 | `town-assay.png` | Assay Office: where ore is weighed and bought (scales on the sign) | 240 × 240 |
 | `shop-pick.png` | Pick shop (mine 2 ore per action) | 240 × 240 |
 | `shop-cart.png` | Minecart shop (carry 10 ore) | 240 × 240 |
-| `shop-dynamite.png` | Dynamite shop (a blast every 3rd turn) | 240 × 240 |
+| `shop-dynamite.png` | Dynamite shop (a blast every 4th turn) | 240 × 240 |
 | `shop-stakes.png` | Stakes shop (claim stakes on veins) | 240 × 240 |
 | `shop-miner.png` | Extra Miner shop (a free extra miner) | 240 × 240 |
 | `shop-action.png` | Extra Action shop (4 actions per miner) | 240 × 240 |
@@ -54,7 +54,7 @@ All files are PNG (except the paper card, a JPG) and named exactly as below (low
 - **Miners** are a prospector: hat, beard or moustache, braces, boots, a pick
   or shovel. Both miners can share one drawing, but the red one wears red (shirt
   or bandana) and the blue one wears blue, so they can't be mixed up. The game
-  adds a small 1 or 2 badge beside each figure as well.
+  shows each figure as it is, with no badge.
 - Keep the feet at the bottom edge of the picture: the figure stands in the
   lower-right corner of the tile.
 - Square tiles are cropped to fit if they are not exactly square.

@@ -215,8 +215,7 @@ button { font-family: inherit; cursor: pointer; }
   grid-auto-rows: var(--tile);
   gap: 4px;
   padding: 4px;
-  background: radial-gradient(circle at 50% 30%, #3A2918, var(--rock) 75%);
-  box-shadow: inset 0 0 18px rgba(0, 0, 0, .8);
+  background: var(--rock);
 }
 
 .tile {
@@ -233,29 +232,25 @@ button { font-family: inherit; cursor: pointer; }
 .tile > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .tile::after { content: ''; position: absolute; inset: 0; border-radius: 3px; pointer-events: none; z-index: 2; }
 .tile.t-move, .tile.t-dig { cursor: pointer; }
-/* Walk: solid gold frame and a boot print. Dig: dashed copper frame and a pick. */
-.tile.t-move::after { box-shadow: inset 0 0 0 3px var(--gold); background: rgba(255, 231, 168, .12); }
-.tile.t-dig::after { border: 3px dashed var(--copper); background: rgba(0, 0, 0, .25); }
-.tile.t-move:hover::after { background: rgba(255, 231, 168, .3); }
-.tile.t-dig:hover::after { background: rgba(224, 138, 79, .3); }
+/* Walk: a small soft dot. Dig: a small ring. Hovering brightens the square a little. */
+.tile.t-move:hover::after, .tile.t-dig:hover::after { background: rgba(255, 240, 210, .14); }
 .t-icon {
-  position: absolute; left: 50%; top: 50%;
-  width: 44%; height: 44%;
+  position: absolute; left: 50%; top: 50%; z-index: 2;
+  width: 18%; height: 18%;
   transform: translate(-50%, -50%);
+  border-radius: 50%;
   pointer-events: none;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .9));
-  opacity: .85;
+  opacity: .55;
 }
-.t-icon svg { width: 100%; height: 100%; display: block; }
-.t-move .t-icon { color: var(--gold); }
-.t-dig .t-icon { color: #FFC9A0; }
+.t-move .t-icon { background: #FFF1D0; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); }
+.t-dig .t-icon { border: 2px solid #FFF1D0; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(0, 0, 0, .35); }
 
 /* Town shops: a frame in the owner's colour. */
 .tile.town.owned-0::before, .tile.town.owned-1::before { content: ''; position: absolute; inset: 0; border-radius: 3px; pointer-events: none; z-index: 1; }
 .tile.town.owned-0::before { box-shadow: inset 0 0 0 3px var(--p1); }
 .tile.town.owned-1::before { box-shadow: inset 0 0 0 3px var(--p2); }
 .miner-fig.tired { filter: grayscale(.7) brightness(.8) drop-shadow(0 2px 2px rgba(0, 0, 0, .7)); }
-.tile:hover .t-icon { opacity: 1; }
+.tile:hover .t-icon { opacity: .95; }
 .tile.sel::after { box-shadow: inset 0 0 0 2px rgba(255, 246, 221, .7); }
 /* Shop tag: owner (P1 / P2 in their colour) or price, drawn above every outline. */
 .owner-tag {
@@ -306,14 +301,6 @@ button { font-family: inherit; cursor: pointer; }
 .cargo { position: absolute; left: -5px; bottom: 3px; display: flex; flex-direction: column-reverse; gap: 1px; }
 .cargo i { display: block; width: 7px; height: 7px; border-radius: 50%; border: 1px solid #120B06; }
 .miner-fig img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; display: block; }
-.miner-badge {
-  position: absolute; right: -2px; bottom: -2px;
-  width: 14px; height: 14px; border-radius: 50%;
-  border: 1.5px solid var(--paper);
-  display: grid; place-items: center;
-  font-family: var(--display); font-size: 8px; line-height: 1; color: var(--paper);
-}
-.miner-fig.p1 .miner-badge { border-radius: 2px; }
 .uses {
   position: absolute; top: 3px; left: 3px;
   font-family: var(--label); font-size: 12px; line-height: 1.2; color: var(--ink);
@@ -567,3 +554,6 @@ button { font-family: inherit; cursor: pointer; }
 
 /* Unexplored ground sits a shade darker than dug dirt. */
 .tile.hid .tile-img { filter: brightness(.72) saturate(.85); }
+
+/* Camps stand on dark mineral rock. */
+.tile-img.camp-ground { filter: brightness(.55) saturate(.8); }

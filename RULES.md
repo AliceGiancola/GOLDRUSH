@@ -26,7 +26,7 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 | Pick | $350 | Mine 2 ore per action instead of 1. |
 | Mine Cart | $200 | Each miner carries 10 ore instead of 4. |
 | Stakes | $350 | Stake veins, free and as often as you like: only you can mine a staked vein (see Claims). |
-| Dynamite | $200 | A blast every 3rd turn (see Dynamite). |
+| Dynamite | $200 | A blast every 4th turn (see Dynamite). |
 
 - **Buying a shop:** you can only buy a shop with a miner **standing on its tile**. He uses **1 action** to buy it, for the price in the table: the four strongest shops cost $350, the other two $200.
 - When a shop is bought, a **popup** says what the new owner can now do.
@@ -52,7 +52,7 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 | **Pull stake** | 1 | Pull up the rival's stake on the vein the miner stands on, so it can be mined. |
 | **Blast** | 1 | Use Dynamite (Dynamite owner only). |
 
-- On the board, a **boot print** marks a tile you can walk to, a **pick** a tile you can dig, and a ring with an arrow over his head marks the miner you have selected. Your first miner is the **Miner**; your second is the **Crew**. Each wears a badge with his initial (round for Player 1, square for Player 2). The Crew wears a different outfit: a miner's helmet with a lamp, cream shirt and overalls in the camp colour, with a shovel. The player cards on the left show each miner's load as a bar with one slot per ore he can carry, coloured by metal, and what it would sell for now. Shops show a tag: the owner (P1 or P2) or the price.
+- On the board, a small **dot** marks a tile you can walk to, a small **ring** a tile you can dig, and a ring with an arrow over his head marks the miner you have selected. Your first miner is the **Miner**; your second is the **Crew**. The Crew wears a different outfit: a miner's helmet with a lamp, cream shirt and overalls in the camp colour, with a shovel. The player cards on the left show each miner's load as a bar with one slot per ore he can carry, coloured by metal, and what it would sell for now. Shops show a tag: the owner (P1 or P2) or the price.
 - A miner carries **4 ore**, or **10** with the Minecart. Ore is only money once it's sold at the Assay Office. Camps don't buy ore.
 
 ## The shared market
@@ -72,7 +72,7 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 
 ## Dynamite
 
-- The Dynamite owner may blast **once every 3 turns**: after a blast, the button reads "Blast in 2", then "Blast in 1", and it is ready again on your third turn. To blast, pick a tile up to 2 steps from the selected miner. The 3×3 area around it is flipped face-up, stone is cleared and cave-ins collapse harmlessly.
+- The Dynamite owner may blast **once every 4 turns**: after a blast, the button counts down "Blast in 3", "Blast in 2", "Blast in 1", and it is ready again on your fourth turn. To blast, pick a tile up to 2 steps from the selected miner. The 3×3 area around it is flipped face-up, stone is cleared and cave-ins collapse harmlessly.
 - Rival miners in the area are sent back to their camp and lose what they carry. Stakes in the area are destroyed.
 - **Buildings and camps are never damaged**, but miners standing on a shop are caught in the blast.
 
