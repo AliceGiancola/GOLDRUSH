@@ -558,3 +558,10 @@ button { font-family: inherit; cursor: pointer; }
 
 /* Camps and buildings stand on the dirt, a shade darker than dug ground. */
 .tile-img.camp-ground { filter: brightness(.8); }
+
+/* Dynamite on the player card: ready, or turns until it is. */
+.powder { display: flex; align-items: center; gap: 8px; font-family: var(--label); font-size: 15px; color: var(--ink-soft); }
+.powder-icon { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 4px; background: var(--hue); opacity: .55; }
+.powder-icon svg { width: 20px; height: 20px; }
+.powder.ready { color: var(--ink); }
+.powder.ready .powder-icon { opacity: 1; box-shadow: 0 0 0 2px rgba(227, 38, 46, .35); }

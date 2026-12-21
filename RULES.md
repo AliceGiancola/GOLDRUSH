@@ -24,8 +24,8 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 | Extra Action | $350 | Each miner gets 4 actions a turn instead of 3. |
 | Extra Miner | $350 | A second miner, the **Crew**. He draws wages like the first, turns up at your camp and starts work next turn. This is the only way to get a second miner: nobody ever has more than 2. |
 | Pick | $350 | Mine 2 ore per action instead of 1. |
-| Mine Cart | $200 | Each miner carries 10 ore instead of 4. |
-| Stakes | $350 | Stake veins, free and as often as you like: only you can mine a staked vein (see Claims). |
+| Mine Cart | $200 | Each miner carries 10 ore instead of 4. If you lose it, each miner keeps 4 random ore of what he carries. |
+| Stakes | $350 | Every vein your miners stand on is staked automatically: only you can mine a staked vein (see Claims). |
 | Dynamite | $200 | A blast every 4th turn (see Dynamite). |
 
 - **Buying a shop:** you can only buy a shop with a miner **standing on its tile**. He uses **1 action** to buy it, for the price in the table: the four strongest shops cost $350, the other two $200.
@@ -48,7 +48,6 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 | **Mine** | 1 | Take 1 ore (2 with the Pick) from the vein the miner stands on, if he has room. |
 | **Sell** | 1 | In the Assay Office: sell everything the miner carries. |
 | **Buy shop** | 1 | On a shop's tile: buy it (see above). |
-| **Stake** | free | Stake the vein the miner stands on. Stakes owner only, as often as you like, and the miner keeps his action. The button only appears on a vein that isn't staked yet. |
 | **Pull stake** | 1 | Pull up the rival's stake on the vein the miner stands on, so it can be mined. |
 | **Blast** | 1 | Use Dynamite (Dynamite owner only). |
 
@@ -64,7 +63,7 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 
 ## Claims
 
-- The Stakes owner can **stake** any face-up vein a miner stands on, for free and as many as they like. Staking doesn't use up the miner's action.
+- The Stakes owner's miners **stake every vein they stand on, automatically**: when they walk onto it, when the shop is bought, and at the start of each of the owner's turns. It costs nothing.
 - **Nobody else can mine a staked vein.** A rival miner standing on it must first spend **1 action** to pull the stake up.
 - Staked veins show a flag in the owner's colour.
 - Stakes belong to the Stakes shop: if it changes hands, every stake changes hands too.
@@ -72,7 +71,7 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 
 ## Dynamite
 
-- The Dynamite owner may blast **once every 4 turns**: after a blast, the button counts down "Blast in 3", "Blast in 2", "Blast in 1", and it is ready again on your fourth turn. To blast, pick a tile up to 2 steps from the selected miner. The 3×3 area around it is flipped face-up, stone is cleared and cave-ins collapse harmlessly.
+- The Dynamite owner may blast **once every 4 turns**: after a blast, the button counts down "Blast in 3", "Blast in 2", "Blast in 1", and it is ready again on your fourth turn. Both player cards show the countdown too ("Blast in 3" … "Blast ready"). To blast, pick a tile up to 2 steps from the selected miner. The 3×3 area around it is flipped face-up, stone is cleared and cave-ins collapse harmlessly.
 - Rival miners in the area are sent back to their camp and lose what they carry. Stakes in the area are destroyed.
 - **Buildings and camps are never damaged**, but miners standing on a shop are caught in the blast.
 
@@ -89,7 +88,7 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 
 ## Events
 
-- In about **1 round in 7**, an event starts at the beginning of the round and lasts **2 rounds**. It pops up on screen when it starts, and a line on the **Ore prices** card shows it and the rounds it has left. Only one event runs at a time.
+- Events start at the beginning of a round and last a random **2 to 4 rounds**. After one ends there is a random break of **5 to 9 rounds** before the next (the first comes after 5 to 9 rounds too). It pops up on screen when it starts, and a line on the **Ore prices** card shows it and the rounds it has left. Only one event runs at a time.
 
 | Event | Effect |
 |---|---|
@@ -115,7 +114,7 @@ The computer plays by the same rules and sees the same board. It:
 - mines the nearest vein and sells at the Assay Office when its load is full, or when the sale would let it buy a shop;
 - heads for the cheapest shop it doesn't own as soon as it can afford it with some cash to spare for wages, including buyouts;
 - blasts your miner when he's carrying 3 or more ore in range, if it owns the Dynamite;
-- stakes the veins it mines when it owns the Stakes shop, and pulls up your stakes to mine them.
+- pulls up your stakes to mine them (its own stakes are placed automatically, as for you).
 
 ## Artwork
 

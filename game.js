@@ -24,9 +24,10 @@ const CONFIG = {
   // chance per round once face-up. New veins never spread, so no metal takes over.
   spreadChance: 1 / 3,
 
-  // Chance each round that an event starts. It lasts eventRounds rounds.
-  eventChance: 1 / 7,
-  eventRounds: 2,
+  // Events last a random number of rounds in eventLength (inclusive), then there is a
+  // random break of eventBreak rounds (also before the first) until the next one starts.
+  eventLength: [2, 4],
+  eventBreak: [5, 9],
 
   // Hidden tile counts for the whole board (mirrored, so each half gets half).
   tileCounts: { dirt: 52, stone: 24, copper: 16, silver: 8, gold: 6, cavein: 6 },
@@ -53,12 +54,12 @@ const CONFIG = {
     // Carrot, Lemon Curd, Bubblegum, Periwinkle).
     pick:     { label: 'Pick',         price: 350, hue: '#25533F', short: 'Mine 2 ore per action', text: 'Mine 2 ore per action.' },
     cart:     { label: 'Mine Cart',    price: 200, hue: '#C9D763', short: 'Carry 10 ore',          text: 'Each miner carries 10 ore.' },
-    dynamite: { label: 'Dynamite',     price: 200, hue: '#D76A4C', short: 'Blast every 4th turn',  text: 'Every 4th turn, blast a 3×3 area near a miner. Rivals caught in it go home empty.' },
-    stakes:   { label: 'Stakes',       price: 350, hue: '#FADD8B', short: 'Claim veins, free',     text: 'Stake veins for free. Only you can mine them.' },
+    dynamite: { label: 'Dynamite',     price: 200, hue: '#E3262E', short: 'Blast every 4th turn',  text: 'Every 4th turn, blast a 3×3 area near a miner. Rivals caught in it go home empty.' },
+    stakes:   { label: 'Stakes',       price: 350, hue: '#FADD8B', short: 'Auto-claim veins',      text: 'Every vein your miners stand on is staked. Only you can mine it.' },
     miner:    { label: 'Extra Miner',  price: 350, hue: '#E9B0C8', short: 'Hire a crew',           text: 'A second miner, the Crew, joins you at camp.' },
     action:   { label: 'Extra Action', price: 350, hue: '#A0B3F5', short: '4 actions per miner',   text: '4 actions per miner each turn.' },  },
 
-  // Events pop up at the start of a round and last eventRounds rounds.
+  // Events pop up at the start of a round and last 2 to 4 rounds (eventLength).
   // The deck is shuffled, and reshuffled once every card has been drawn.
   events: {
     fever:  { title: 'Gold Fever',     tint: '#C9962B', mult: { gold: 1.5 },   text: 'Gold sells for 50% more.' },
@@ -230,6 +231,7 @@ function newGame() {
   state.turnNo = (state.turnNo || 0) + 1;   // stops any pending automatic turn end
   state.event = null;
   state.eventLeft = 0;
+  state.eventGap = between(CONFIG.eventBreak);   // rounds until the first event
   state.deck = [];
   state.market = Object.fromEntries(Object.entries(CONFIG.ore).map(([k, o]) => [k, o.price]));
   state.deeds = Object.fromEntries(SHOPS.map(k => [k, { owner: null, price: CONFIG.buildings[k].price }]));
@@ -334,11 +336,17 @@ function deedHere() {
   return { shop, cost };
 }
 
-// The Stakes owner may stake any unstaked vein, free and as often as they like (the miner needs an action left, but keeps it).
-function canStake() {
-  if (!canAct() || !owns(state.current, 'stakes')) return false;
-  const tile = tileAt(selectedMiner());
-  return isOre(tile.type) && !tile.staked;
+// The Stakes owner's miners stake every vein they stand on, automatically: when they walk
+// onto it, when the shop is bought, and at the start of each of the owner's turns.
+function autoStake(i) {
+  if (!owns(i, 'stakes')) return;
+  for (const m of state.players[i].miners) {
+    const tile = tileAt(m);
+    if (tile.revealed && isOre(tile.type) && !tile.staked) {
+      tile.staked = true;
+      fx.float(m.r, m.c, 'Staked!', 'cash');
+    }
+  }
 }
 
 // Pulling up a rival's stake takes one action.
@@ -368,6 +376,7 @@ function move(r, c) {
   m.c = c;
   m.ap--;
   fx.sound('step');
+  autoStake(state.current);
 }
 
 function dig(r, c) {
@@ -457,6 +466,16 @@ function buyDeed() {
     // The new owner's second miner turns up at camp and starts next turn.
     me().miners.push({ ...newMiner(CONFIG.players[state.current].start, 0), extra: true });
   }
+  if (deal.shop === 'stakes') autoStake(state.current);
+  if (deal.shop === 'cart' && from !== null) {
+    // Without the cart, the old owner's miners can carry only 4 again: each keeps 4 random ore.
+    for (const x of state.players[from].miners) {
+      if (carried(x) <= CONFIG.carry.base) continue;
+      const bag = shuffle(METALS.flatMap(t => Array(x.ore[t]).fill(t))).slice(0, CONFIG.carry.base);
+      x.ore = emptyLoad();
+      bag.forEach(t => { x.ore[t]++; });
+    }
+  }
   // Tell everyone what the new owner can now do.
   showPopup({ kind: 'shop', shop: deal.shop, buyer: state.current, from });
   const m = selectedMiner();
@@ -467,15 +486,6 @@ function buyDeed() {
   addLog(from === null
     ? `${playerName(state.current)} bought the ${CONFIG.buildings[deal.shop].label} for $${deal.cost}.`
     : `${playerName(state.current)} bought out the ${CONFIG.buildings[deal.shop].label} from ${playerName(from)} for $${deal.cost}.`);
-}
-
-function stake() {
-  if (!canStake()) return;
-  const m = selectedMiner();
-  tileAt(m).staked = true;
-  fx.sound('clank');
-  fx.float(m.r, m.c, 'Staked!', 'cash');
-  addLog(`${playerName(state.current)} staked a ${tileAt(m).type} claim.`);
 }
 
 function pullStake() {
@@ -611,9 +621,12 @@ function drawEvent() {
   return state.deck.pop();
 }
 
-// Whether an event starts this round.
+// A whole number from range[0] to range[1], inclusive.
+const between = ([lo, hi]) => lo + Math.floor(Math.random() * (hi - lo + 1));
+
+// Whether an event starts this round: once the break since the last one has run out.
 function eventThisRound() {
-  return Math.random() < CONFIG.eventChance;
+  return state.eventGap-- <= 0;   // eventGap quiet rounds first
 }
 
 // Start of a round: if nothing is on, an event may start. It pops up for both players.
@@ -623,10 +636,10 @@ function startRoundEvents() {
 
 function startEvent(key) {
   state.event = key;
-  state.eventLeft = CONFIG.eventRounds;
+  state.eventLeft = between(CONFIG.eventLength);
   fx.sound('event');
   addLog(`Event: ${currentEvent().title}.`);
-  showPopup({ kind: 'event', event: key });
+  showPopup({ kind: 'event', event: key, rounds: state.eventLeft });
 }
 
 // ---------------------------------------------------------------- end of turn, round and game
@@ -653,7 +666,10 @@ function endRound() {
     p.cash = Math.max(0, p.cash - due);
   });
 
-  if (state.event && --state.eventLeft <= 0) state.event = null;
+  if (state.event && --state.eventLeft <= 0) {
+    state.event = null;
+    state.eventGap = between(CONFIG.eventBreak);   // a quiet spell before the next
+  }
 
   if (broke.length === 1) {
     const loser = broke[0];
@@ -719,6 +735,7 @@ function endTurn() {
   state.selected = 0;
   state.mode = null;
   if (me().recharge > 0) me().recharge--;
+  autoStake(i);
   state.turnNo = (state.turnNo || 0) + 1;
   addLog(`${playerName(i)}'s turn.`);
 
@@ -853,7 +870,6 @@ function aiAction() {
       goal = (r, c) => state.board[r][c].building === 'assay';        // sell
     } else {
       if (mineAmount()) {
-        if (canStake()) stake();   // free, and keeps the action
         mine();
         return true;
       }
@@ -1327,6 +1343,9 @@ function renderPlayers() {
           </div>
         </div>
         ${owned.length ? `<div class="chips">${owned.map(k => `<span style="background:${info.chip}">${CONFIG.buildings[k].label}</span>`).join('')}</div>` : ''}
+        ${owns(i, 'dynamite') ? `<div class="powder${p.recharge > 0 ? '' : ' ready'}" style="--hue:${CONFIG.buildings.dynamite.hue}">` +
+          `<span class="powder-icon">${icon('dynamite', 'stroke="#FFF6EC" stroke-width="2.4"')}</span>` +
+          `${p.recharge > 0 ? `Blast in ${p.recharge}` : 'Blast ready'}</div>` : ''}
         <div class="miner-rows">${p.miners.map((m, k) => minerRow(i, m, k, active)).join('')}</div>
         <p class="wages muted small">Wages −$${wages(p)} a round${currentEvent().wageFactor ? ' (strike!)' : ''}</p>
       </section>`;
@@ -1342,7 +1361,6 @@ function renderSide() {
   const amount = locked ? 0 : mineAmount();
   const sellable = !locked && canSell();
   const deal = locked ? null : deedHere();
-  const stakeable = !locked && canStake();
   const pullable = !locked && canPull();
   const name = minerName(state.current, state.selected);
   const hasPowder = owns(state.current, 'dynamite');
@@ -1370,7 +1388,6 @@ function renderSide() {
       ? `<button class="btn${deal ? ' ready' : ''}" data-action="deed" ${deal ? '' : 'disabled'}>${deedLabel}</button>`
       : '',
   ];
-  if (stakeable) buttons.push(`<button class="btn ready" data-action="stake">Stake (free)</button>`);
   if (pullable) buttons.push(`<button class="btn ready" data-action="pull">Pull stake</button>`);
   if (hasPowder) buttons.push(`<button class="btn${state.mode === 'blast' ? ' danger' : ''}" data-action="blast" ${canBlast || state.mode ? '' : 'disabled'}>${state.mode === 'blast' ? 'Cancel blast' : me().recharge > 0 ? `Blast in ${me().recharge}` : 'Blast'}</button>`);
   buttons.push(`<button class="btn primary end-btn" data-action="end" ${state.over || locked ? 'disabled' : ''}>Abandon turn</button>`);
@@ -1462,7 +1479,9 @@ function renderPopup() {
     document.body.appendChild(el);
   }
   const pop = state.popup;
-  if (!pop || state.over) { el.hidden = true; el.innerHTML = ''; return; }
+  if (!pop || state.over) { el.hidden = true; el.innerHTML = ''; el.dataset.pid = ''; return; }
+  if (el.dataset.pid === String(pop.id)) return;   // already showing: don't rebuild (it would pop in again)
+  el.dataset.pid = String(pop.id);
   if (popupTimer.id !== pop.id) {
     popupTimer.id = pop.id;
     clearTimeout(popupTimer.timer);
@@ -1476,7 +1495,7 @@ function renderPopup() {
     <div class="popup-card event-pop" role="status" style="--hue:${ev.tint}; --pc:${ev.tint}">
       <span class="popup-icon">${EVENT_ICONS[pop.event] || ''}</span>
       <div>
-        <p class="eyebrow">Event · ${CONFIG.eventRounds} rounds</p>
+        <p class="eyebrow">Event · ${pop.rounds} rounds</p>
         <h2>${ev.title}</h2>
         <p>${ev.text}</p>
         <button class="btn primary" data-action="closepopup">Got it</button>
@@ -1670,8 +1689,12 @@ function renderTutorial() {
     el.className = 'tutorial';
     document.body.appendChild(el);
   }
-  if (state.over || (!tutorial.offer && tutorial.step < 0)) { el.hidden = true; el.innerHTML = ''; return; }
+  if (state.over || (!tutorial.offer && tutorial.step < 0)) { el.hidden = true; el.innerHTML = ''; el.dataset.key = ''; return; }
   el.hidden = false;
+  if (tutorial.step >= 0) document.querySelectorAll(TUTORIAL[tutorial.step].at()).forEach(t => t.classList.add('tut-focus'));
+  const key = String(tutorial.step);
+  if (el.dataset.key === key) return;   // same card: keep it (rebuilding would replay its entrance)
+  el.dataset.key = key;
   if (tutorial.step < 0) {   // first visit: offer it, once
     el.innerHTML = `
       <div class="tutorial-card" role="dialog" aria-label="Tutorial">
@@ -1684,7 +1707,6 @@ function renderTutorial() {
     return;
   }
   const s = TUTORIAL[tutorial.step];
-  document.querySelectorAll(s.at()).forEach(t => t.classList.add('tut-focus'));
   const last = tutorial.step === TUTORIAL.length - 1;
   el.innerHTML = `
     <div class="tutorial-card" role="dialog" aria-label="Tutorial">
@@ -1699,7 +1721,7 @@ function renderTutorial() {
 }
 
 const ACTIONS = {
-  mine, sell, deed: buyDeed, stake, pull: pullStake, blast: toggleBlast, select: selectMiner, end: endTurn,
+  mine, sell, deed: buyDeed, pull: pullStake, blast: toggleBlast, select: selectMiner, end: endTurn,
   closepopup: closePopup, new: askNewGame, endgame: askEndGame, mute: toggleMute, opponent: toggleOpponent,
   tutorial: startTutorial, tutnext: nextTutorial, tutskip: skipTutorial,
 };
