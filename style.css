@@ -310,7 +310,12 @@ button { font-family: inherit; cursor: pointer; }
 
 /* ---------- header extras */
 .top-right { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.toggles { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .btn.mute { min-height: 36px; font-size: 15px; padding: 0 14px; }
+.thinking { font-family: var(--label); font-size: 14px; color: var(--pc); }
+.thinking::after { content: '…'; display: inline-block; animation: dots 1.2s steps(4) infinite; width: 1.2em; text-align: left; overflow: hidden; vertical-align: bottom; }
+@keyframes dots { from { width: 0; } to { width: 1.2em; } }
+@media (prefers-reduced-motion: reduce) { .thinking::after { animation: none; } }
 .btn.mute[aria-pressed="true"] { opacity: .75; }
 .price-chip.changed { outline-color: var(--ochre); border-style: solid; border-color: var(--red); }
 .price-chip s { color: var(--ink-soft); }

@@ -155,6 +155,7 @@ function newGame() {
   state.mode = null;
   state.fx = freshFx();
   state.deck = [];
+  if (bot.timer) { clearTimeout(bot.timer); bot.timer = null; }
   chooseSpreads();
   addLog('Round 1. Player 1 goes first.');
   startEvent();
@@ -170,7 +171,13 @@ function addLog(text) {
 
 const me = () => state.players[state.current];
 const selectedMiner = () => me().miners[state.selected];
-const playerName = i => CONFIG.players[i].name;
+// Settings that last between games and visits.
+const settings = {
+  vsComputer: (() => { try { return localStorage.getItem('goldrush-vs') === 'computer'; } catch (e) { return false; } })(),
+};
+
+const playerName = i => (i === 1 && settings.vsComputer) ? 'Computer' : CONFIG.players[i].name;
+const isBotTurn = () => settings.vsComputer && state.current === 1 && !state.over;
 
 const currentEvent = () => CONFIG.events[state.event] || {};
 const price = type => (currentEvent().prices || {})[type] || CONFIG.ore[type].price;
@@ -221,7 +228,7 @@ function move(r, c) {
 function dig(r, c) {
   const tile = state.board[r][c];
   const where = tileName(r, c);
-  const who = CONFIG.players[state.current].name;
+  const who = playerName(state.current);
   state.ap--;
   fx.tile(r, c, 'flip');
 
@@ -491,7 +498,7 @@ function endRound() {
     if (p.cash < due) broke.push(i);
     p.cash = Math.max(0, p.cash - due);
   });
-  addLog(`Wages paid: Player 1 −$${wages(state.players[0])}, Player 2 −$${wages(state.players[1])}.`);
+  addLog(`Wages paid: ${playerName(0)} −$${wages(state.players[0])}, ${playerName(1)} −$${wages(state.players[1])}.`);
 
   if (broke.length === 1) {
     const loser = broke[0];
@@ -530,11 +537,11 @@ function endTurn() {
   state.ap = CONFIG.actionPoints;
   state.selected = 0;
   state.mode = null;
-  addLog(`${CONFIG.players[state.current].name}'s turn.`);
+  addLog(`${playerName(state.current)}'s turn.`);
 }
 
 function onTileClick(r, c) {
-  if (state.over) return;
+  if (state.over || isBotTurn()) return;
   if (state.mode === 'blast') {
     if (blastCentres()[r + ',' + c]) blast(r, c);
     else state.mode = null;   // clicking elsewhere cancels
@@ -553,6 +560,126 @@ function onTileClick(r, c) {
   else if (action === 'dig') dig(r, c);
   else return;
   render();
+}
+
+// ---------------------------------------------------------------- computer opponent
+
+// The computer plays Player 2 one action at a time, with a pause between actions
+// so a person can follow along. It plays by the same rules and sees the same board.
+const BOT_DELAY = 650;   // milliseconds between the computer's actions
+const bot = { timer: null };
+
+// The first step of the cheapest route from `from` to a tile where isGoal(r, c) is true.
+// Open ground costs 1; face-down tiles and stone cost 2 (dig, then move). Returns
+// { r, c, dist } or null when there is no route.
+function routeStep(from, isGoal, who) {
+  const N = CONFIG.boardSize;
+  const id = (r, c) => r * N + c;
+  const dist = Array(N * N).fill(Infinity);
+  const prev = Array(N * N).fill(-1);
+  const done = Array(N * N).fill(false);
+  const start = id(from.r, from.c);
+  dist[start] = 0;
+  for (;;) {
+    let u = -1;
+    for (let i = 0; i < N * N; i++) if (!done[i] && dist[i] < Infinity && (u < 0 || dist[i] < dist[u])) u = i;
+    if (u < 0) return null;
+    done[u] = true;
+    const r = Math.floor(u / N), c = u % N;
+    if (u !== start && isGoal(r, c)) {
+      let v = u;
+      while (prev[v] !== start) v = prev[v];
+      return { r: Math.floor(v / N), c: v % N, dist: dist[u] };
+    }
+    for (const n of neighbours(r, c)) {
+      const t = state.board[n.r][n.c];
+      if (t.type === 'camp' && t.owner !== who) continue;
+      const cost = (!t.revealed || t.type === 'stone') ? 2 : 1;
+      const v = id(n.r, n.c);
+      if (dist[u] + cost < dist[v]) { dist[v] = dist[u] + cost; prev[v] = u; }
+    }
+  }
+}
+
+// Shopping: keep enough cash for two rounds of wages (more during a strike).
+function botShop() {
+  const p = me();
+  const reserve = wages(p) * 2 + 40;
+  const affordable = key => canBuy(key) && p.cash - CONFIG.upgrades[key].price >= reserve;
+  if (affordable('pick')) buy('pick');
+  if (p.upgrades.pick && affordable('cart')) buy('cart');
+  if (p.upgrades.pick && p.miners.length < CONFIG.maxMiners && p.cash - CONFIG.upgrades.miner.price >= reserve + 60) buy('miner');
+  if (p.upgrades.pick && p.upgrades.cart && !p.upgrades.dynamite && p.cash - CONFIG.upgrades.dynamite.price >= reserve + 120) buy('dynamite');
+}
+
+// One action for the computer. Returns true if it used an action point.
+function botAction() {
+  if (!isBotTurn()) return false;
+  botShop();
+  if (state.ap <= 0) return false;
+
+  const who = state.current;
+  const p = me();
+  const camp = CONFIG.players[who].start;
+  const atCamp = (r, c) => r === camp.r && c === camp.c;
+
+  // Dynamite: blow up a rival miner who is carrying at least 2 ore.
+  if (p.upgrades.dynamite) {
+    const centres = blastCentres();
+    const target = state.players[1 - who].miners.find(m =>
+      carried(m) >= 2 && centres[m.r + ',' + m.c] && state.board[m.r][m.c].type !== 'camp');
+    if (target) { blast(target.r, target.c); return true; }
+  }
+
+  for (let i = 0; i < p.miners.length; i++) {
+    state.selected = i;
+    const m = p.miners[i];
+    if (canHaul()) { haul(); return true; }
+
+    // Go home to sell when the load is full, when selling would win, or when wages are at risk.
+    const full = carried(m) >= capacity(p);
+    const wouldWin = carried(m) > 0 && p.cash + cargoValue(m) >= CONFIG.winCash;
+    const short = carried(m) > 0 && p.cash < wages(p) * 2;
+    if (!full && !wouldWin && !short && mineAmount()) { mine(); return true; }
+
+    let goal;
+    if (full || wouldWin || short) {
+      goal = atCamp;
+    } else {
+      // The nearest face-up vein that the other miner isn't standing on.
+      const vein = (r, c) => {
+        const t = state.board[r][c];
+        return t.revealed && isOre(t.type) && !p.miners.some(o => o !== m && o.r === r && o.c === c);
+      };
+      const toVein = routeStep(m, vein, who);
+      if (carried(m) > 0 && (!toVein || toVein.dist > 6)) goal = atCamp;
+      else goal = toVein ? vein : (r, c) => !state.board[r][c].revealed;   // explore
+    }
+
+    const step = routeStep(m, goal, who);
+    const action = step && targets()[step.r + ',' + step.c];
+    if (action === 'move') { move(step.r, step.c); return true; }
+    if (action === 'dig') { dig(step.r, step.c); return true; }
+  }
+  return false;
+}
+
+// Runs one computer action (or ends its turn), then redraws, which schedules the next.
+function botStep() {
+  bot.timer = null;
+  if (!isBotTurn()) return;
+  if (!botAction() && isBotTurn()) endTurn();
+  render();
+}
+
+function scheduleBot() {
+  if (isBotTurn() && !bot.timer) bot.timer = setTimeout(botStep, BOT_DELAY);
+}
+
+function toggleOpponent() {
+  settings.vsComputer = !settings.vsComputer;
+  try { localStorage.setItem('goldrush-vs', settings.vsComputer ? 'computer' : 'human'); } catch (e) { /* private mode */ }
+  addLog(settings.vsComputer ? 'The computer takes over Player 2.' : 'A person now plays Player 2.');
 }
 
 // ---------------------------------------------------------------- sound
@@ -689,7 +816,7 @@ function minerToken(playerIndex) {
 
 function renderBoard() {
   const N = CONFIG.boardSize;
-  const tgt = targets();
+  const tgt = isBotTurn() ? {} : targets();
   const centres = state.mode === 'blast' ? blastCentres() : {};
   const spreadAt = {};
   state.spreads.forEach(s => { spreadAt[s.r + ',' + s.c] = s.type; });
@@ -706,7 +833,7 @@ function renderBoard() {
       let tokens = '';
       let who = [];
       state.players.forEach((p, i) => p.miners.forEach(m => {
-        if (m.r === r && m.c === c) { tokens += minerToken(i); who.push(CONFIG.players[i].name + ' miner'); }
+        if (m.r === r && m.c === c) { tokens += minerToken(i); who.push(playerName(i) + ' miner'); }
       }));
 
       let label = `${tileName(r, c)}, ${tileLabel(tile)}`;
@@ -780,8 +907,9 @@ function renderPlayers() {
     return `
       <section class="card player-card${active ? ' active' : ''}" style="--pc:${info.color}">
         <div class="card-head">
-          <h2 style="color:${info.color}">${info.name} · ${info.camp}</h2>
-          ${active ? '<span class="stamp">Your turn</span>' : '<span class="waiting">Waiting</span>'}
+          <h2 style="color:${info.color}">${playerName(i)} · ${info.camp}</h2>
+          ${!active ? '<span class="waiting">Waiting</span>'
+            : (i === 1 && settings.vsComputer) ? '<span class="stamp">Its turn</span>' : '<span class="stamp">Your turn</span>'}
         </div>
         <div class="cash${state.fx.cash === i ? ' fx-pop' : ''}">$${p.cash.toLocaleString()}</div>
         <div>
@@ -806,34 +934,37 @@ function renderSide() {
 
   const here = state.board[m.r][m.c];
   const where = `<b>${tileName(m.r, m.c)}</b>`;
-  const amount = mineAmount();
+  const locked = isBotTurn();   // the computer is playing: the person's controls are off
+  const amount = locked ? 0 : mineAmount();
+  const haulable = !locked && canHaul();
   const sticks = me().upgrades.dynamite;
-  const canBlast = Object.keys(blastCentres()).length > 0;
+  const canBlast = !locked && Object.keys(blastCentres()).length > 0;
   let hint;
   if (state.over) hint = 'Game over.';
+  else if (locked) hint = '<span class="thinking" style="--pc:' + info.color + '">The computer is working its claim</span>';
   else if (state.mode === 'blast') hint = 'Choose where to blast: any tile up to 2 steps from one of your miners. The 3×3 area around it is blown open, and any rival miner caught in it is sent home.';
   else if (state.ap <= 0) hint = 'No action points left. You can still buy upgrades, then end your turn.';
   else if (amount) hint = `Your miner is on a ${here.type} vein at ${where}. Mine it for ${amount} ore, or move on.`;
   else if (isOre(here.type)) hint = `Your miner's load is full (${carried(m)}/${capacity(me())}). Head back to camp to haul it.`;
   else if (canHaul()) hint = `Your miner is home. Haul to sell ${carried(m)} ore for $${cargoValue(m)}.`;
   else hint = `Your miner is on ${where}. Click a highlighted tile next to it to move or dig.`;
-  if (me().miners.length > 1 && !state.mode && !state.over) hint += ' Click your other miner to switch.';
-  const haulLabel = canHaul() ? `Haul $${cargoValue(m)}` : 'Haul';
+  if (me().miners.length > 1 && !state.mode && !state.over && !locked) hint += ' Click your other miner to switch.';
+  const haulLabel = haulable ? `Haul $${cargoValue(m)}` : 'Haul';
   const mineLabel = amount ? `Mine +${amount}` : 'Mine';
   const blastLabel = state.mode === 'blast' ? 'Cancel blast' : `Blast${sticks ? ' ×' + sticks : ''}`;
 
   document.getElementById('side').innerHTML = `
     <section class="card">
       <div class="card-head">
-        <h2>${info.name}’s actions</h2>
+        <h2>${playerName(state.current)}’s actions</h2>
         <div class="pips" aria-label="${state.ap} of ${CONFIG.actionPoints} action points left">${pips}</div>
       </div>
       <p class="muted small">${hint}</p>
       <div class="actions">
         <button class="btn${amount ? ' ready' : ''}" data-action="mine" ${amount ? '' : 'disabled'}>${mineLabel}</button>
-        <button class="btn${canHaul() ? ' ready' : ''}" data-action="haul" ${canHaul() ? '' : 'disabled'}>${haulLabel}</button>
+        <button class="btn${haulable ? ' ready' : ''}" data-action="haul" ${haulable ? '' : 'disabled'}>${haulLabel}</button>
         <button class="btn${state.mode === 'blast' ? ' danger' : ''}" data-action="blast" ${canBlast || state.mode ? '' : 'disabled'} title="Buy Dynamite in the shop to blast">${blastLabel}</button>
-        <button class="btn primary${state.ap === 0 && !state.over ? ' pulse' : ''}" data-action="end" ${state.over ? 'disabled' : ''}>End turn</button>
+        <button class="btn primary${state.ap === 0 && !state.over && !locked ? ' pulse' : ''}" data-action="end" ${state.over || locked ? 'disabled' : ''}>End turn</button>
       </div>
     </section>
     ${eventCard()}
@@ -899,7 +1030,7 @@ function renderShop() {
     if (key === 'cart' && p.upgrades.cart) status = 'Owned';
     if (key === 'miner' && p.miners.length >= CONFIG.maxMiners) status = `${CONFIG.maxMiners}/${CONFIG.maxMiners} miners`;
     if (key === 'dynamite' && p.upgrades.dynamite) status = `You have ${p.upgrades.dynamite}`;
-    const ok = canBuy(key);
+    const ok = canBuy(key) && !isBotTurn();
     return `<div class="shop-item">
         <div class="shop-head">
           <div class="shop-title">${SHOP_ICONS[key]}<b>${u.label}</b></div>
@@ -929,7 +1060,7 @@ function renderOverlay() {
       <p class="eyebrow">GAME OVER · ROUND ${state.round}</p>
       <h2 id="over-title" style="color:${color}">${title}</h2>
       <p>${reason}</p>
-      <p class="muted small">Final cash: Player 1 $${state.players[0].cash.toLocaleString()} · Player 2 $${state.players[1].cash.toLocaleString()}</p>
+      <p class="muted small">Final cash: ${playerName(0)} $${state.players[0].cash.toLocaleString()} · ${playerName(1)} $${state.players[1].cash.toLocaleString()}</p>
       <button class="btn primary" data-action="new">New game</button>
     </div>`;
   if (!wasOpen) el.querySelector('button').focus();
@@ -949,6 +1080,9 @@ function render() {
   // Play this action's sounds once, then clear its effects so they don't replay.
   state.fx.sounds.forEach(name => sound.play(name));
   state.fx = freshFx();
+
+  // If it's now the computer's turn, queue its next action.
+  scheduleBot();
 }
 
 function renderMute() {
@@ -956,6 +1090,11 @@ function renderMute() {
   if (!btn) return;
   btn.setAttribute('aria-pressed', String(sound.muted));
   btn.textContent = sound.muted ? 'Sound off' : 'Sound on';
+  const opp = document.getElementById('opponent');
+  if (opp) {
+    opp.setAttribute('aria-pressed', String(settings.vsComputer));
+    opp.textContent = settings.vsComputer ? 'Player 2: computer' : 'Player 2: a person';
+  }
 }
 
 function toggleMute() {
@@ -973,11 +1112,13 @@ document.getElementById('board-wrap').addEventListener('click', e => {
 document.getElementById('board-wrap').addEventListener('mouseover', previewBlast);
 document.getElementById('board-wrap').addEventListener('focusin', previewBlast);
 
-const ACTIONS = { mine, haul, buy, blast: toggleBlast, end: endTurn, new: newGame, mute: toggleMute };
+const ACTIONS = { mine, haul, buy, blast: toggleBlast, end: endTurn, new: newGame, mute: toggleMute, opponent: toggleOpponent };
+const ALWAYS_ALLOWED = new Set(['new', 'mute', 'opponent']);   // usable even during the computer's turn
 
 document.addEventListener('click', e => {
   const btn = e.target.closest('[data-action]');
   if (!btn || btn.disabled || !ACTIONS[btn.dataset.action]) return;
+  if (isBotTurn() && !ALWAYS_ALLOWED.has(btn.dataset.action)) return;
   ACTIONS[btn.dataset.action](btn.dataset.key);
   render();
 });

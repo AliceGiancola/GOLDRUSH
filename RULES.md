@@ -79,6 +79,12 @@ At the start of each round one event card is drawn and applies to that round onl
 | Rockslide | One random face-up dirt tile with no miner on it turns to stone. |
 | Quiet Day | Nothing happens. |
 
-## Computer opponent (added in Phase 5)
+## Computer opponent
 
-In one-player mode, the computer plays Player 2.
+Use the **Player 2** button at the top of the screen to have the computer play Player 2. The game remembers this choice. You can switch at any time, even in the middle of a game.
+
+The computer plays by the same rules and sees the same board. It:
+- buys the Steel Pick first, then the Mine Cart, a Second Miner and Dynamite, always keeping enough cash for two rounds of wages;
+- digs toward the nearest vein it can see, mines until its load is full, then walks home to sell;
+- heads home early if selling would win the game or if it's running short of wage money;
+- throws Dynamite at your miner when it is carrying 2 or more ore and is in range.

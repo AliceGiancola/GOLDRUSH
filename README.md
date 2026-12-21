@@ -7,6 +7,8 @@ The first to $1,000 wins, or you win by bankrupting your rival.
 
 Open `index.html` in any modern browser. There is nothing to install or build.
 
+Two people can share one screen, or one person can play against the computer: click **Player 2: a person** at the top to switch it to **Player 2: computer**.
+
 ## Rules
 
 See [RULES.md](RULES.md).
