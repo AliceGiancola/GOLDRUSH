@@ -29,6 +29,27 @@ const CONFIG = {
     dynamite: { label: 'Dynamite',     price: 40,  text: 'Blast open a 3×3 area, or send a rival miner home.' },
   },
 
+  // One event card is drawn at the start of each round and lasts for that round.
+  // The deck is shuffled, and reshuffled once every card has been drawn.
+  events: {
+    fever:     { title: 'Gold Fever',     tint: '#C9962B', prices: { gold: 135 },
+                 text: 'Prospectors flood into town. Gold sells for $135 this round.' },
+    glut:      { title: 'Copper Glut',    tint: '#B0582A', prices: { copper: 7 },
+                 text: 'The smelters are full up. Copper sells for only $7 this round.' },
+    silver:    { title: 'Silver Rush',    tint: '#7D8A96', prices: { silver: 60 },
+                 text: 'The San Francisco mint is buying. Silver sells for $60 this round.' },
+    strike:    { title: 'Miners’ Strike', tint: '#A8321E', wageFactor: 2,
+                 text: 'The crews want a raise. Wages are doubled this round.' },
+    tax:       { title: 'Tax Collector',  tint: '#6B5036', tax: 15,
+                 text: 'The territorial tax man rides in. Both players pay $15 now.' },
+    assayer:   { title: 'Assayer’s Tip',  tint: '#2F5F8A', reveal: 2,
+                 text: 'A friendly assayer marks the ground. Two face-down tiles are flipped.' },
+    rockslide: { title: 'Rockslide',      tint: '#6F665A',
+                 text: 'Loose rock comes down. One dug-out tile fills with stone.' },
+    quiet:     { title: 'Quiet Day',      tint: '#5F7346',
+                 text: 'Nothing but birdsong in the hills. No event this round.' },
+  },
+
   players: [
     { name: 'Player 1', camp: 'Red Camp',  color: '#A8321E', tent: '#E9B9A6', chip: '#F0CDBF', start: { r: 0, c: 0 } },
     { name: 'Player 2', camp: 'Blue Camp', color: '#2F5F8A', tent: '#B9CDE0', chip: '#CFDCE8', start: { r: 7, c: 7 } },
@@ -52,6 +73,20 @@ const state = {
   over: null,     // when the game ends: { winner: 0 | 1 | null, reason }
   spreads: [],    // veins that grow at the end of this round: { r, c, type, from: { r, c } }
   mode: null,     // 'blast' while choosing where to use Dynamite
+  event: 'quiet', // this round's event card (a key of CONFIG.events)
+  deck: [],       // event cards still to draw
+  fx: null,       // animations and sounds for the next redraw (see freshFx)
+};
+
+// Effects collected by the rules and played once by render().
+function freshFx() {
+  return { tiles: {}, floats: [], sounds: [], shake: false, card: false, cash: null };
+}
+state.fx = freshFx();
+const fx = {
+  tile: (r, c, kind) => { state.fx.tiles[r + ',' + c] = kind; },
+  float: (r, c, text, kind) => { state.fx.floats.push({ r, c, text, kind }); },
+  sound: name => { state.fx.sounds.push(name); },
 };
 
 function shuffle(list) {
@@ -118,8 +153,11 @@ function newGame() {
   state.log = [];
   state.over = null;
   state.mode = null;
+  state.fx = freshFx();
+  state.deck = [];
   chooseSpreads();
   addLog('Round 1. Player 1 goes first.');
+  startEvent();
   render();
 }
 
@@ -134,11 +172,12 @@ const me = () => state.players[state.current];
 const selectedMiner = () => me().miners[state.selected];
 const playerName = i => CONFIG.players[i].name;
 
-const price = type => CONFIG.ore[type].price;
+const currentEvent = () => CONFIG.events[state.event] || {};
+const price = type => (currentEvent().prices || {})[type] || CONFIG.ore[type].price;
 const capacity = player => player.upgrades.cart ? CONFIG.carry.withCart : CONFIG.carry.base;
 const carried = miner => miner.ore.copper + miner.ore.silver + miner.ore.gold;
 const cargoValue = miner => Object.entries(miner.ore).reduce((sum, [type, n]) => sum + n * price(type), 0);
-const wages = player => player.miners.length * CONFIG.wagePerMiner;
+const wages = player => player.miners.length * CONFIG.wagePerMiner * (currentEvent().wageFactor || 1);
 
 // How much ore a Mine action would take right now (0 = can't mine).
 function mineAmount() {
@@ -176,6 +215,7 @@ function move(r, c) {
   m.r = r;
   m.c = c;
   state.ap--;
+  fx.sound('step');
 }
 
 function dig(r, c) {
@@ -183,9 +223,11 @@ function dig(r, c) {
   const where = tileName(r, c);
   const who = CONFIG.players[state.current].name;
   state.ap--;
+  fx.tile(r, c, 'flip');
 
   if (tile.revealed && tile.type === 'stone') {
     tile.type = 'dirt';
+    fx.sound('clank');
     addLog(`${who} broke through the stone at ${where}.`);
     return;
   }
@@ -193,13 +235,20 @@ function dig(r, c) {
   tile.revealed = true;
   if (tile.type === 'cavein') {
     tile.type = 'dirt';
+    fx.tile(r, c, 'cave');
+    fx.sound('cave');
+    state.fx.shake = true;
     addLog(`Cave-in at ${where}! ${who}'s turn ends.`);
     endTurn();
   } else if (tile.type === 'stone') {
+    fx.sound('clank');
     addLog(`${who} hit stone at ${where}. Dig again to clear it.`);
   } else if (isOre(tile.type)) {
+    fx.sound('strike');
+    fx.float(r, c, `${CONFIG.ore[tile.type].label}!`, tile.type);
     addLog(`${who} struck ${CONFIG.ore[tile.type].label.toLowerCase()} at ${where}!`);
   } else {
+    fx.sound('dig');
     addLog(`${who} dug out dirt at ${where}.`);
   }
 }
@@ -214,6 +263,8 @@ function mine() {
   m.ore[metal] += amount;
   tile.uses++;
   state.ap--;
+  fx.sound('mine');
+  fx.float(m.r, m.c, `+${amount} ${metal}`, metal);
   addLog(`${playerName(state.current)} mined ${amount} ${metal} at ${where}.`);
   if (tile.uses >= CONFIG.veinUses) {
     tile.type = 'dirt';
@@ -230,6 +281,9 @@ function haul() {
   me().cash += value;
   m.ore = { copper: 0, silver: 0, gold: 0 };
   state.ap--;
+  fx.sound('sell');
+  fx.float(m.r, m.c, `+$${value}`, 'cash');
+  state.fx.cash = state.current;
   addLog(`${playerName(state.current)} sold ${count} ore for $${value}.`);
   if (me().cash >= CONFIG.winCash) {
     gameOver(state.current, `${playerName(state.current)} reached $${me().cash.toLocaleString()}.`);
@@ -270,6 +324,7 @@ function applySpreads() {
     if (target.type === 'camp' || isOre(target.type)) continue;
     target.type = s.type;
     target.uses = 0;
+    fx.tile(s.r, s.c, 'grow');
     addLog(`${CONFIG.ore[s.type].label} spread to ${tileName(s.r, s.c)}${target.revealed ? '' : ' (still face-down)'}.`);
   }
   state.spreads = [];
@@ -296,6 +351,7 @@ function buy(key) {
   if (key === 'cart') p.upgrades.cart = true;
   if (key === 'dynamite') p.upgrades.dynamite++;
   if (key === 'miner') p.miners.push({ r: start.r, c: start.c, ore: { copper: 0, silver: 0, gold: 0 } });
+  fx.sound('buy');
   addLog(`${playerName(state.current)} bought ${key === 'dynamite' ? 'a stick of Dynamite' : 'a ' + CONFIG.upgrades[key].label}.`);
 }
 
@@ -335,6 +391,7 @@ function blast(r, c) {
   for (const { r: y, c: x } of area) {
     const tile = state.board[y][x];
     if (tile.type === 'camp') continue;
+    fx.tile(y, x, 'blast');
     tile.revealed = true;
     if (tile.type === 'stone' || tile.type === 'cavein') tile.type = 'dirt';
   }
@@ -351,6 +408,9 @@ function blast(r, c) {
   me().upgrades.dynamite--;
   state.ap--;
   state.mode = null;
+  state.fx.shake = true;
+  fx.sound('blast');
+  fx.float(r, c, 'BOOM!', 'boom');
   addLog(`BOOM! ${playerName(state.current)} blasted around ${tileName(r, c)}.` +
     (sentHome ? ` ${playerName(rival)}'s miner was sent home and lost its load.` : ''));
 }
@@ -360,11 +420,62 @@ function toggleBlast() {
   else if (Object.keys(blastCentres()).length) state.mode = 'blast';
 }
 
+// ---------------------------------------------------------------- events
+
+// Draw the top card, reshuffling the whole deck once it runs out.
+function drawEvent() {
+  if (!state.deck.length) state.deck = shuffle(Object.keys(CONFIG.events));
+  return state.deck.pop();
+}
+
+// Runs at the start of every round, after the vein spreads are chosen.
+function startEvent() {
+  state.event = drawEvent();
+  const ev = currentEvent();
+  state.fx.card = true;
+  fx.sound('event');
+  addLog(`Event: ${ev.title}.`);
+
+  if (ev.tax) {
+    state.players.forEach(p => { p.cash = Math.max(0, p.cash - ev.tax); });
+    addLog(`The tax collector took $${ev.tax} from each camp.`);
+  }
+
+  if (ev.reveal) {
+    const hidden = [];
+    state.board.forEach((row, r) => row.forEach((t, c) => { if (!t.revealed) hidden.push({ r, c }); }));
+    shuffle(hidden).slice(0, ev.reveal).forEach(({ r, c }) => {
+      const t = state.board[r][c];
+      t.revealed = true;
+      if (t.type === 'cavein') t.type = 'dirt';   // a marked cave-in is safely shored up
+      fx.tile(r, c, 'flip');
+      addLog(`The assayer marked ${tileName(r, c)}: ${tileLabel(t)}.`);
+    });
+  }
+
+  if (state.event === 'rockslide') {
+    const open = [];
+    state.board.forEach((row, r) => row.forEach((t, c) => {
+      const occupied = state.players.some(p => p.miners.some(m => m.r === r && m.c === c));
+      if (t.revealed && t.type === 'dirt' && !occupied) open.push({ r, c });
+    }));
+    if (open.length) {
+      const { r, c } = open[Math.floor(Math.random() * open.length)];
+      state.board[r][c].type = 'stone';
+      fx.tile(r, c, 'cave');
+      addLog(`Rocks filled ${tileName(r, c)}.`);
+    } else {
+      addLog('The rockslide missed every tunnel.');
+    }
+  }
+}
+
 // ---------------------------------------------------------------- end of game
 
 function gameOver(winner, reason) {
   state.over = { winner, reason };
   state.ap = 0;
+  fx.sound('win');
   addLog(winner === null ? `Game over: a draw. ${reason}` : `Game over: ${playerName(winner)} wins! ${reason}`);
 }
 
@@ -410,6 +521,9 @@ function endTurn() {
     state.round++;
     chooseSpreads();
     addLog(`Round ${state.round} begins.`);
+    startEvent();
+  } else {
+    fx.sound('turn');
   }
   state.ap = CONFIG.actionPoints;
   state.selected = 0;
@@ -438,6 +552,79 @@ function onTileClick(r, c) {
   else return;
   render();
 }
+
+// ---------------------------------------------------------------- sound
+
+// Every sound is synthesized with the Web Audio API, so there are no files to load.
+const sound = {
+  ctx: null,
+  muted: (() => { try { return localStorage.getItem('goldrush-muted') === '1'; } catch (e) { return false; } })(),
+
+  setMuted(value) {
+    this.muted = value;
+    try { localStorage.setItem('goldrush-muted', value ? '1' : '0'); } catch (e) { /* private mode */ }
+  },
+
+  context() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      this.ctx = new AC();
+    }
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    return this.ctx;
+  },
+
+  // A pitched note that fades out; glide moves the pitch to `to` over the note.
+  tone(freq, at, dur, { type = 'sine', vol = 0.2, to } = {}) {
+    const ctx = this.ctx, t = ctx.currentTime + at;
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    if (to) osc.frequency.exponentialRampToValueAtTime(to, t + dur);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + dur + 0.05);
+  },
+
+  // A burst of filtered noise: digging, rubble and explosions.
+  noise(at, dur, { vol = 0.4, freq = 800, to } = {}) {
+    const ctx = this.ctx, t = ctx.currentTime + at;
+    const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * dur), ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+    src.buffer = buffer;
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(freq, t);
+    if (to) filter.frequency.exponentialRampToValueAtTime(to, t + dur);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.start(t);
+  },
+
+  play(name) {
+    if (this.muted || !this.context()) return;
+    switch (name) {
+      case 'step':   this.noise(0, 0.05, { vol: 0.12, freq: 1500 }); break;
+      case 'dig':    this.noise(0, 0.16, { vol: 0.5, freq: 900, to: 200 }); this.tone(120, 0, 0.14, { type: 'triangle', vol: 0.25, to: 60 }); break;
+      case 'clank':  this.tone(640, 0, 0.12, { type: 'square', vol: 0.06 }); this.noise(0, 0.1, { vol: 0.3, freq: 2500 }); break;
+      case 'strike': this.tone(1319, 0, 0.3, { vol: 0.15 }); this.tone(1976, 0.08, 0.4, { vol: 0.12 }); break;
+      case 'mine':   this.noise(0, 0.06, { vol: 0.25, freq: 3000 }); this.tone(1568, 0.02, 0.2, { vol: 0.14 }); this.tone(2093, 0.08, 0.3, { vol: 0.1 }); break;
+      case 'sell':   [1047, 1319, 1568, 2093].forEach((f, i) => this.tone(f, i * 0.07, 0.25, { type: 'triangle', vol: 0.15 })); break;
+      case 'buy':    this.tone(1319, 0, 0.1, { type: 'triangle', vol: 0.15 }); this.tone(988, 0.08, 0.2, { type: 'triangle', vol: 0.15 }); break;
+      case 'blast':  this.noise(0, 1.2, { vol: 0.9, freq: 1500, to: 80 }); this.tone(90, 0, 0.9, { vol: 0.6, to: 30 }); break;
+      case 'cave':   this.noise(0, 1.0, { vol: 0.7, freq: 400, to: 60 }); this.tone(55, 0, 0.8, { type: 'triangle', vol: 0.4, to: 35 }); break;
+      case 'event':  this.tone(880, 0, 1.0, { vol: 0.12 }); this.tone(1760, 0, 0.6, { vol: 0.05 }); break;
+      case 'turn':   this.tone(660, 0, 0.12, { vol: 0.07 }); break;
+      case 'win':    [523, 659, 784, 1047].forEach((f, i) => this.tone(f, i * 0.16, i === 3 ? 1.0 : 0.3, { type: 'triangle', vol: 0.18 })); break;
+    }
+  },
+};
 
 // ---------------------------------------------------------------- drawing
 
@@ -527,7 +714,8 @@ function renderBoard() {
       if (action === 'blast') label += ', click to blast here (1 AP)';
       if (spread) label += `, ${spread} spreads here at the end of the round`;
 
-      const classes = ['tile', action ? 't-' + action : '', isSel ? 'sel' : ''].join(' ');
+      const effect = state.fx.tiles[key];
+      const classes = ['tile', action ? 't-' + action : '', isSel ? 'sel' : '', effect ? 'fx-' + effect : ''].join(' ');
       const uses = isOre(tile.type) && tile.revealed && tile.uses > 0
         ? `<span class="uses">${tile.uses}/${CONFIG.veinUses}</span>` : '';
       const spreadArt = spread
@@ -540,11 +728,19 @@ function renderBoard() {
     }
   }
 
+  // Floating text ("+2 gold", "+$90", "BOOM!") rises from the tile where it happened.
+  // A tile's top-left corner sits 14px (frame + board padding) plus 64px per step.
+  const floats = state.fx.floats.map(f =>
+    `<span class="float float-${f.kind}" style="left:${14 + f.c * 64 + 30}px; top:${14 + f.r * 64 + 10}px">${f.text}</span>`).join('');
+
   document.getElementById('board-wrap').innerHTML = `
     <div class="col-labels"><span></span>${[...LETTERS].map(l => `<span>${l}</span>`).join('')}</div>
     <div class="board-row">
       <div class="row-labels">${Array.from({ length: N }, (_, i) => `<span>${i + 1}</span>`).join('')}</div>
-      <div class="board-frame"><div id="board" class="board">${tiles}</div></div>
+      <div class="board-frame${state.fx.shake ? ' fx-shake' : ''}">
+        <div id="board" class="board">${tiles}</div>
+        <div class="floats" aria-hidden="true">${floats}</div>
+      </div>
     </div>
     <p class="legend muted">${state.mode === 'blast'
       ? 'Red outline: blast centre. Hover to see the 3×3 area. Click anywhere else to cancel.'
@@ -585,14 +781,14 @@ function renderPlayers() {
           <h2 style="color:${info.color}">${info.name} · ${info.camp}</h2>
           ${active ? '<span class="stamp">Your turn</span>' : '<span class="waiting">Waiting</span>'}
         </div>
-        <div class="cash">$${p.cash.toLocaleString()}</div>
+        <div class="cash${state.fx.cash === i ? ' fx-pop' : ''}">$${p.cash.toLocaleString()}</div>
         <div>
           <div class="bar"><div style="width:${pct}%"></div></div>
           <p class="muted small bar-note">${pct}% of the way to $${CONFIG.winCash.toLocaleString()}</p>
         </div>
         <dl class="stats">
           <div><dt>Miners</dt><dd>${p.miners.length}</dd></div>
-          <div><dt>Wages</dt><dd>−$${p.miners.length * CONFIG.wagePerMiner} / round</dd></div>
+          <div><dt>Wages</dt><dd>−$${wages(p)} / round${currentEvent().wageFactor ? ' (strike!)' : ''}</dd></div>
           <div class="wide"><dt>In cart (up to ${capacity(p)} per miner)</dt><dd>${cartText(p)}</dd></div>
         </dl>
         ${chips.length ? `<div class="chips">${chips.map(c => `<span style="background:${info.chip}">${c}</span>`).join('')}</div>` : ''}
@@ -638,16 +834,47 @@ function renderSide() {
         <button class="btn primary${state.ap === 0 && !state.over ? ' pulse' : ''}" data-action="end" ${state.over ? 'disabled' : ''}>End turn</button>
       </div>
     </section>
+    ${eventCard()}
     <section class="card">
       <h2>Mine log</h2>
       <ol class="log">${state.log.map(l => `<li>${l}</li>`).join('')}</ol>
     </section>`;
 }
 
+// This round's event, printed like a playing card with an engraved picture.
+function eventCard() {
+  const ev = currentEvent();
+  return `
+    <section class="card event-card${state.fx.card ? ' fx-deal' : ''}" style="--tint:${ev.tint}" aria-label="Event this round: ${ev.title}">
+      <div class="event-art">${EVENT_ICONS[state.event] || ''}</div>
+      <p class="eyebrow">Event · Round ${state.round}</p>
+      <h2 class="event-title">${ev.title}</h2>
+      <p class="event-text">${ev.text}</p>
+    </section>`;
+}
+
+// Engraved pictures for the event cards, drawn in ink on the card's tinted panel.
+const EVENT_ICONS = (() => {
+  const svg = body => `<svg viewBox="0 0 80 56" aria-hidden="true" fill="none" stroke="${INK}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+  return {
+    fever: svg('<path d="M24 40 l8 -16 l14 -4 l12 10 l-4 14 l-18 4 z" fill="#F2C14E"/><path d="M32 24 l6 10 l20 -4 M38 34 l-2 10"/><path d="M62 10 v8 M58 14 h8 M16 14 v6 M13 17 h6" stroke="#FFF3C4" stroke-width="2"/>'),
+    glut: svg('<path d="M16 42 h22 l4 -8 h-22 z M38 42 h22 l4 -8 h-22 z M27 34 h22 l4 -8 h-22 z" fill="#E08A4F"/><path d="M12 46 H68"/>'),
+    silver: svg('<ellipse cx="30" cy="38" rx="14" ry="6" fill="#D3DAE0"/><path d="M16 38 v-6 a14 6 0 0 1 28 0 v6" fill="#D3DAE0"/><ellipse cx="30" cy="32" rx="14" ry="6" fill="#E8EDF1"/><ellipse cx="52" cy="30" rx="11" ry="11" fill="#E8EDF1"/><text x="52" y="35" font-size="13" text-anchor="middle" fill="' + INK + '" stroke="none" font-family="Georgia">$</text>'),
+    strike: svg('<path d="M40 50 V22" stroke-width="3" stroke="#7A4E28"/><rect x="18" y="6" width="44" height="18" fill="#F1E3C3"/><text x="40" y="20" font-size="11" text-anchor="middle" fill="' + INK + '" stroke="none" font-family="Georgia" font-weight="700">STRIKE</text>'),
+    tax: svg('<path d="M28 18 Q24 12 30 10 h20 Q56 12 52 18 Q66 28 62 42 Q58 50 40 50 Q22 50 18 42 Q14 28 28 18 z" fill="#C8B48A"/><path d="M28 18 h24"/><text x="40" y="42" font-size="18" text-anchor="middle" fill="' + INK + '" stroke="none" font-family="Georgia" font-weight="700">$</text>'),
+    assayer: svg('<circle cx="34" cy="26" r="14" fill="#E8EDF1"/><circle cx="34" cy="26" r="9"/><path d="M44 36 L60 50" stroke-width="4" stroke="#7A4E28"/><path d="M29 22 l4 -3 l4 4 l-3 4 z" fill="#F2C14E"/>'),
+    rockslide: svg('<path d="M10 48 L30 14 L50 48 Z" fill="#9C9385"/><path d="M46 20 l8 -4 l6 6 l-6 6 l-8 -2 z M56 34 l6 -2 l4 5 l-5 4 l-5 -2 z M62 12 l4 -1 l2 4 l-4 2 z" fill="#9C9385"/><path d="M4 48 H76"/>'),
+    quiet: svg('<circle cx="40" cy="30" r="10" fill="#F2C14E"/><path d="M40 12 v-6 M40 54 v-2 M22 30 h-6 M64 30 h-6 M27 17 l-4 -4 M53 17 l4 -4"/><path d="M4 50 Q22 36 40 46 Q58 36 76 50" fill="#8FA06A"/>'),
+  };
+})();
+
 function renderPrices() {
-  document.getElementById('prices').innerHTML = Object.values(CONFIG.ore)
-    .map(o => `<span class="price-chip"><b style="color:${o.ink}">${o.label}</b> $${o.price}</span>`)
-    .join('');
+  document.getElementById('prices').innerHTML = Object.entries(CONFIG.ore).map(([type, o]) => {
+    const now = price(type);
+    const changed = now !== o.price;
+    return `<span class="price-chip${changed ? ' changed' : ''}"><b style="color:${o.ink}">${o.label}</b> ` +
+      (changed ? `<s>$${o.price}</s> $${now}` : `$${now}`) + '</span>';
+  }).join('');
 }
 
 // Line drawings for the general store, in the style of old catalogue engravings.
@@ -715,6 +942,23 @@ function render() {
   renderSide();
   renderShop();
   renderOverlay();
+  renderMute();
+
+  // Play this action's sounds once, then clear its effects so they don't replay.
+  state.fx.sounds.forEach(name => sound.play(name));
+  state.fx = freshFx();
+}
+
+function renderMute() {
+  const btn = document.getElementById('mute');
+  if (!btn) return;
+  btn.setAttribute('aria-pressed', String(sound.muted));
+  btn.textContent = sound.muted ? 'Sound off' : 'Sound on';
+}
+
+function toggleMute() {
+  sound.setMuted(!sound.muted);
+  if (!sound.muted) { sound.play('strike'); }
 }
 
 // ---------------------------------------------------------------- input
@@ -727,7 +971,7 @@ document.getElementById('board-wrap').addEventListener('click', e => {
 document.getElementById('board-wrap').addEventListener('mouseover', previewBlast);
 document.getElementById('board-wrap').addEventListener('focusin', previewBlast);
 
-const ACTIONS = { mine, haul, buy, blast: toggleBlast, end: endTurn, new: newGame };
+const ACTIONS = { mine, haul, buy, blast: toggleBlast, end: endTurn, new: newGame, mute: toggleMute };
 
 document.addEventListener('click', e => {
   const btn = e.target.closest('[data-action]');

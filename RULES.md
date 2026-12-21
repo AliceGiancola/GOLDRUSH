@@ -64,9 +64,9 @@ Upgrades belong to the player, so they apply to all of that player's miners.
 - **Win:** the moment a sale takes you to **$1,000 or more**, you win.
 - **Time limit:** if nobody has won after **round 30**, the player with the most cash wins.
 
-## Events (added in Phase 4)
+## Events
 
-At the start of each round one event card is drawn and applies to that round only:
+At the start of each round one event card is drawn and applies to that round only. The deck holds one of each card and is reshuffled once all 8 have been drawn, so every event comes up once in any 8 rounds.
 
 | Event | Effect |
 |---|---|
@@ -75,7 +75,7 @@ At the start of each round one event card is drawn and applies to that round onl
 | Silver Rush | Silver sells for $60. |
 | Miners' Strike | Wages are doubled. |
 | Tax Collector | Both players pay $15 now. |
-| Assayer's Tip | Two random face-down tiles are flipped. |
+| Assayer's Tip | Two random face-down tiles are flipped. A cave-in flipped this way is safely shored up and becomes dirt. |
 | Rockslide | One random face-up dirt tile with no miner on it turns to stone. |
 | Quiet Day | Nothing happens. |
 
