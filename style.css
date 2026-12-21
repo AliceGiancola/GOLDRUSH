@@ -231,7 +231,7 @@ button { font-family: inherit; cursor: pointer; }
 }
 .tile > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .tile::after { content: ''; position: absolute; inset: 0; border-radius: 3px; pointer-events: none; z-index: 2; }
-.tile.t-move, .tile.t-dig, .tile.t-jump { cursor: pointer; }
+.tile.t-move, .tile.t-dig { cursor: pointer; }
 /* Walk: solid gold frame and a boot print. Dig: dashed copper frame and a pick. */
 .tile.t-move::after { box-shadow: inset 0 0 0 3px var(--gold); background: rgba(255, 231, 168, .12); }
 .tile.t-dig::after { border: 3px dashed var(--copper); background: rgba(0, 0, 0, .25); }
@@ -248,22 +248,46 @@ button { font-family: inherit; cursor: pointer; }
 .t-icon svg { width: 100%; height: 100%; display: block; }
 .t-move .t-icon { color: var(--gold); }
 .t-dig .t-icon { color: #FFC9A0; }
-/* Jump: a red frame and a grabbing hand over the rival miner. */
-.tile.t-jump::after { box-shadow: inset 0 0 0 3px var(--danger), inset 0 0 16px rgba(226, 85, 47, .6); }
-.t-jump .t-icon { color: #FFB199; width: 36%; height: 36%; top: 30%; }
+
 /* Town shops: a frame in the owner's colour. */
 .tile.town.owned-0::before, .tile.town.owned-1::before { content: ''; position: absolute; inset: 0; border-radius: 3px; pointer-events: none; z-index: 1; }
 .tile.town.owned-0::before { box-shadow: inset 0 0 0 3px var(--p1); }
 .tile.town.owned-1::before { box-shadow: inset 0 0 0 3px var(--p2); }
 .miner-fig.tired { filter: grayscale(.7) brightness(.8) drop-shadow(0 2px 2px rgba(0, 0, 0, .7)); }
 .tile:hover .t-icon { opacity: 1; }
-.tile.sel::after { box-shadow: inset 0 0 0 3px #FFF6DD, inset 0 0 14px rgba(255, 231, 168, .6); }
+.tile.sel::after { box-shadow: inset 0 0 0 2px rgba(255, 246, 221, .7); }
+/* Shop tag: owner (P1 / P2 in their colour) or price, drawn above every outline. */
+.owner-tag {
+  position: absolute; top: 3px; left: 3px; z-index: 3;
+  font-family: var(--display); font-size: clamp(9px, calc(var(--tile) * .17), 15px); line-height: 1;
+  color: #FFF6DD; background: var(--pc); padding: 2px 4px 1px; border-radius: 3px;
+  border: 1.5px solid #FFF6DD; box-shadow: 0 1px 3px rgba(0, 0, 0, .7);
+  pointer-events: none;
+}
+.owner-tag.for-sale { color: var(--ink); background: var(--paper); border-color: var(--ink); }
 .tile.t-blast { cursor: crosshair; }
 .tile.t-blast::after { box-shadow: inset 0 0 0 2px var(--danger); }
 .tile.in-blast::after { box-shadow: inset 0 0 0 3px var(--danger); background: rgba(226, 85, 47, .38); }
 .tile:focus-visible { outline: 3px solid #FFF6DD; outline-offset: 2px; }
 
-.miners { position: absolute; right: 1px; bottom: 2px; display: flex; gap: 2px; }
+.miners { position: absolute; right: 1px; bottom: 2px; display: flex; gap: 2px; z-index: 4; pointer-events: none; }
+/* Two miners on one tile: both drawn smaller, side by side, without overlapping. */
+.miners.stacked { left: 1px; justify-content: space-between; gap: 0; }
+.miners.stacked .miner-fig { width: calc(var(--tile) * .46); height: calc(var(--tile) * .7); }
+.miners.stacked .miner-fig + .miner-fig { margin-left: 0; }
+/* The selected miner: a glowing ring at his feet and a bobbing marker over his head. */
+.miner-fig.chosen::before {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 24%;
+  border-radius: 50%; border: 2.5px solid #FFF0C4; background: rgba(255, 220, 120, .6);
+  box-shadow: 0 0 10px 4px rgba(255, 200, 90, .9); z-index: -1;
+}
+.miner-fig.chosen::after {
+  content: ''; position: absolute; left: 50%; top: -2px; width: 0; height: 0;
+  border-left: 9px solid transparent; border-right: 9px solid transparent; border-top: 12px solid #FFE7A8;
+  transform: translateX(-50%); filter: drop-shadow(0 0 1.5px #120B06) drop-shadow(0 1px 2px rgba(0, 0, 0, .9));
+  animation: bob 1s ease-in-out infinite;
+}
+@keyframes bob { 50% { transform: translate(-50%, -3px); } }
 .miner {
   width: 24px; height: 24px;
   border-radius: 50%;
@@ -288,6 +312,7 @@ button { font-family: inherit; cursor: pointer; }
   display: grid; place-items: center;
   font-family: var(--display); font-size: 8px; line-height: 1; color: var(--paper);
 }
+.miner-fig.p1 .miner-badge { border-radius: 2px; }
 .uses {
   position: absolute; top: 3px; left: 3px;
   font-family: var(--label); font-size: 12px; line-height: 1.2; color: var(--ink);
@@ -457,7 +482,7 @@ button { font-family: inherit; cursor: pointer; }
 @keyframes deal { from { transform: translateY(-18px) rotate(-6deg); opacity: .2; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .tile svg, .tile-img, .board-frame, .cash, .event-card { animation: none !important; }
+  .tile svg, .tile-img, .board-frame, .cash, .event-card, .miner-fig.chosen::after { animation: none !important; }
   .float { animation: float-fade 1.3s linear; transform: translate(-50%, -10px); }
   @keyframes float-fade { from, 75% { opacity: 1; } to { opacity: 0; } }
 }

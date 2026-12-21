@@ -24,13 +24,13 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 | Minecart | Each miner carries 10 ore instead of 4. |
 | Dynamite | One blast per turn (see Dynamite). |
 | Stakes | You may stake veins (see Claims). |
-| Extra Miner | A free extra miner, on top of the 2 you may hire. He turns up at your camp and starts work next turn. No hiring fee, but he draws wages like the others. |
+| Extra Miner | Your second miner, free and with no wages. He turns up at your camp and starts work next turn. This is the only way to get a second miner: nobody ever has more than 2. |
 | Extra Action | Each miner gets 4 actions a turn instead of 3. |
 
 - **Buying a shop:** you can only buy a shop with a miner **standing on its tile**. He uses **1 action** to buy it. An unowned shop costs **$150**.
 - **Hostile buyout:** if your rival owns it, you can still buy it for **1.5× its price** (rounded up to $5). The money goes **to your rival**, and the shop's price becomes what you paid, so buying back and forth gets dearer every time.
 - **You win** if you own 4 shops **at the start of your turn**. Your rival always gets one full turn to buy one back.
-- Losing a shop loses its upgrade at once. If you lose the Extra Miner shop, that miner leaves at the end of the round, with whatever he carries.
+- Losing a shop loses its upgrade at once. If you lose the Extra Miner shop, your second miner leaves at once, with whatever he carries.
 
 ## Turns and actions
 
@@ -45,11 +45,9 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 | **Sell** | 1 | In the Assay Office: sell everything the miner carries. |
 | **Buy shop** | 1 | On a shop's tile: buy it (see above). |
 | **Stake** | 1 | Stake the vein the miner stands on ($20; Stakes owner only). |
-| **Jump** | 1 | Move onto a rival miner's tile and take half his load (see Claim jumping). |
 | **Blast** | 1 | Use Dynamite (Dynamite owner only). |
-| **Hire** | free | Pay $100 for another miner. He appears in your camp and starts work next turn. You may hire up to 2 (the Extra Miner doesn't count). |
 
-- On the board, a **boot print** marks a tile you can walk to, a **pick** a tile you can dig, and a **grabbing hand** a rival miner you can jump.
+- On the board, a **boot print** marks a tile you can walk to, a **pick** a tile you can dig, and a ring with an arrow over his head marks the miner you have selected. Each miner wears a number badge (round for Player 1, square for Player 2), matching the miner tabs; two miners on one tile stand side by side. Shops show a tag: the owner (P1 or P2) or the price.
 - A miner carries **4 ore**, or **10** with the Minecart. Ore is only money once it's sold at the Assay Office. Camps don't buy ore.
 
 ## The shared market
@@ -66,13 +64,6 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 - Stakes belong to the Stakes shop: if it changes hands, every stake changes hands too.
 - A Dynamite blast destroys stakes in its area. When a vein runs dry, its stake is gone.
 
-## Claim jumping
-
-- Use **Jump** to move onto a rival miner's tile: you take **half his load**, rounded up, most valuable ore first, as much as you have room for.
-- **Safe ground:** nobody can be jumped in a camp or the Assay Office. Shops are **not** safe: a miner waiting to buy one is fair game.
-- **Escort:** a miner standing on the same tile as a partner can't be jumped.
-- After a jump, **both** miners are left alone until their owner's next turn: no jumping straight back.
-
 ## Dynamite
 
 - The Dynamite owner may blast **once per turn**: pick a tile up to 2 steps from the selected miner. The 3×3 area around it is flipped face-up, stone is cleared and cave-ins collapse harmlessly.
@@ -87,9 +78,8 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 ## Money, wages and bankruptcy
 
 - Each player starts with **$300** and one miner.
-- At the end of every round, each player pays **$5 per miner** in wages.
-- If you can't pay a hired miner, he quits and leaves the board, with any ore he was carrying.
-- If you can't pay even your first miner, you're **bankrupt and lose**. If both go bankrupt in the same round, whoever had more cash before wages wins.
+- At the end of every round, each player pays **$5** in wages for their own miner (the Extra Miner works for free).
+- If you can't pay, you're **bankrupt and lose**. If both go bankrupt in the same round, whoever had more cash before wages wins.
 
 ## Events
 
@@ -118,8 +108,8 @@ Use the **Player 2** button at the top of the screen to have the computer play P
 The computer plays by the same rules and sees the same board. It:
 - mines the nearest vein and sells at the Assay Office when its load is full, or when the sale would let it buy a shop;
 - heads for the cheapest shop it doesn't own as soon as it can afford it with some cash to spare for wages, including buyouts;
-- jumps your miner when he's carrying 2 or more ore next to it, and blasts him if it owns the Dynamite;
-- stakes the veins it mines when it owns the Stakes shop, and hires a second miner once it owns a shop.
+- blasts your miner when he's carrying 3 or more ore in range, if it owns the Dynamite;
+- stakes the veins it mines when it owns the Stakes shop.
 
 ## Artwork
 
