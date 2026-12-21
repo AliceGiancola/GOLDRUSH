@@ -48,6 +48,7 @@ const state = {
   round: 1,
   selected: 0,    // index of the current player's selected miner
   log: [],
+  over: null,     // when the game ends: { winner: 0 | 1 | null, reason }
 };
 
 function shuffle(list) {
@@ -112,6 +113,7 @@ function newGame() {
   state.round = 1;
   state.selected = 0;
   state.log = [];
+  state.over = null;
   addLog('Round 1. Player 1 goes first.');
   render();
 }
@@ -125,11 +127,35 @@ function addLog(text) {
 
 const me = () => state.players[state.current];
 const selectedMiner = () => me().miners[state.selected];
+const playerName = i => CONFIG.players[i].name;
+
+const price = type => CONFIG.ore[type].price;
+const capacity = player => player.upgrades.cart ? CONFIG.carry.withCart : CONFIG.carry.base;
+const carried = miner => miner.ore.copper + miner.ore.silver + miner.ore.gold;
+const cargoValue = miner => Object.entries(miner.ore).reduce((sum, [type, n]) => sum + n * price(type), 0);
+const wages = player => player.miners.length * CONFIG.wagePerMiner;
+
+// How much ore a Mine action would take right now (0 = can't mine).
+function mineAmount() {
+  if (state.over || state.ap <= 0) return 0;
+  const m = selectedMiner();
+  const tile = state.board[m.r][m.c];
+  if (!isOre(tile.type)) return 0;
+  const perAction = me().upgrades.pick ? 2 : 1;
+  return Math.max(0, Math.min(perAction, capacity(me()) - carried(m)));
+}
+
+function canHaul() {
+  if (state.over || state.ap <= 0) return false;
+  const m = selectedMiner();
+  const tile = state.board[m.r][m.c];
+  return tile.type === 'camp' && tile.owner === state.current && carried(m) > 0;
+}
 
 // What the selected miner can do to each neighbouring tile: 'move' or 'dig'.
 function targets() {
   const result = {};
-  if (state.ap <= 0) return result;
+  if (state.over || state.ap <= 0) return result;
   const m = selectedMiner();
   for (const n of neighbours(m.r, m.c)) {
     const tile = state.board[n.r][n.c];
@@ -173,7 +199,80 @@ function dig(r, c) {
   }
 }
 
+function mine() {
+  const amount = mineAmount();
+  if (!amount) return;
+  const m = selectedMiner();
+  const tile = state.board[m.r][m.c];
+  const where = tileName(m.r, m.c);
+  const metal = tile.type;
+  m.ore[metal] += amount;
+  tile.uses++;
+  state.ap--;
+  addLog(`${playerName(state.current)} mined ${amount} ${metal} at ${where}.`);
+  if (tile.uses >= CONFIG.veinUses) {
+    tile.type = 'dirt';
+    tile.uses = 0;
+    addLog(`The ${metal} vein at ${where} has run dry.`);
+  }
+}
+
+function haul() {
+  if (!canHaul()) return;
+  const m = selectedMiner();
+  const value = cargoValue(m);
+  const count = carried(m);
+  me().cash += value;
+  m.ore = { copper: 0, silver: 0, gold: 0 };
+  state.ap--;
+  addLog(`${playerName(state.current)} sold ${count} ore for $${value}.`);
+  if (me().cash >= CONFIG.winCash) {
+    gameOver(state.current, `${playerName(state.current)} reached $${me().cash.toLocaleString()}.`);
+  }
+}
+
+function gameOver(winner, reason) {
+  state.over = { winner, reason };
+  state.ap = 0;
+  addLog(winner === null ? `Game over: a draw. ${reason}` : `Game over: ${playerName(winner)} wins! ${reason}`);
+}
+
+// Runs after Player 2's turn: wages, bankruptcy and the round limit.
+function endRound() {
+  const before = state.players.map(p => p.cash);
+  const broke = [];
+  state.players.forEach((p, i) => {
+    const due = wages(p);
+    if (p.cash < due) broke.push(i);
+    p.cash = Math.max(0, p.cash - due);
+  });
+  addLog(`Wages paid: Player 1 −$${wages(state.players[0])}, Player 2 −$${wages(state.players[1])}.`);
+
+  if (broke.length === 1) {
+    const loser = broke[0];
+    gameOver(1 - loser, `${playerName(loser)} couldn't pay wages and went bankrupt.`);
+  } else if (broke.length === 2) {
+    if (before[0] === before[1]) gameOver(null, 'Both players went bankrupt with the same cash.');
+    else {
+      const winner = before[0] > before[1] ? 0 : 1;
+      gameOver(winner, `Both went bankrupt, but ${playerName(winner)} had more cash before wages.`);
+    }
+  } else if (state.round >= CONFIG.maxRounds) {
+    const [a, b] = state.players.map(p => p.cash);
+    if (a === b) gameOver(null, `Round ${CONFIG.maxRounds} ended with both players on $${a}.`);
+    else {
+      const winner = a > b ? 0 : 1;
+      gameOver(winner, `Round ${CONFIG.maxRounds} ended and ${playerName(winner)} had the most cash.`);
+    }
+  }
+}
+
 function endTurn() {
+  if (state.over) return;
+  if (state.current === 1) {
+    endRound();
+    if (state.over) return;
+  }
   state.current = 1 - state.current;
   if (state.current === 0) {
     state.round++;
@@ -185,6 +284,7 @@ function endTurn() {
 }
 
 function onTileClick(r, c) {
+  if (state.over) return;
   // Clicking one of your own miners selects it.
   const own = me().miners.findIndex(m => m.r === r && m.c === c);
   if (own >= 0 && own !== state.selected) {
@@ -281,7 +381,7 @@ function cartText(player) {
 function renderPlayers() {
   document.getElementById('players').innerHTML = state.players.map((p, i) => {
     const info = CONFIG.players[i];
-    const active = i === state.current;
+    const active = i === state.current && !state.over;
     const pct = Math.max(0, Math.min(100, Math.round(p.cash / CONFIG.winCash * 100)));
     const chips = [];
     if (p.upgrades.pick) chips.push('Steel Pick');
@@ -293,7 +393,7 @@ function renderPlayers() {
           <h2 style="color:${info.color}">${info.name} · ${info.camp}</h2>
           ${active ? `<span class="badge" style="background:${info.color}">YOUR TURN</span>` : '<span class="muted small">Waiting</span>'}
         </div>
-        <div class="cash">$${p.cash}</div>
+        <div class="cash">$${p.cash.toLocaleString()}</div>
         <div>
           <div class="bar"><div style="width:${pct}%"></div></div>
           <p class="muted small bar-note">${pct}% of the way to $${CONFIG.winCash.toLocaleString()}</p>
@@ -301,7 +401,7 @@ function renderPlayers() {
         <dl class="stats">
           <div><dt>Miners</dt><dd>${p.miners.length}</dd></div>
           <div><dt>Wages</dt><dd>−$${p.miners.length * CONFIG.wagePerMiner} / round</dd></div>
-          <div class="wide"><dt>In cart</dt><dd>${cartText(p)}</dd></div>
+          <div class="wide"><dt>In cart (up to ${capacity(p)} per miner)</dt><dd>${cartText(p)}</dd></div>
         </dl>
         ${chips.length ? `<div class="chips">${chips.map(c => `<span style="background:${info.chip}">${c}</span>`).join('')}</div>` : ''}
       </section>`;
@@ -314,9 +414,18 @@ function renderSide() {
   const pips = Array.from({ length: CONFIG.actionPoints }, (_, i) =>
     `<span class="pip${i < state.ap ? ' on' : ''}"></span>`).join('');
 
-  const hint = state.ap > 0
-    ? `Your miner is on <b>${tileName(m.r, m.c)}</b>. Click a highlighted tile next to it to move or dig.`
-    : 'No action points left. End your turn.';
+  const here = state.board[m.r][m.c];
+  const where = `<b>${tileName(m.r, m.c)}</b>`;
+  const amount = mineAmount();
+  let hint;
+  if (state.over) hint = 'Game over.';
+  else if (state.ap <= 0) hint = 'No action points left. End your turn.';
+  else if (amount) hint = `Your miner is on a ${here.type} vein at ${where}. Mine it for ${amount} ore, or move on.`;
+  else if (isOre(here.type)) hint = `Your miner's load is full (${carried(m)}/${capacity(me())}). Head back to camp to haul it.`;
+  else if (canHaul()) hint = `Your miner is home. Haul to sell ${carried(m)} ore for $${cargoValue(m)}.`;
+  else hint = `Your miner is on ${where}. Click a highlighted tile next to it to move or dig.`;
+  const haulLabel = canHaul() ? `Haul $${cargoValue(m)}` : 'Haul';
+  const mineLabel = amount ? `Mine +${amount}` : 'Mine';
 
   document.getElementById('side').innerHTML = `
     <section class="card">
@@ -326,9 +435,9 @@ function renderSide() {
       </div>
       <p class="muted small">${hint}</p>
       <div class="actions">
-        <button class="btn" disabled title="Comes in Phase 2">Mine</button>
-        <button class="btn" disabled title="Comes in Phase 2">Haul</button>
-        <button class="btn primary${state.ap === 0 ? ' pulse' : ''}" data-action="end">End turn</button>
+        <button class="btn${amount ? ' ready' : ''}" data-action="mine" ${amount ? '' : 'disabled'}>${mineLabel}</button>
+        <button class="btn${canHaul() ? ' ready' : ''}" data-action="haul" ${canHaul() ? '' : 'disabled'}>${haulLabel}</button>
+        <button class="btn primary${state.ap === 0 && !state.over ? ' pulse' : ''}" data-action="end" ${state.over ? 'disabled' : ''}>End turn</button>
       </div>
     </section>
     <section class="card">
@@ -349,14 +458,38 @@ function renderShop() {
     .join('');
 }
 
+function renderOverlay() {
+  const el = document.getElementById('overlay');
+  if (!state.over) {
+    el.hidden = true;
+    el.innerHTML = '';
+    return;
+  }
+  const { winner, reason } = state.over;
+  const color = winner === null ? 'var(--gold)' : CONFIG.players[winner].color;
+  const title = winner === null ? 'It’s a draw' : `${playerName(winner)} wins!`;
+  const wasOpen = !el.hidden;
+  el.hidden = false;
+  el.innerHTML = `
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="over-title">
+      <p class="eyebrow">GAME OVER · ROUND ${state.round}</p>
+      <h2 id="over-title" style="color:${color}">${title}</h2>
+      <p>${reason}</p>
+      <p class="muted small">Final cash: Player 1 $${state.players[0].cash.toLocaleString()} · Player 2 $${state.players[1].cash.toLocaleString()}</p>
+      <button class="btn primary" data-action="new">New game</button>
+    </div>`;
+  if (!wasOpen) el.querySelector('button').focus();
+}
+
 function render() {
   document.getElementById('round-info').textContent =
-    `Round ${state.round} · First to $${CONFIG.winCash.toLocaleString()} wins, or bankrupt your rival`;
+    `Round ${state.round} of ${CONFIG.maxRounds} · First to $${CONFIG.winCash.toLocaleString()} wins, or bankrupt your rival`;
   renderPrices();
   renderPlayers();
   renderBoard();
   renderSide();
   renderShop();
+  renderOverlay();
 }
 
 // ---------------------------------------------------------------- input
@@ -366,12 +499,13 @@ document.getElementById('board-wrap').addEventListener('click', e => {
   if (btn) onTileClick(Number(btn.dataset.r), Number(btn.dataset.c));
 });
 
-document.getElementById('side').addEventListener('click', e => {
+const ACTIONS = { mine, haul, end: endTurn, new: newGame };
+
+document.addEventListener('click', e => {
   const btn = e.target.closest('[data-action]');
-  if (btn && btn.dataset.action === 'end') {
-    endTurn();
-    render();
-  }
+  if (!btn || btn.disabled || !ACTIONS[btn.dataset.action]) return;
+  ACTIONS[btn.dataset.action]();
+  render();
 });
 
 newGame();
