@@ -11,7 +11,7 @@ rival can't pay their wages.
 - **11×11 grid.** Red Camp (Player 1) is in the top-left corner and Blue Camp (Player 2) in the bottom-right.
 - The **Assay Office** stands in the centre. Everyone sells ore there; nobody can own it.
 - The **six shops** are scattered across the mountain, in different places every game, at least 4 steps from either camp and never next to another building. They come in three pairs of the same price (Extra Action and Extra Miner, Pick and Stakes, Mine Cart and Dynamite), and each pair stands on two spots mirrored through the centre: if one is nearer your camp, its partner is just as near your rival's.
-- Each shop has its **own colour, roof shape and name board**, so you can tell them apart at a glance.
+- Each shop is a **block of its own colour** with its icon and name, standing on the dirt, so you can tell them apart at a glance.
 - Buildings are always face-up. Every other tile starts face-down: dirt, stone, cave-ins and copper, silver and gold veins. The layout is random but mirrored, so both players get the same mountain.
 - **Gold is never within 3 steps of a camp.** The tiles next to each camp are always dirt.
 
@@ -52,12 +52,12 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 | **Pull stake** | 1 | Pull up the rival's stake on the vein the miner stands on, so it can be mined. |
 | **Blast** | 1 | Use Dynamite (Dynamite owner only). |
 
-- On the board, a small **dot** marks a tile you can walk to, a small **ring** a tile you can dig, and a ring with an arrow over his head marks the miner you have selected. Your first miner is the **Miner**; your second is the **Crew**. The Crew wears a different outfit: a miner's helmet with a lamp, cream shirt and overalls in the camp colour, with a shovel. The player cards on the left show each miner's load as a bar with one slot per ore he can carry, coloured by metal, and what it would sell for now. Shops show a tag: the owner (P1 or P2) or the price.
+- On the board, a small **dot** marks a tile you can walk to, a small **ring** a tile you can dig, and a ring with an arrow over his head marks the miner you have selected. Your first miner is the **Miner**; your second is the **Crew**. The Crew wears a different outfit: a miner's helmet with a lamp, cream shirt and overalls in the camp colour, with a shovel. The player cards on the left show each miner's load as a bar with one slot per ore he can carry, coloured by metal, and what it would sell for now. The panel on the right turns red or blue for whoever's turn it is. Shops show a tag: the owner (P1 or P2) or the price.
 - A miner carries **4 ore**, or **10** with the Minecart. Ore is only money once it's sold at the Assay Office. Camps don't buy ore.
 
 ## The shared market
 
-- Prices start at **copper $30, silver $60, gold $105**.
+- Prices start at **copper $30, silver $60, gold $105**. The **Ore prices** card on the right shows what one ore of each metal sells for right now.
 - **Every ore sold lowers that metal's price for both players:** copper −$3, silver −$4, gold −$7 per ore. A load is priced one ore at a time, so a big load sells for less towards the end.
 - Prices never fall below 40% of the starting price. At the end of each round, each price recovers by two steps (for example, gold +$14), up to its starting price.
 - Sell first, or flood the market just before your rival arrives.
@@ -89,7 +89,7 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 
 ## Events
 
-- In about **1 round in 7**, an event starts at the beginning of the round and lasts **2 rounds**. It pops up on screen when it starts, and a small chip beside the prices shows it and the rounds it has left. Only one event runs at a time.
+- In about **1 round in 7**, an event starts at the beginning of the round and lasts **2 rounds**. It pops up on screen when it starts, and a line on the **Ore prices** card shows it and the rounds it has left. Only one event runs at a time.
 
 | Event | Effect |
 |---|---|

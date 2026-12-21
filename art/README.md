@@ -17,7 +17,7 @@ All files are PNG (except the paper card, a JPG) and named exactly as below (low
 | `tile-silver.png` | A silver vein in the rock | 240 × 240 |
 | `tile-gold.png` | A gold vein in the rock | 240 × 240 |
 | `tile-<kind>-1.png` … `tile-<kind>-9.png` | Nine variations of any tile above (`hidden`, `dirt`, `stone`, `copper`, `silver`, `gold`). Each square of the board always uses the same one, so the ground doesn't look tiled. They take priority over the single file. | 240 × 240 |
-| `paper-card.jpg` | The worn old paper behind the player cards, shop list, popups and tutorial. Its edge (the outer 34 pixels) keeps its size; the middle stretches. | any, about 735 × 490 |
+| `paper-card-1.png` … `paper-card-8.png` | The worn old paper behind the player cards, shop list, price card, popups and tutorial: one picture turned and flipped eight ways so the cards don't all look the same. Transparent outside the card's own edge. The outer 34 pixels keep their size; the middle stretches. | any, about 735 × 490 |
 | `camp-red.png` | Player 1's camp: a tent and fire, with red canvas or flag | 240 × 240 |
 | `camp-blue.png` | Player 2's camp: the same, in blue | 240 × 240 |
 | `miner-red.png` | Player 1's miner, full body, standing | 160 × 240, transparent background |
@@ -38,7 +38,7 @@ All files are PNG (except the paper card, a JPG) and named exactly as below (low
 - `tile-dirt-1..9`: dug-out earth, cut from `muddy-trail-001`.
 - `tile-stone-1..9`: stone, cut from `mineral-stone-001`.
 - `tile-copper-1..9`, `tile-silver-1..9`, `tile-gold-1..9`: the same nine stone pieces with an ore seam and nuggets painted on in each metal's colour.
-- `paper-card.jpg`: an old paper card, with the yellow taken out so it reads as aged off-white.
+- `paper-card-1..8`: an old paper card (`download.jpg`), with the yellow taken out, the background around it cut away, then turned and flipped into eight versions.
 
 ## Notes for the artist
 
@@ -58,7 +58,7 @@ All files are PNG (except the paper card, a JPG) and named exactly as below (low
 - Keep the feet at the bottom edge of the picture: the figure stands in the
   lower-right corner of the tile.
 - Square tiles are cropped to fit if they are not exactly square.
-- **Shops** each have their own colour and roof shape in the game (Pick slate grey, Mine Cart green, Dynamite orange, Stakes mustard, Extra Miner purple, Extra Action teal). Keep those colours so players can tell them apart, and paint the shop's name on a board across the bottom, as the built-in drawings do.
+- **Shops** are drawn by the game as plain blocks of colour on the dirt, from the palette in the GR2 folder: Pick Forest #25533F, Mine Cart Limeade #C9D763, Dynamite Carrot #D76A4C, Stakes Lemon Curd #FADD8B, Extra Miner Bubblegum #E9B0C8, Extra Action Periwinkle #A0B3F5. Shop pictures, if you add them, should keep those colours so players can tell them apart.
 - **Buildings** (the Assay Office and the shops) are frontier false-front shops, seen from the front. Make
   each one easy to tell apart at a glance (its sign or something in the window
   shows the upgrade). Leave the top edge fairly plain: the game draws the

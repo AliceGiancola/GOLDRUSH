@@ -6,9 +6,9 @@
   --table-light: #3A2719;
   --on-table: #F2E6CB;
   --on-table-muted: #CDB894;
-  --paper: #ECE0CF;     /* matches art/paper-card.jpg */
+  --paper: #ECE0CF;     /* matches art/paper-card-*.png */
   --paper-2: #DCCDB8;
-  --paper-card: url("art/paper-card.jpg") 34 fill / 12px stretch;   /* worn old card: the edge keeps its size, the middle stretches */
+  --paper-card: url("art/paper-card-1.png") 34 fill / 12px stretch;   /* worn old card: the edge keeps its size, the middle stretches */
   --rule: #8A6A45;
   --ink: #2B1D12;
   --ink-soft: #5E4934;
@@ -112,26 +112,13 @@ button { font-family: inherit; cursor: pointer; }
 }
 .round-info { margin: 0; font-family: var(--label); font-size: 15px; color: var(--on-table-muted); }
 
-/* price tickets */
-.prices { display: flex; gap: 10px; flex-wrap: wrap; }
-.price-chip {
-  padding: 3px 12px;
-  background: var(--paper) var(--grain);
-  color: var(--ink);
-  border: 1px dashed var(--rule);
-  outline: 3px solid var(--paper);
-  font-family: var(--label);
-  font-size: 15px;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, .35);
-}
-.price-chip b { font-weight: 400; }
 
 /* ---------- layout */
 .layout { display: grid; grid-template-columns: clamp(230px, 21vw, 370px) auto clamp(290px, 23vw, 400px); justify-content: center; gap: 18px; align-items: start; }
 .col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .layout > .col:not(#board-wrap) { overflow-y: auto; overflow-x: hidden; padding: 4px; margin: -4px; }
-/* The left column glows in the colour of whoever's turn it is. */
-.layout > .col#players {
+/* The right column glows in the colour of whoever's turn it is. */
+.layout > .col.col-right:not(#board-wrap) {
   align-self: stretch;
   margin: -8px;
   padding: 12px 10px;
@@ -145,7 +132,7 @@ button { font-family: inherit; cursor: pointer; }
 /* ---------- paper cards with a double rule */
 .card, .shop-item {
   position: relative;
-  background: var(--paper) var(--grain);
+  background: none;
   color: var(--ink);
   border-radius: 6px;
   padding: 18px;
@@ -153,7 +140,7 @@ button { font-family: inherit; cursor: pointer; }
   flex-direction: column;
   gap: 12px;
   border-image: var(--paper-card);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, .45);
+  filter: drop-shadow(0 4px 7px rgba(0, 0, 0, .45));
   padding: 16px 18px;
   gap: 8px;
 }
@@ -163,7 +150,7 @@ button { font-family: inherit; cursor: pointer; }
 
 .player-card { transform: rotate(-.4deg); }
 .player-card + .player-card { transform: rotate(.5deg); }
-.player-card.active { outline: 2.5px solid var(--pc); outline-offset: -11px; box-shadow: 0 0 0 3px rgba(242, 193, 78, .55), 0 8px 20px rgba(0, 0, 0, .55); }
+.player-card.active { outline: 2.5px solid var(--pc); outline-offset: -11px; }
 
 /* rubber stamp */
 .stamp {
@@ -251,7 +238,6 @@ button { font-family: inherit; cursor: pointer; }
 .tile.town.owned-1::before { box-shadow: inset 0 0 0 3px var(--p2); }
 .miner-fig.tired { filter: grayscale(.7) brightness(.8) drop-shadow(0 2px 2px rgba(0, 0, 0, .7)); }
 .tile:hover .t-icon { opacity: .95; }
-.tile.sel::after { box-shadow: inset 0 0 0 2px rgba(255, 246, 221, .7); }
 /* Shop tag: owner (P1 / P2 in their colour) or price, drawn above every outline. */
 .owner-tag {
   position: absolute; top: 3px; left: 3px; z-index: 3;
@@ -361,24 +347,22 @@ button { font-family: inherit; cursor: pointer; }
 
 /* ---------- general store */
 .shop { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; container-type: inline-size; }
-/* Narrow column: names wrap and the one-line description hides. */
-@container (max-width: 340px) {
-  .shop .shop-text b { white-space: normal; line-height: 1.05; }
-  .shop .shop-text .muted { display: none; }
-}
+/* Narrow column: one shop per row, so no name or description is ever cut or broken. */
+.col-right { container-type: inline-size; }
+@container (max-width: 340px) { .shop { grid-template-columns: 1fr; } }
 .town-title { grid-column: 1 / -1; margin: 0; font-family: var(--label); font-weight: 400; font-size: 15px; color: var(--on-table-muted); letter-spacing: .5px; }
 .shop-item.owned-0 { outline: 2.5px solid var(--p1); outline-offset: -6px; }
 .shop-item.owned-1 { outline: 2.5px solid var(--p2); outline-offset: -6px; }
 .shop-status { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; }
 .shop-status .price { font-family: var(--display); font-size: 15px; }
 .shop-status .small { font-size: 11px; }
-.shop-item { flex-direction: row; align-items: center; gap: 6px; padding: 7px 9px; border-image: url("art/paper-card.jpg") 34 fill / 7px stretch; box-shadow: 0 4px 10px rgba(0, 0, 0, .4); }
+.shop-item { flex-direction: row; align-items: center; gap: 6px; padding: 8px 9px; border-image: url("art/paper-card-1.png") 34 fill / 7px stretch; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .4)); }
 .shop-item > svg { width: 24px; height: 24px; flex: none; }
 .shop-swatch { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 4px; background: var(--hue); border: 1.5px solid var(--ink); }
 .shop-swatch svg { width: 24px; height: 24px; background: #F6ECD6; border-radius: 3px; }
 .shop-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
-.shop-text b { font-family: var(--label); font-weight: 400; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.shop-text .muted { font-size: 11px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shop-text b { font-family: var(--label); font-weight: 400; font-size: 14px; line-height: 1.1; }
+.shop-text .muted { font-size: 11px; line-height: 1.2; }
 .owned { font-family: var(--label); font-size: 13px; color: var(--pc); border: 1.5px solid var(--pc); border-radius: 3px; padding: 0 6px; white-space: nowrap; }
 .shop-item .buy { min-height: 34px; min-width: 64px; font-size: 16px; padding: 0 10px; }
 
@@ -392,11 +376,21 @@ button { font-family: inherit; cursor: pointer; }
 .thinking::after { content: '…'; display: inline-block; animation: dots 1.2s steps(4) infinite; width: 1.2em; text-align: left; overflow: hidden; vertical-align: bottom; }
 @keyframes dots { from { width: 0; } to { width: 1.2em; } }
 @media (prefers-reduced-motion: reduce) { .thinking::after { animation: none; } }
-.price-chip.changed { outline-color: var(--ochre); border-style: solid; border-color: var(--red); }
-.price-chip s { color: var(--ink-soft); }
 
-/* ---------- events: a chip in the header while one runs; the popup shows the engraving */
-.event-chip { border-color: var(--tint); color: var(--tint); font-weight: 700; }
+/* ---------- ore prices: a card in the right column */
+.prices-card { gap: 6px; padding: 14px 16px; }
+.prices-card h2 { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.prices-card h2 .small { font-family: var(--body, Georgia, serif); font-size: 12px; letter-spacing: 0; text-transform: none; }
+.price-rows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.price-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.price-row .nugget { width: 11px; height: 11px; border-radius: 3px; transform: rotate(12deg); border: 1px solid var(--ink); flex: none; }
+.price-name { font-family: var(--label); font-size: 14px; }
+.price-now { font-family: var(--display); font-weight: 400; font-size: 17px; }
+.price-row small.down { color: var(--red); }
+.price-row small.up { color: #2E7A3A; }
+
+/* ---------- events: a line on the price card while one runs; the popup shows the engraving */
+.event-chip { font-family: var(--label); font-size: 14px; color: var(--ink); border-left: 5px solid var(--tint); padding: 2px 8px; background: color-mix(in srgb, var(--tint) 22%, transparent); }
 .event-pop .popup-icon { width: 84px; }
 .event-pop .popup-icon svg { width: 76px; height: 54px; background: none; }
 
@@ -472,7 +466,7 @@ button { font-family: inherit; cursor: pointer; }
 .overlay[hidden] { display: none; }
 .dialog {
   width: min(460px, 100%);
-  background: var(--paper) var(--grain);
+  background: none;
   color: var(--ink);
   border-radius: 4px;
   padding: 34px 30px;
@@ -480,8 +474,8 @@ button { font-family: inherit; cursor: pointer; }
   flex-direction: column;
   gap: 12px;
   text-align: center;
-  border-image: url("art/paper-card.jpg") 34 fill / 18px stretch;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, .6);
+  border-image: url("art/paper-card-1.png") 34 fill / 18px stretch;
+  filter: drop-shadow(0 14px 24px rgba(0, 0, 0, .6));
 }
 .dialog h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 40px; line-height: 1.1; }
 .dialog p { margin: 0; }
@@ -514,11 +508,11 @@ button { font-family: inherit; cursor: pointer; }
   display: flex; gap: 16px; align-items: flex-start;
   width: min(440px, calc(100vw - 32px));
   padding: 18px 20px;
-  background: var(--paper) var(--grain); color: var(--ink);
+  background: none; color: var(--ink);
   border-radius: 4px;
-  border-image: url("art/paper-card.jpg") 34 fill / 14px stretch;
+  border-image: url("art/paper-card-1.png") 34 fill / 14px stretch;
   outline: 3px solid var(--hue); outline-offset: -12px;
-  box-shadow: 0 18px 50px rgba(0, 0, 0, .7);
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, .7));
   animation: popup-in .35s cubic-bezier(.2, 1.4, .4, 1);
 }
 .popup-card h2 { margin: 2px 0 6px; font-family: var(--display); font-weight: 400; font-size: 24px; line-height: 1.1; color: var(--pc); }
@@ -536,9 +530,9 @@ button { font-family: inherit; cursor: pointer; }
   width: min(380px, calc(100vw - 32px));
   padding: 18px 22px;
   color: var(--ink);
-  background: var(--paper);
-  border-image: url("art/paper-card.jpg") 34 fill / 14px stretch;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, .7);
+  background: none;
+  border-image: url("art/paper-card-1.png") 34 fill / 14px stretch;
+  filter: drop-shadow(0 10px 20px rgba(0, 0, 0, .7));
   text-align: center;
   animation: popup-in .3s cubic-bezier(.2, 1.4, .4, 1);
 }
@@ -555,5 +549,5 @@ button { font-family: inherit; cursor: pointer; }
 /* Unexplored ground sits a shade darker than dug dirt. */
 .tile.hid .tile-img { filter: brightness(.72) saturate(.85); }
 
-/* Camps stand on dark mineral rock. */
-.tile-img.camp-ground { filter: brightness(.55) saturate(.8); }
+/* Camps and buildings stand on the dirt, a shade darker than dug ground. */
+.tile-img.camp-ground { filter: brightness(.8); }

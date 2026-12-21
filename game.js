@@ -48,13 +48,15 @@ const CONFIG = {
   // same distance from both camps; which shop goes where changes every game.
   buildings: {
     assay:    { label: 'Assay Office', text: 'Sell ore here. Every ore sold lowers its price for both players.' },
-    // price: what the shop costs at first. Two tiers: the strongest shops $350, the rest $200. hue: the shop's own colour.
-    pick:     { label: 'Pick',         price: 350, hue: '#56636E', roof: 'false', short: 'Mine 2 ore per action', text: 'Mine 2 ore per action.' },
-    cart:     { label: 'Mine Cart',    price: 200, hue: '#4E7A3A', roof: 'gable', short: 'Carry 10 ore',          text: 'Each miner carries 10 ore.' },
-    dynamite: { label: 'Dynamite',     price: 200, hue: '#C8641E', roof: 'dome',  short: 'Blast every 4th turn',  text: 'Every 4th turn, blast a 3×3 area near a miner. Rivals caught in it go home empty.' },
-    stakes:   { label: 'Stakes',       price: 350, hue: '#B8901C', roof: 'flat',  short: 'Claim veins, free',     text: 'Stake veins for free. Only you can mine them.' },
-    miner:    { label: 'Extra Miner',  price: 350, hue: '#6D4C8A', roof: 'gable', short: 'Hire a crew',           text: 'A second miner, the Crew, joins you at camp.' },
-    action:   { label: 'Extra Action', price: 350, hue: '#2F7F7A', roof: 'tower', short: '4 actions per miner',   text: '4 actions per miner each turn.' },  },
+    // price: what the shop costs at first. Two tiers: the strongest shops $350, the rest $200.
+    // hue: the shop's own colour, from the palette in the team's GR2 folder (Forest, Limeade,
+    // Carrot, Lemon Curd, Bubblegum, Periwinkle).
+    pick:     { label: 'Pick',         price: 350, hue: '#25533F', short: 'Mine 2 ore per action', text: 'Mine 2 ore per action.' },
+    cart:     { label: 'Mine Cart',    price: 200, hue: '#C9D763', short: 'Carry 10 ore',          text: 'Each miner carries 10 ore.' },
+    dynamite: { label: 'Dynamite',     price: 200, hue: '#D76A4C', short: 'Blast every 4th turn',  text: 'Every 4th turn, blast a 3×3 area near a miner. Rivals caught in it go home empty.' },
+    stakes:   { label: 'Stakes',       price: 350, hue: '#FADD8B', short: 'Claim veins, free',     text: 'Stake veins for free. Only you can mine them.' },
+    miner:    { label: 'Extra Miner',  price: 350, hue: '#E9B0C8', short: 'Hire a crew',           text: 'A second miner, the Crew, joins you at camp.' },
+    action:   { label: 'Extra Action', price: 350, hue: '#A0B3F5', short: '4 actions per miner',   text: '4 actions per miner each turn.' },  },
 
   // Events pop up at the start of a round and last eventRounds rounds.
   // The deck is shuffled, and reshuffled once every card has been drawn.
@@ -986,44 +988,25 @@ const ICON_BODIES = {
 const icon = (key, attrs = '') =>
   `<svg viewBox="0 0 40 40" ${attrs} aria-hidden="true" fill="none" stroke="${INK}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON_BODIES[key]}</svg>`;
 
-// A false-fronted frontier shop with its sign, and a flag in the owner's colour.
-function townArt(tile) {
-  const key = tile.building;
-  const base = '<rect width="60" height="60" fill="#CDB68A"/><rect width="60" height="60" fill="url(#stipple)" opacity=".6"/>';
-
-  const deed = state.deeds[key];
-  const owner = deed && deed.owner !== null ? CONFIG.players[deed.owner] : null;
-  if (key !== 'assay') return base + shopFront(key, owner);
-  const wall = '#B79153';
-  return base +
-    `<path d="M6 56 V16 H18 V11 H42 V16 H54 V56 Z" fill="${wall}" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>` +
-    '<path d="M6 56 V16 H18 V11 H42 V16 H54 V56 Z" fill="url(#hatch)" opacity=".5"/>' +
-    `<rect x="11" y="17" width="38" height="26" fill="#F1E3C3" stroke="${INK}" stroke-width="1.2"/>` +
-    `<svg x="18" y="18" width="24" height="24" viewBox="0 0 40 40" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON_BODIES[key]}</svg>` +
-    `<rect x="25" y="46" width="10" height="10" fill="#3A2C20" stroke="${INK}"/>` +
-    (owner ? `<path d="M30 11 V2" stroke="${INK}" stroke-width="1.4"/><path d="M30 2 L44 5 L30 8 Z" fill="${owner.color}" stroke="${INK}" stroke-width="1"/>` : '');
+// Dark ink on light colours, cream on dark ones.
+function inkOn(hex) {
+  const v = parseInt(hex.slice(1), 16);
+  const lum = 0.3 * (v >> 16) + 0.59 * ((v >> 8) & 255) + 0.11 * (v & 255);
+  return lum > 150 ? INK : '#FFF6EC';
 }
 
-// Each shop has its own colour and roof shape, a big sign with its icon, and its name
-// painted on a board below, so they can be told apart at a glance.
-function shopFront(key, owner) {
-  const b = CONFIG.buildings[key];
-  const outline = `stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"`;
-  const roofs = {
-    false: 'M5 52 V17 H16 V11 H44 V17 H55 V52 Z',                 // stepped false front
-    gable: 'M5 52 V20 L30 5 L55 20 V52 Z',                         // barn
-    dome:  'M5 52 V22 Q5 7 30 7 Q55 7 55 22 V52 Z',               // powder magazine
-    flat:  'M5 52 V12 H55 V52 Z M3 12 H57',                        // flat-roofed office
-    tower: 'M5 52 V20 H20 V6 H40 V20 H55 V52 Z',                   // clock tower
-  };
-  const shape = roofs[b.roof] || roofs.false;
-  return `<path d="${shape}" fill="${b.hue}" ${outline}/>` +
-    `<path d="${shape}" fill="url(#hatch)" opacity=".35"/>` +
-    `<rect x="13" y="17" width="34" height="25" rx="2" fill="#F6ECD6" stroke="${INK}" stroke-width="1.3"/>` +
-    `<svg x="15.5" y="17.5" width="29" height="24" viewBox="0 0 40 40" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICON_BODIES[key]}</svg>` +
-    `<rect x="2" y="47" width="56" height="11" rx="1.5" fill="#1F160E"/>` +
-    `<text x="30" y="55.6" text-anchor="middle" font-family="Georgia, serif" font-size="${b.label.length > 8 ? 6.4 : 7.6}" font-weight="700" letter-spacing=".3" fill="#F6ECD6">${b.label.toUpperCase()}</text>` +
-    (owner ? `<path d="M49 16 V1.5" stroke="${INK}" stroke-width="1.6"/><path d="M49 1.5 L59 4.5 L49 7.5 Z" fill="${owner.color}" stroke="${INK}" stroke-width="1"/>` : '');
+// The Assay Office and the shops: a plain block of the building's colour with its icon
+// and name, standing on the dirt (bare: the dirt is a picture underneath).
+function townArt(tile, bare = false) {
+  const key = tile.building;
+  const base = bare ? '' : '<rect width="60" height="60" fill="#A97E4E"/><rect width="60" height="60" fill="url(#stipple)"/>';
+  const hue = key === 'assay' ? '#F4F2E6' : CONFIG.buildings[key].hue;
+  const label = key === 'assay' ? 'ASSAY' : CONFIG.buildings[key].label.toUpperCase();
+  const ink = inkOn(hue);
+  return base +
+    `<rect x="5" y="5" width="50" height="50" rx="4" fill="${hue}"/>` +
+    `<svg x="16" y="9" width="28" height="28" viewBox="0 0 40 40" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${ICON_BODIES[key]}</svg>` +
+    `<text x="30" y="49" text-anchor="middle" font-family="Georgia, serif" font-size="${label.length > 8 ? 5.4 : 7.2}" font-weight="700" letter-spacing=".3" fill="${ink}">${label}</text>`;
 }
 
 function tileArt(tile, bare = false) {
@@ -1033,7 +1016,7 @@ function tileArt(tile, bare = false) {
       `<path d="M9 22 Q16 16 24 21 M36 44 Q44 38 52 43 M40 12 Q46 9 50 13" stroke="${INK}" stroke-opacity=".55" stroke-width="1.2" fill="none"/>`;
   }
   switch (tile.type) {
-    case 'town': return townArt(tile);
+    case 'town': return townArt(tile, bare);
     case 'dirt':
       // Dug earth, lit by the lantern.
       return '<rect width="60" height="60" fill="#A97E4E"/><rect width="60" height="60" fill="url(#stipple)"/><rect width="60" height="60" fill="url(#lamp)"/>' +
@@ -1247,8 +1230,8 @@ function renderBoard() {
         : '') + (tile.staked && tile.revealed && isOre(tile.type) ? stakeArt() : '');
 
       const artName = tileArtName(tile, r, c);
-      // A camp without its own picture stands on dark mineral rock, like the mine around it.
-      const campGround = tile.type === 'camp' && !ART.has(artName) && tileArtName({ revealed: true, type: 'stone' }, r, c);
+      // Camps and buildings without their own picture stand on the dirt texture.
+      const campGround = (tile.type === 'camp' || tile.type === 'town') && !ART.has(artName) && tileArtName({ revealed: true, type: 'dirt' }, r, c);
       const picture = campGround && ART.has(campGround)
         ? `<img class="tile-img camp-ground" src="${artUrl(campGround)}" alt=""><svg viewBox="0 0 60 60" aria-hidden="true">${tileArt(tile, true)}${extras}</svg>`
         : ART.has(artName)
@@ -1318,16 +1301,13 @@ function minerRow(i, m, k, active) {
       <div class="miner-info">
         <div class="miner-line"><b class="miner-name">${minerName(i, k)}</b>${ap}</div>
         <div class="load-bar" aria-label="Carrying ${carried(m)} of ${cap}">${slots.join('')}</div>
-        <div class="miner-line small">${what}<span class="muted">${carried(m)}/${cap}</span>${worth}</div>
+        <div class="miner-line small">${what}${worth}</div>
       </div>
     </div>`;
 }
 
 function renderPlayers() {
-  const col = document.getElementById('players');
-  // The whole column takes the colour of whoever's turn it is.
-  col.style.setProperty('--turn', state.over ? '#3A2719' : CONFIG.players[state.current].color);
-  col.innerHTML = state.players.map((p, i) => {
+  document.getElementById('players').innerHTML = state.players.map((p, i) => {
     const info = CONFIG.players[i];
     const active = i === state.current && !state.over;
     const owned = SHOPS.filter(k => owns(i, k));
@@ -1343,7 +1323,7 @@ function renderPlayers() {
         <div class="money-row">
           <div class="cash${state.fx.cash === i ? ' fx-pop' : ''}">$${p.cash.toLocaleString()}</div>
           <div class="deeds" aria-label="Owns ${owned.length} shops; ${CONFIG.deedsToWin} to win">
-            <span class="deeds-label">Shops ${owned.length}/${CONFIG.deedsToWin}</span>
+            <span class="deeds-label">Shops</span>
             <span class="deed-marks">${marks}</span>
           </div>
         </div>
@@ -1419,17 +1399,24 @@ const EVENT_ICONS = (() => {
   };
 })();
 
-// Market price tickets: today's price, struck through starting price when it has moved.
+// A card in the right-hand column: what the Assay Office pays for one ore of each metal,
+// with an arrow when the price has moved, and the event in play below.
 function renderPrices() {
-  document.getElementById('prices').innerHTML = Object.entries(CONFIG.ore).map(([type, o]) => {
+  const rows = Object.entries(CONFIG.ore).map(([type, o]) => {
     const now = salePrice(type);
-    const changed = now !== o.price;
-    const dir = now < o.price ? '▼' : '▲';
-    return `<span class="price-chip${changed ? ' changed' : ''}">` +
-      `<b style="color:${o.ink}">${o.label}</b> ` + (changed ? `$${now} <small>${dir}</small>` : `$${now}`) + '</span>';
-  }).join('') + (state.event   // the event in play, and the rounds it has left
-    ? `<span class="price-chip event-chip" style="--tint:${currentEvent().tint}">${currentEvent().title} · ${state.eventLeft}</span>`
-    : '');
+    const dir = now === o.price ? '' : `<small class="${now < o.price ? 'down' : 'up'}">${now < o.price ? '▼' : '▲'}</small>`;
+    return `<div class="price-row"><i class="nugget" style="background:${o.color}"></i>` +
+      `<span class="price-name">${o.label}</span><b class="price-now">$${now}</b>${dir}</div>`;
+  }).join('');
+  const ev = state.event
+    ? `<div class="event-chip" style="--tint:${currentEvent().tint}">${currentEvent().title} · ${state.eventLeft} round${state.eventLeft === 1 ? '' : 's'} left</div>`
+    : '';
+  document.getElementById('prices').innerHTML = `
+    <section class="card prices-card">
+      <h2>Ore prices <span class="muted small">each, at the Assay Office</span></h2>
+      <div class="price-rows">${rows}</div>
+      ${ev}
+    </section>`;
 }
 
 // The shops: what each gives, and who owns it or what it costs.
@@ -1563,8 +1550,9 @@ window.addEventListener('resize', fitBoard);
 
 function render() {
   if (!isBotTurn()) nextMinerIfDone();
-  document.getElementById('round-info').textContent =
-    `Round ${state.round}`;
+  // The right-hand column takes the colour of whoever's turn it is.
+  const right = document.querySelector('.col-right');
+  if (right) right.style.setProperty('--turn', state.over ? '#3A2719' : CONFIG.players[state.current].color);
   renderPrices();
   renderPlayers();
   renderBoard();
@@ -1575,6 +1563,7 @@ function render() {
   renderMute();
   fitBoard();
   renderTutorial();
+  varyPaper();
 
   // Play this action's sounds once, then clear its effects so they don't replay.
   state.fx.sounds.forEach(name => sound.play(name));
@@ -1628,6 +1617,14 @@ document.getElementById('board-wrap').addEventListener('click', e => {
 document.getElementById('board-wrap').addEventListener('mouseover', previewBlast);
 document.getElementById('board-wrap').addEventListener('focusin', previewBlast);
 
+
+// Each paper card gets one of eight turned or flipped copies of the card picture,
+// so they don't all look the same. The order on screen is stable, so they don't flicker.
+function varyPaper() {
+  document.querySelectorAll('.card, .shop-item, .popup-card, .tutorial-card, .dialog').forEach((el, i) => {
+    el.style.borderImageSource = `url("art/paper-card-${(i * 3) % 8 + 1}.png")`;
+  });
+}
 // ---------------------------------------------------------------- tutorial
 
 // A short, opt-in tour: one card at a time, each lighting up the part of the
@@ -1635,7 +1632,7 @@ document.getElementById('board-wrap').addEventListener('focusin', previewBlast);
 const TUTORIAL_KEY = 'calaveras-tutorial-seen';
 const TUTORIAL = [
   { at: () => '#players .player-card.active', title: 'Your camp',
-    text: 'Your cash, shops and miners. This side turns red or blue for whoever’s turn it is.' },
+    text: 'Your cash, shops and miners. The right-hand panel turns red or blue for whoever’s turn it is.' },
   { at: () => { const m = selectedMiner(); return `.tile[data-r="${m.r}"][data-c="${m.c}"]`; }, title: 'Your miner',
     text: 'Each miner gets 3 actions a turn.' },
   { at: () => '.tile.t-move, .tile.t-dig', title: 'Walk and dig',
@@ -1645,7 +1642,7 @@ const TUTORIAL = [
   { at: () => { const a = state.places.assay; return `.tile[data-r="${a.r}"][data-c="${a.c}"]`; }, title: 'Sell',
     text: 'Bring ore to the Assay Office in the middle to sell it.' },
   { at: () => '#prices', title: 'Prices',
-    text: 'Selling lowers the price for both players. It recovers each round.' },
+    text: 'What one ore of each metal sells for. Selling lowers the price for both players; it recovers each round.' },
   { at: () => '#shop', title: 'Shops',
     text: 'Walk onto a shop to buy its power. Own 4 at the start of your turn to win.' },
   { at: () => '#players .wages', title: 'Wages',
