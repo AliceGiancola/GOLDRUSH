@@ -49,6 +49,8 @@ const state = {
   selected: 0,    // index of the current player's selected miner
   log: [],
   over: null,     // when the game ends: { winner: 0 | 1 | null, reason }
+  spreads: [],    // veins that grow at the end of this round: { r, c, type, from: { r, c } }
+  mode: null,     // 'blast' while choosing where to use Dynamite
 };
 
 function shuffle(list) {
@@ -114,6 +116,8 @@ function newGame() {
   state.selected = 0;
   state.log = [];
   state.over = null;
+  state.mode = null;
+  chooseSpreads();
   addLog('Round 1. Player 1 goes first.');
   render();
 }
@@ -155,7 +159,7 @@ function canHaul() {
 // What the selected miner can do to each neighbouring tile: 'move' or 'dig'.
 function targets() {
   const result = {};
-  if (state.over || state.ap <= 0) return result;
+  if (state.over || state.ap <= 0 || state.mode) return result;
   const m = selectedMiner();
   for (const n of neighbours(m.r, m.c)) {
     const tile = state.board[n.r][n.c];
@@ -231,6 +235,132 @@ function haul() {
   }
 }
 
+// ---------------------------------------------------------------- veins
+
+// At the start of each round, every face-up vein picks a neighbour to grow into.
+function chooseSpreads() {
+  const N = CONFIG.boardSize;
+  const taken = new Set();
+  state.spreads = [];
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      const tile = state.board[r][c];
+      if (!tile.revealed || !isOre(tile.type)) continue;
+      if (state.round % CONFIG.ore[tile.type].spreadEvery !== 0) continue;
+      const options = neighbours(r, c).filter(n => {
+        const t = state.board[n.r][n.c];
+        return !taken.has(n.r + ',' + n.c) && t.type !== 'camp' && !isOre(t.type) &&
+          (!t.revealed || t.type === 'dirt');
+      });
+      if (!options.length) continue;
+      const pick = options[Math.floor(Math.random() * options.length)];
+      taken.add(pick.r + ',' + pick.c);
+      state.spreads.push({ r: pick.r, c: pick.c, type: tile.type, from: { r, c } });
+    }
+  }
+}
+
+// At the end of the round the chosen tiles become fresh veins.
+function applySpreads() {
+  for (const s of state.spreads) {
+    const source = state.board[s.from.r][s.from.c];
+    const target = state.board[s.r][s.c];
+    if (source.type !== s.type) continue;               // the source ran dry this round
+    if (target.type === 'camp' || isOre(target.type)) continue;
+    target.type = s.type;
+    target.uses = 0;
+    addLog(`${CONFIG.ore[s.type].label} spread to ${tileName(s.r, s.c)}${target.revealed ? '' : ' (still face-down)'}.`);
+  }
+  state.spreads = [];
+}
+
+// ---------------------------------------------------------------- shop
+
+function canBuy(key) {
+  if (state.over) return false;
+  const p = me();
+  if (p.cash < CONFIG.upgrades[key].price) return false;
+  if (key === 'pick') return !p.upgrades.pick;
+  if (key === 'cart') return !p.upgrades.cart;
+  if (key === 'miner') return p.miners.length < CONFIG.maxMiners;
+  return true;
+}
+
+function buy(key) {
+  if (!canBuy(key)) return;
+  const p = me();
+  const start = CONFIG.players[state.current].start;
+  p.cash -= CONFIG.upgrades[key].price;
+  if (key === 'pick') p.upgrades.pick = true;
+  if (key === 'cart') p.upgrades.cart = true;
+  if (key === 'dynamite') p.upgrades.dynamite++;
+  if (key === 'miner') p.miners.push({ r: start.r, c: start.c, ore: { copper: 0, silver: 0, gold: 0 } });
+  addLog(`${playerName(state.current)} bought ${key === 'dynamite' ? 'a stick of Dynamite' : 'a ' + CONFIG.upgrades[key].label}.`);
+}
+
+// ---------------------------------------------------------------- dynamite
+
+// Tiles that can be the centre of a blast: up to 2 steps from one of your miners.
+function blastCentres() {
+  const result = {};
+  if (state.over || state.ap <= 0 || !me().upgrades.dynamite) return result;
+  const N = CONFIG.boardSize;
+  for (const m of me().miners) {
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        if (Math.abs(r - m.r) + Math.abs(c - m.c) <= 2) result[r + ',' + c] = true;
+      }
+    }
+  }
+  return result;
+}
+
+function blastArea(r, c) {
+  const N = CONFIG.boardSize;
+  const cells = [];
+  for (let y = r - 1; y <= r + 1; y++) {
+    for (let x = c - 1; x <= c + 1; x++) {
+      if (y >= 0 && y < N && x >= 0 && x < N) cells.push({ r: y, c: x });
+    }
+  }
+  return cells;
+}
+
+function blast(r, c) {
+  if (!blastCentres()[r + ',' + c]) return;
+  const rival = 1 - state.current;
+  const area = blastArea(r, c);
+  let sentHome = 0;
+  for (const { r: y, c: x } of area) {
+    const tile = state.board[y][x];
+    if (tile.type === 'camp') continue;
+    tile.revealed = true;
+    if (tile.type === 'stone' || tile.type === 'cavein') tile.type = 'dirt';
+  }
+  const camp = CONFIG.players[rival].start;
+  for (const m of state.players[rival].miners) {
+    if (state.board[m.r][m.c].type === 'camp') continue;
+    if (area.some(a => a.r === m.r && a.c === m.c)) {
+      m.r = camp.r;
+      m.c = camp.c;
+      m.ore = { copper: 0, silver: 0, gold: 0 };
+      sentHome++;
+    }
+  }
+  me().upgrades.dynamite--;
+  state.ap--;
+  state.mode = null;
+  addLog(`BOOM! ${playerName(state.current)} blasted around ${tileName(r, c)}.` +
+    (sentHome ? ` ${playerName(rival)}'s miner was sent home and lost its load.` : ''));
+}
+
+function toggleBlast() {
+  if (state.mode === 'blast') state.mode = null;
+  else if (Object.keys(blastCentres()).length) state.mode = 'blast';
+}
+
+// ---------------------------------------------------------------- end of game
+
 function gameOver(winner, reason) {
   state.over = { winner, reason };
   state.ap = 0;
@@ -239,6 +369,7 @@ function gameOver(winner, reason) {
 
 // Runs after Player 2's turn: wages, bankruptcy and the round limit.
 function endRound() {
+  applySpreads();
   const before = state.players.map(p => p.cash);
   const broke = [];
   state.players.forEach((p, i) => {
@@ -276,15 +407,23 @@ function endTurn() {
   state.current = 1 - state.current;
   if (state.current === 0) {
     state.round++;
+    chooseSpreads();
     addLog(`Round ${state.round} begins.`);
   }
   state.ap = CONFIG.actionPoints;
   state.selected = 0;
+  state.mode = null;
   addLog(`${CONFIG.players[state.current].name}'s turn.`);
 }
 
 function onTileClick(r, c) {
   if (state.over) return;
+  if (state.mode === 'blast') {
+    if (blastCentres()[r + ',' + c]) blast(r, c);
+    else state.mode = null;   // clicking elsewhere cancels
+    render();
+    return;
+  }
   // Clicking one of your own miners selects it.
   const own = me().miners.findIndex(m => m.r === r && m.c === c);
   if (own >= 0 && own !== state.selected) {
@@ -332,14 +471,19 @@ function minerToken(playerIndex) {
 function renderBoard() {
   const N = CONFIG.boardSize;
   const tgt = targets();
+  const centres = state.mode === 'blast' ? blastCentres() : {};
+  const spreadAt = {};
+  state.spreads.forEach(s => { spreadAt[s.r + ',' + s.c] = s.type; });
   const sel = selectedMiner();
   let tiles = '';
 
   for (let r = 0; r < N; r++) {
     for (let c = 0; c < N; c++) {
       const tile = state.board[r][c];
-      const action = tgt[r + ',' + c];
-      const isSel = sel.r === r && sel.c === c;
+      const key = r + ',' + c;
+      const action = centres[key] ? 'blast' : tgt[key];
+      const spread = spreadAt[key];
+      const isSel = sel.r === r && sel.c === c && !state.mode;
       let tokens = '';
       let who = [];
       state.players.forEach((p, i) => p.miners.forEach(m => {
@@ -350,13 +494,18 @@ function renderBoard() {
       if (who.length) label += `, ${who.join(', ')}`;
       if (action === 'move') label += ', click to move here (1 AP)';
       if (action === 'dig') label += ', click to dig (1 AP)';
+      if (action === 'blast') label += ', click to blast here (1 AP)';
+      if (spread) label += `, ${spread} spreads here at the end of the round`;
 
       const classes = ['tile', action ? 't-' + action : '', isSel ? 'sel' : ''].join(' ');
       const uses = isOre(tile.type) && tile.revealed && tile.uses > 0
         ? `<span class="uses">${tile.uses}/${CONFIG.veinUses}</span>` : '';
+      const spreadArt = spread
+        ? `<rect x="3" y="3" width="54" height="54" rx="5" fill="none" stroke="${CONFIG.ore[spread].color}" stroke-width="2.5" stroke-dasharray="5 4"/>`
+        : '';
 
       tiles += `<button class="${classes}" data-r="${r}" data-c="${c}" aria-label="${label}" title="${label}">` +
-        `<svg viewBox="0 0 60 60" aria-hidden="true">${tileArt(tile)}</svg>${uses}` +
+        `<svg viewBox="0 0 60 60" aria-hidden="true">${tileArt(tile)}${spreadArt}</svg>${uses}` +
         (tokens ? `<span class="miners">${tokens}</span>` : '') + '</button>';
     }
   }
@@ -367,7 +516,20 @@ function renderBoard() {
       <div class="row-labels">${Array.from({ length: N }, (_, i) => `<span>${i + 1}</span>`).join('')}</div>
       <div id="board" class="board">${tiles}</div>
     </div>
-    <p class="legend muted">Gold outline: move there. Copper outline: dig it. Each costs 1 action point.</p>`;
+    <p class="legend muted">${state.mode === 'blast'
+      ? 'Red outline: blast centre. Hover to see the 3×3 area. Click anywhere else to cancel.'
+      : 'Gold outline: move there. Copper outline: dig it. Dashed outline: a vein grows here at the end of the round.'}</p>`;
+}
+
+// While choosing a blast, light up the 3×3 area under the pointer or keyboard focus.
+function previewBlast(e) {
+  if (state.mode !== 'blast') return;
+  document.querySelectorAll('.tile.in-blast').forEach(t => t.classList.remove('in-blast'));
+  const btn = e.target.closest && e.target.closest('.tile.t-blast');
+  if (!btn) return;
+  for (const { r, c } of blastArea(Number(btn.dataset.r), Number(btn.dataset.c))) {
+    document.querySelector(`.tile[data-r="${r}"][data-c="${c}"]`).classList.add('in-blast');
+  }
 }
 
 function cartText(player) {
@@ -417,15 +579,20 @@ function renderSide() {
   const here = state.board[m.r][m.c];
   const where = `<b>${tileName(m.r, m.c)}</b>`;
   const amount = mineAmount();
+  const sticks = me().upgrades.dynamite;
+  const canBlast = Object.keys(blastCentres()).length > 0;
   let hint;
   if (state.over) hint = 'Game over.';
-  else if (state.ap <= 0) hint = 'No action points left. End your turn.';
+  else if (state.mode === 'blast') hint = 'Choose where to blast: any tile up to 2 steps from one of your miners. The 3×3 area around it is blown open, and any rival miner caught in it is sent home.';
+  else if (state.ap <= 0) hint = 'No action points left. You can still buy upgrades, then end your turn.';
   else if (amount) hint = `Your miner is on a ${here.type} vein at ${where}. Mine it for ${amount} ore, or move on.`;
   else if (isOre(here.type)) hint = `Your miner's load is full (${carried(m)}/${capacity(me())}). Head back to camp to haul it.`;
   else if (canHaul()) hint = `Your miner is home. Haul to sell ${carried(m)} ore for $${cargoValue(m)}.`;
   else hint = `Your miner is on ${where}. Click a highlighted tile next to it to move or dig.`;
+  if (me().miners.length > 1 && !state.mode && !state.over) hint += ' Click your other miner to switch.';
   const haulLabel = canHaul() ? `Haul $${cargoValue(m)}` : 'Haul';
   const mineLabel = amount ? `Mine +${amount}` : 'Mine';
+  const blastLabel = state.mode === 'blast' ? 'Cancel blast' : `Blast${sticks ? ' ×' + sticks : ''}`;
 
   document.getElementById('side').innerHTML = `
     <section class="card">
@@ -437,6 +604,7 @@ function renderSide() {
       <div class="actions">
         <button class="btn${amount ? ' ready' : ''}" data-action="mine" ${amount ? '' : 'disabled'}>${mineLabel}</button>
         <button class="btn${canHaul() ? ' ready' : ''}" data-action="haul" ${canHaul() ? '' : 'disabled'}>${haulLabel}</button>
+        <button class="btn${state.mode === 'blast' ? ' danger' : ''}" data-action="blast" ${canBlast || state.mode ? '' : 'disabled'} title="Buy Dynamite in the shop to blast">${blastLabel}</button>
         <button class="btn primary${state.ap === 0 && !state.over ? ' pulse' : ''}" data-action="end" ${state.over ? 'disabled' : ''}>End turn</button>
       </div>
     </section>
@@ -453,9 +621,22 @@ function renderPrices() {
 }
 
 function renderShop() {
-  document.getElementById('shop').innerHTML = Object.values(CONFIG.upgrades)
-    .map(u => `<div class="shop-item"><b>${u.label}</b><span class="muted">${u.text}</span><span class="price">$${u.price}</span></div>`)
-    .join('');
+  const p = me();
+  const who = playerName(state.current);
+  document.getElementById('shop').innerHTML = Object.entries(CONFIG.upgrades).map(([key, u]) => {
+    let status = '';
+    if (key === 'pick' && p.upgrades.pick) status = 'Owned';
+    if (key === 'cart' && p.upgrades.cart) status = 'Owned';
+    if (key === 'miner' && p.miners.length >= CONFIG.maxMiners) status = `${CONFIG.maxMiners}/${CONFIG.maxMiners} miners`;
+    if (key === 'dynamite' && p.upgrades.dynamite) status = `You have ${p.upgrades.dynamite}`;
+    const ok = canBuy(key);
+    return `<div class="shop-item">
+        <div class="shop-head"><b>${u.label}</b>${status ? `<span class="owned" style="color:${CONFIG.players[state.current].color}">${status}</span>` : ''}</div>
+        <span class="muted">${u.text}</span>
+        <button class="btn buy" data-action="buy" data-key="${key}" ${ok ? '' : 'disabled'}
+          aria-label="${who}: buy ${u.label} for $${u.price}">Buy $${u.price}</button>
+      </div>`;
+  }).join('');
 }
 
 function renderOverlay() {
@@ -499,13 +680,24 @@ document.getElementById('board-wrap').addEventListener('click', e => {
   if (btn) onTileClick(Number(btn.dataset.r), Number(btn.dataset.c));
 });
 
-const ACTIONS = { mine, haul, end: endTurn, new: newGame };
+document.getElementById('board-wrap').addEventListener('mouseover', previewBlast);
+document.getElementById('board-wrap').addEventListener('focusin', previewBlast);
+
+const ACTIONS = { mine, haul, buy, blast: toggleBlast, end: endTurn, new: newGame };
 
 document.addEventListener('click', e => {
   const btn = e.target.closest('[data-action]');
   if (!btn || btn.disabled || !ACTIONS[btn.dataset.action]) return;
-  ACTIONS[btn.dataset.action]();
+  ACTIONS[btn.dataset.action](btn.dataset.key);
   render();
+});
+
+// Escape cancels a blast.
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && state.mode) {
+    state.mode = null;
+    render();
+  }
 });
 
 newGame();
