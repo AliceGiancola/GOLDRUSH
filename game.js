@@ -15,7 +15,7 @@ const CONFIG = {
   buyoutFactor: 1.5,      // buying a shop from your rival costs this × its price, paid to them
   deedsToWin: 4,
 
-  autoEndDelay: 2000,     // ms after a player's last action before the turn ends on its own
+  autoEndDelay: 0,        // ms after a player's last action before the turn ends on its own (0 = at once)
   blastRange: 2,
   goldMinDistance: 5,     // gold is never closer than this many steps to a camp
 
@@ -801,7 +801,7 @@ function nextMinerIfDone() {
   if (k >= 0) { state.selected = k; state.mode = null; }
 }
 
-// Once every miner has used his actions, the turn ends by itself after a short pause.
+// Once every miner has used his actions, the turn ends by itself (right after the last action is drawn).
 const autoEnd = { timer: null };
 function scheduleAutoEnd() {
   if (autoEnd.timer || state.over || isBotTurn() || state.mode) return;
@@ -1410,14 +1410,12 @@ function renderSide() {
   const name = minerName(state.current, state.selected);
   const hasPowder = owns(state.current, 'dynamite');
   const canBlast = !locked && Object.keys(blastCentres()).length > 0;
-  const outOfActions = p.miners.every(x => x.ap <= 0);
 
   // Only a short line when it matters; the buttons and board say the rest.
   let hint = '';
   if (state.over) hint = '';
   else if (locked) hint = '<span class="thinking" style="--pc:' + info.color + '">Computer’s turn</span>';
   else if (state.mode === 'blast') hint = 'Pick a tile to blast.';
-  else if (outOfActions) hint = `Turn ends in ${CONFIG.autoEndDelay / 1000} seconds`;
   const tabs = p.miners.length > 1 ? `<div class="miner-tabs">${p.miners.map((x, k) =>
     `<button class="btn tab${k === state.selected ? ' on' : ''}" data-action="select" data-key="${k}" ${locked || state.over ? 'disabled' : ''}>${minerName(state.current, k)} <span class="ap">${'●'.repeat(Math.max(0, x.ap))}${'○'.repeat(Math.max(0, actionsFor(state.current) - x.ap))}</span></button>`).join('')}</div>` : '';
   const pips = Array.from({ length: actionsFor(state.current) }, (_, k) =>
@@ -1438,7 +1436,7 @@ function renderSide() {
   if (stakeable) buttons.push(`<button class="btn ready" data-action="stake" title="Free. Only you can mine a staked vein.">Stake (free)</button>`);
   if (pullable) buttons.push(`<button class="btn ready" data-action="pull">Pull stake</button>`);
   if (hasPowder) buttons.push(`<button class="btn${state.mode === 'blast' ? ' danger' : ''}" data-action="blast" ${canBlast || state.mode ? '' : 'disabled'}>${state.mode === 'blast' ? 'Cancel blast' : 'Blast'}</button>`);
-  buttons.push(`<button class="btn primary${outOfActions && !state.over && !locked ? ' pulse' : ''} end-btn" data-action="end" ${state.over || locked ? 'disabled' : ''}>End turn</button>`);
+  buttons.push(`<button class="btn primary end-btn" data-action="end" title="Give up the rest of this turn's actions" ${state.over || locked ? 'disabled' : ''}>Abandon turn</button>`);
 
   document.getElementById('side').innerHTML = `
     <section class="card">
