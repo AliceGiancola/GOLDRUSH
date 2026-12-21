@@ -5,7 +5,7 @@ Two prospectors share one mountain. Dig, mine, haul ore back to camp and sell it
 
 ## Setup
 
-- The board is an **8×8 grid**. Player 1 (Blue) has a camp in the top-left corner (A1). Player 2 (Rose) has a camp in the bottom-right corner (H8).
+- The board is an **8×8 grid**. Player 1 (Red Camp) is in the top-left corner (A1). Player 2 (Blue Camp) is in the bottom-right corner (H8).
 - Every other tile starts **face-down**. The layout is random but mirrored, so both players get an identical mountain.
 - The 62 hidden tiles are:
 

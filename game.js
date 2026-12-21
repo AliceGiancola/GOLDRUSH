@@ -16,9 +16,10 @@ const CONFIG = {
   tileCounts: { dirt: 28, stone: 14, copper: 8, silver: 4, gold: 4, cavein: 4 },
 
   ore: {
-    copper: { label: 'Copper', price: 15, spreadEvery: 1, color: '#D9824A' },
-    silver: { label: 'Silver', price: 40, spreadEvery: 1, color: '#C9D1DA' },
-    gold:   { label: 'Gold',   price: 90, spreadEvery: 1, color: '#F2C94C' },
+    // color: the ore drawn on dark tiles. ink: the ore's name printed on paper.
+    copper: { label: 'Copper', price: 15, spreadEvery: 1, color: '#E08A4F', ink: '#9A4318' },
+    silver: { label: 'Silver', price: 40, spreadEvery: 1, color: '#D3DAE0', ink: '#4F5B66' },
+    gold:   { label: 'Gold',   price: 90, spreadEvery: 1, color: '#F2C14E', ink: '#8A5F0C' },
   },
 
   upgrades: {
@@ -29,8 +30,8 @@ const CONFIG = {
   },
 
   players: [
-    { name: 'Player 1', camp: 'Blue Camp', color: '#6FA8FF', campBg: '#1D2A40', chip: '#2E3A50', start: { r: 0, c: 0 } },
-    { name: 'Player 2', camp: 'Rose Camp', color: '#F27A9B', campBg: '#3A1E27', chip: '#45262F', start: { r: 7, c: 7 } },
+    { name: 'Player 1', camp: 'Red Camp',  color: '#A8321E', tent: '#E9B9A6', chip: '#F0CDBF', start: { r: 0, c: 0 } },
+    { name: 'Player 2', camp: 'Blue Camp', color: '#2F5F8A', tent: '#B9CDE0', chip: '#CFDCE8', start: { r: 7, c: 7 } },
   ],
 };
 
@@ -440,19 +441,48 @@ function onTileClick(r, c) {
 
 // ---------------------------------------------------------------- drawing
 
+// Tiles are drawn like engravings: flat colour, hatching from the shared
+// patterns in index.html, and dark ink outlines.
+const INK = '#1A120B';
+
 function tileArt(tile) {
-  if (!tile.revealed) return '<circle cx="30" cy="30" r="2.5" fill="#463B30"/>';
+  if (!tile.revealed) {
+    // Unexplored rock, in the dark.
+    return '<rect width="60" height="60" fill="#3A2C20"/><rect width="60" height="60" fill="url(#hatch)"/>' +
+      `<path d="M9 22 Q16 16 24 21 M36 44 Q44 38 52 43 M40 12 Q46 9 50 13" stroke="${INK}" stroke-opacity=".55" stroke-width="1.2" fill="none"/>`;
+  }
   switch (tile.type) {
     case 'dirt':
-      return '<rect width="60" height="60" fill="#6B4A2E"/><circle cx="14" cy="18" r="2" fill="#7D5838"/><circle cx="42" cy="40" r="2.5" fill="#5C3F27"/>';
+      // Dug earth, lit by the lantern.
+      return '<rect width="60" height="60" fill="#A97E4E"/><rect width="60" height="60" fill="url(#stipple)"/><rect width="60" height="60" fill="url(#lamp)"/>' +
+        `<ellipse cx="15" cy="44" rx="5" ry="3.5" fill="#8C6640" stroke="${INK}" stroke-width="1"/>` +
+        `<ellipse cx="44" cy="17" rx="3.5" ry="2.5" fill="#8C6640" stroke="${INK}" stroke-width="1"/>`;
     case 'stone':
-      return '<rect width="60" height="60" fill="#6E6A64"/><path d="M8 20 L24 28 L20 44 M40 10 L36 26 L52 34" stroke="#4E4A45" stroke-width="2" fill="none"/>';
+      // A boulder with a crack: needs another dig.
+      return '<rect width="60" height="60" fill="#6F665A"/>' +
+        `<path d="M8 46 L12 20 L28 9 L48 14 L54 36 L44 52 L20 54 Z" fill="#9C9385" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>` +
+        '<path d="M8 46 L12 20 L28 9 L48 14 L54 36 L44 52 L20 54 Z" fill="url(#xhatch)"/>' +
+        `<path d="M28 9 L30 24 L24 33 L30 44 M30 24 L42 30" stroke="${INK}" stroke-width="1.4" fill="none" stroke-linejoin="round"/>`;
     case 'camp': {
+      // A canvas tent with a flag in the player's colour.
       const p = CONFIG.players[tile.owner];
-      return `<rect width="60" height="60" fill="${p.campBg}"/><path d="M12 46 L30 14 L48 46 Z M30 14 L30 46 M24 46 L30 34 L36 46" stroke="${p.color}" stroke-width="2.5" fill="none" stroke-linejoin="round"/>`;
+      return '<rect width="60" height="60" fill="#EADBB8"/><rect width="60" height="60" fill="url(#stipple)" opacity=".5"/>' +
+        `<path d="M8 50 L30 16 L52 50 Z" fill="${p.tent}" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>` +
+        `<path d="M30 16 L30 50 M22 50 L30 36 L38 50" stroke="${INK}" stroke-width="1.6" fill="#3A2C20" stroke-linejoin="round"/>` +
+        `<path d="M30 16 L30 6" stroke="${INK}" stroke-width="1.6"/><path d="M30 6 L42 9 L30 12 Z" fill="${p.color}" stroke="${INK}" stroke-width="1"/>` +
+        `<path d="M4 51 L56 51" stroke="${INK}" stroke-width="1.6"/>`;
     }
-    default: // ore vein
-      return `<rect width="60" height="60" fill="#3E342A"/><path d="M12 16 l8 -4 l6 6 l-6 7 z M34 30 l10 -3 l5 8 l-9 6 z M16 40 l7 -1 l3 7 l-8 3 z" fill="${CONFIG.ore[tile.type].color}"/>`;
+    default: {
+      // Ore vein: glinting nuggets in dark rock.
+      const ore = CONFIG.ore[tile.type].color;
+      const nugget = (d, hx, hy) => `<path d="${d}" fill="${ore}" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>` +
+        `<circle cx="${hx}" cy="${hy}" r="1.6" fill="#FFF8E6"/>`;
+      return '<rect width="60" height="60" fill="#4A3828"/><rect width="60" height="60" fill="url(#hatch)"/><rect width="60" height="60" fill="url(#lamp)"/>' +
+        `<path d="M4 50 Q20 34 30 32 T58 12" stroke="${ore}" stroke-opacity=".45" stroke-width="5" fill="none"/>` +
+        nugget('M10 18 l9 -6 l8 5 l-3 9 l-10 2 z', 15, 16) +
+        nugget('M32 30 l11 -4 l7 8 l-6 9 l-11 -2 z', 38, 31) +
+        nugget('M13 42 l8 -3 l5 7 l-7 6 l-7 -3 z', 17, 43);
+    }
   }
 }
 
@@ -463,9 +493,9 @@ function tileLabel(tile) {
   return tile.type;
 }
 
+// A painted wooden token with the player's number, so colour isn't the only clue.
 function minerToken(playerIndex) {
-  return `<span class="miner" style="background:${CONFIG.players[playerIndex].color}">` +
-    '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 L14 6 M10 5 Q15 5 17 9" stroke="#17130F" stroke-width="2" fill="none" stroke-linecap="round"/></svg></span>';
+  return `<span class="miner" style="background:${CONFIG.players[playerIndex].color}" aria-hidden="true">${playerIndex + 1}</span>`;
 }
 
 function renderBoard() {
@@ -514,7 +544,7 @@ function renderBoard() {
     <div class="col-labels"><span></span>${[...LETTERS].map(l => `<span>${l}</span>`).join('')}</div>
     <div class="board-row">
       <div class="row-labels">${Array.from({ length: N }, (_, i) => `<span>${i + 1}</span>`).join('')}</div>
-      <div id="board" class="board">${tiles}</div>
+      <div class="board-frame"><div id="board" class="board">${tiles}</div></div>
     </div>
     <p class="legend muted">${state.mode === 'blast'
       ? 'Red outline: blast centre. Hover to see the 3×3 area. Click anywhere else to cancel.'
@@ -536,7 +566,7 @@ function cartText(player) {
   const totals = { copper: 0, silver: 0, gold: 0 };
   player.miners.forEach(m => { for (const k in totals) totals[k] += m.ore[k]; });
   const parts = Object.entries(totals).filter(([, n]) => n > 0)
-    .map(([k, n]) => `<span style="color:${CONFIG.ore[k].color}">${n} ${k}</span>`);
+    .map(([k, n]) => `<span style="color:${CONFIG.ore[k].ink}">${n} ${k}</span>`);
   return parts.length ? parts.join(' · ') : '<span class="muted">Empty</span>';
 }
 
@@ -553,7 +583,7 @@ function renderPlayers() {
       <section class="card player-card${active ? ' active' : ''}" style="--pc:${info.color}">
         <div class="card-head">
           <h2 style="color:${info.color}">${info.name} · ${info.camp}</h2>
-          ${active ? `<span class="badge" style="background:${info.color}">YOUR TURN</span>` : '<span class="muted small">Waiting</span>'}
+          ${active ? '<span class="stamp">Your turn</span>' : '<span class="waiting">Waiting</span>'}
         </div>
         <div class="cash">$${p.cash.toLocaleString()}</div>
         <div>
@@ -597,7 +627,7 @@ function renderSide() {
   document.getElementById('side').innerHTML = `
     <section class="card">
       <div class="card-head">
-        <h2>${info.name}: action points</h2>
+        <h2>${info.name}’s actions</h2>
         <div class="pips" aria-label="${state.ap} of ${CONFIG.actionPoints} action points left">${pips}</div>
       </div>
       <p class="muted small">${hint}</p>
@@ -616,9 +646,20 @@ function renderSide() {
 
 function renderPrices() {
   document.getElementById('prices').innerHTML = Object.values(CONFIG.ore)
-    .map(o => `<span class="price-chip"><b style="color:${o.color}">${o.label}</b> $${o.price}</span>`)
+    .map(o => `<span class="price-chip"><b style="color:${o.ink}">${o.label}</b> $${o.price}</span>`)
     .join('');
 }
+
+// Line drawings for the general store, in the style of old catalogue engravings.
+const SHOP_ICONS = (() => {
+  const svg = body => `<svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="${INK}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+  return {
+    pick: svg('<path d="M6 13 Q20 2 34 13" fill="#B8BEC4"/><path d="M6 13 Q20 6 34 13"/><path d="M20 8 L20 37" stroke-width="3.2" stroke="#7A4E28"/><path d="M20 8 L20 37" stroke-width="1"/>'),
+    cart: svg('<path d="M5 12 H35 L31 28 H9 Z" fill="#8C6640"/><path d="M8 12 L14 6 L20 10 L26 5 L32 12" fill="#F2C14E"/><circle cx="13" cy="32" r="4" fill="#5E4934"/><circle cx="27" cy="32" r="4" fill="#5E4934"/><path d="M2 37 H38"/>'),
+    miner: svg('<path d="M7 27 Q7 11 20 10 Q33 11 33 27 Z" fill="#D8CFC0"/><path d="M4 27 H36 Q36 31 32 31 H8 Q4 31 4 27 Z" fill="#7A3A22"/><rect x="16" y="13" width="8" height="8" rx="2" fill="#C9962B"/><circle cx="20" cy="17" r="2.2" fill="#FFF3C4"/>'),
+    dynamite: svg('<rect x="9" y="15" width="7" height="20" rx="1" fill="#B8381F"/><rect x="16.5" y="15" width="7" height="20" rx="1" fill="#B8381F"/><rect x="24" y="15" width="7" height="20" rx="1" fill="#B8381F"/><path d="M8 22 H32" stroke-width="2.4"/><path d="M20 15 Q20 8 26 7 Q30 6 31 3"/><path d="M31 3 l2 -1 M31 3 l1 2 M31 3 l-2 -1" stroke="#E2552F"/>'),
+  };
+})();
 
 function renderShop() {
   const p = me();
@@ -631,7 +672,10 @@ function renderShop() {
     if (key === 'dynamite' && p.upgrades.dynamite) status = `You have ${p.upgrades.dynamite}`;
     const ok = canBuy(key);
     return `<div class="shop-item">
-        <div class="shop-head"><b>${u.label}</b>${status ? `<span class="owned" style="color:${CONFIG.players[state.current].color}">${status}</span>` : ''}</div>
+        <div class="shop-head">
+          <div class="shop-title">${SHOP_ICONS[key]}<b>${u.label}</b></div>
+          ${status ? `<span class="owned" style="--pc:${CONFIG.players[state.current].color}">${status}</span>` : ''}
+        </div>
         <span class="muted">${u.text}</span>
         <button class="btn buy" data-action="buy" data-key="${key}" ${ok ? '' : 'disabled'}
           aria-label="${who}: buy ${u.label} for $${u.price}">Buy $${u.price}</button>
@@ -647,7 +691,7 @@ function renderOverlay() {
     return;
   }
   const { winner, reason } = state.over;
-  const color = winner === null ? 'var(--gold)' : CONFIG.players[winner].color;
+  const color = winner === null ? 'var(--ink)' : CONFIG.players[winner].color;
   const title = winner === null ? 'It’s a draw' : `${playerName(winner)} wins!`;
   const wasOpen = !el.hidden;
   el.hidden = false;

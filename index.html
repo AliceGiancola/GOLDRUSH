@@ -5,15 +5,37 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gold Rush</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Rye&family=IM+Fell+English+SC&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- Engraving patterns shared by every tile drawing. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <line x1="0" y1="0" x2="0" y2="5" stroke="#000" stroke-opacity=".3" stroke-width="1.1"/>
+      </pattern>
+      <pattern id="xhatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+        <line x1="0" y1="0" x2="0" y2="6" stroke="#2B1D12" stroke-opacity=".28" stroke-width="1"/>
+        <line x1="0" y1="0" x2="6" y2="0" stroke="#2B1D12" stroke-opacity=".18" stroke-width="1"/>
+      </pattern>
+      <pattern id="stipple" width="7" height="7" patternUnits="userSpaceOnUse">
+        <circle cx="1.5" cy="1.5" r=".8" fill="#2B1D12" fill-opacity=".35"/>
+        <circle cx="5" cy="4.5" r=".6" fill="#2B1D12" fill-opacity=".28"/>
+      </pattern>
+      <radialGradient id="lamp" cx="50%" cy="35%" r="70%">
+        <stop offset="0" stop-color="#FFE7A8" stop-opacity=".35"/>
+        <stop offset="1" stop-color="#FFE7A8" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+  </svg>
+
   <div class="app">
     <header class="topbar">
       <div class="brand">
-        <h1>GOLD RUSH</h1>
-        <p id="round-info" class="muted">Round 1 · First to $1,000 wins, or bankrupt your rival</p>
+        <p class="ribbon">California · 1849</p>
+        <h1>Gold Rush!</h1>
+        <p id="round-info" class="round-info">Round 1 · First to $1,000 wins, or bankrupt your rival</p>
       </div>
       <div id="prices" class="prices" aria-label="Ore prices"></div>
     </header>
@@ -24,7 +46,7 @@
       <div id="side" class="col col-right"></div>
     </main>
 
-    <section id="shop" class="shop" aria-label="Upgrade shop"></section>
+    <section id="shop" class="shop" aria-label="General store"></section>
   </div>
 
   <div id="overlay" class="overlay" hidden></div>
