@@ -20,8 +20,8 @@ All files are PNG and named exactly as below (lower case).
 | `camp-blue.png` | Player 2's camp: the same, in blue | 240 × 240 |
 | `miner-red.png` | Player 1's miner, full body, standing | 160 × 240, transparent background |
 | `miner-blue.png` | Player 2's miner, full body, standing | 160 × 240, transparent background |
-| `miner-red-2.png` | Player 1's second miner (Clem): must look clearly different from the first, e.g. stovepipe hat, shovel, lantern | 160 × 240, transparent background |
-| `miner-blue-2.png` | Player 2's second miner (Abe): the same idea in blue | 160 × 240, transparent background |
+| `miner-red-2.png` | Player 1's second miner, the Crew: a different outfit from the first, e.g. miner's helmet with a lamp, overalls in red, shovel | 160 × 240, transparent background |
+| `miner-blue-2.png` | Player 2's Crew: the same idea in blue | 160 × 240, transparent background |
 | `town-assay.png` | Assay Office: where ore is weighed and bought (scales on the sign) | 240 × 240 |
 | `shop-pick.png` | Pick shop (mine 2 ore per action) | 240 × 240 |
 | `shop-cart.png` | Minecart shop (carry 10 ore) | 240 × 240 |
@@ -48,6 +48,7 @@ All files are PNG and named exactly as below (lower case).
 - Keep the feet at the bottom edge of the picture: the figure stands in the
   lower-right corner of the tile.
 - Square tiles are cropped to fit if they are not exactly square.
+- **Shops** each have their own colour and roof shape in the game (Pick slate grey, Mine Cart green, Dynamite orange, Stakes mustard, Extra Miner purple, Extra Action teal). Keep those colours so players can tell them apart, and paint the shop's name on a board across the bottom, as the built-in drawings do.
 - **Buildings** (the Assay Office and the shops) are frontier false-front shops, seen from the front. Make
   each one easy to tell apart at a glance (its sign or something in the window
   shows the upgrade). Leave the top edge fairly plain: the game draws the

@@ -2,7 +2,7 @@
 // Every number here comes from RULES.md. Change it in both places.
 
 const CONFIG = {
-  boardSize: 9,
+  boardSize: 11,
   actions: 3,             // actions per miner per turn
   extraActions: 4,        // ... with the Extra Action shop
   startCash: 300,
@@ -11,13 +11,13 @@ const CONFIG = {
   veinUses: 12,
 
   // Shops: buying one gives its owner that shop's upgrade. Own enough to win.
-  deedPrice: 200,
+  shopMinDistance: 4,     // shops stand at least this many steps from either camp
   buyoutFactor: 1.5,      // buying a shop from your rival costs this × its price, paid to them
   deedsToWin: 4,
 
   autoEndDelay: 2000,     // ms after a player's last action before the turn ends on its own
   blastRange: 2,
-  goldMinDistance: 4,     // gold is never closer than this many steps to a camp
+  goldMinDistance: 5,     // gold is never closer than this many steps to a camp
 
   // Only the board's original veins spread, each at most once per game, with this
   // chance per round once face-up. New veins never spread, so no metal takes over.
@@ -29,7 +29,7 @@ const CONFIG = {
   eventRounds: 2,
 
   // Hidden tile counts for the whole board (mirrored, so each half gets half).
-  tileCounts: { dirt: 34, stone: 16, copper: 10, silver: 4, gold: 4, cavein: 4 },
+  tileCounts: { dirt: 52, stone: 24, copper: 16, silver: 8, gold: 6, cavein: 6 },
 
   // The shared market: every ore sold lowers that metal's price by `step` for both
   // players, down to priceFloor × the starting price. Prices recover recoverySteps
@@ -48,13 +48,13 @@ const CONFIG = {
   // same distance from both camps; which shop goes where changes every game.
   buildings: {
     assay:    { label: 'Assay Office', text: 'Sell ore here. Every ore sold lowers its price for both players.' },
-    pick:     { label: 'Pick',         short: 'Mine 2 ore per action', text: 'Owner mines 2 ore per action instead of 1.' },
-    cart:     { label: 'Mine Cart',    short: 'Carry 10 ore',          text: 'Owner’s miners carry 10 ore instead of 4.' },
-    dynamite: { label: 'Dynamite',     short: 'Blast once a turn',     text: 'Owner may blast once a turn: clears a 3×3 area and sends rival miners in it home.' },
-    stakes:   { label: 'Stakes',       short: 'Claim a vein a turn',   text: 'Owner may stake one vein a turn, free. Only the owner can mine a staked vein; a rival must spend an action pulling the stake up first.' },
-    miner:    { label: 'Extra Miner',  short: 'A second miner',        text: 'Owner gets a second miner for as long as they own this shop. He draws wages like the first.' },
-    action:   { label: 'Extra Action', short: '4 actions per miner',   text: 'Owner’s miners get 4 actions a turn instead of 3.' },
-  },
+    // price: what the shop costs at first, by how strong it is. hue: the shop's own colour.
+    pick:     { label: 'Pick',         price: 220, hue: '#56636E', roof: 'false', short: 'Mine 2 ore per action', text: 'Your miners mine 2 ore per action instead of 1.' },
+    cart:     { label: 'Mine Cart',    price: 200, hue: '#4E7A3A', roof: 'gable', short: 'Carry 10 ore',          text: 'Your miners carry 10 ore instead of 4.' },
+    dynamite: { label: 'Dynamite',     price: 160, hue: '#C8641E', roof: 'dome',  short: 'Blast once a turn',     text: 'Once a turn you may blast a 3×3 area up to 2 steps from a miner: it clears rock and sends rival miners in it home, empty-handed.' },
+    stakes:   { label: 'Stakes',       price: 180, hue: '#B8901C', roof: 'flat',  short: 'Claim veins, free',     text: 'Stake any vein your miner stands on, free and as often as you like. Only you can mine a staked vein; a rival must spend an action pulling the stake up.' },
+    miner:    { label: 'Extra Miner',  price: 260, hue: '#6D4C8A', roof: 'gable', short: 'Hire a crew',           text: 'A second miner, the Crew, joins you at camp and starts next turn. He draws wages like the first.' },
+    action:   { label: 'Extra Action', price: 280, hue: '#2F7F7A', roof: 'tower', short: '4 actions per miner',   text: 'Each of your miners gets 4 actions a turn instead of 3.' },  },
 
   // When an event is telegraphed, it starts next round and lasts eventRounds rounds.
   // The deck is shuffled, and reshuffled once every card has been drawn.
@@ -76,8 +76,8 @@ const CONFIG = {
   },
 
   players: [
-    { name: 'Player 1', camp: 'Red Camp',  art: 'red',  color: '#A8321E', tent: '#E9B9A6', chip: '#F0CDBF', start: { r: 0, c: 0 }, miners: ['Jed', 'Clem'] },
-    { name: 'Player 2', camp: 'Blue Camp', art: 'blue', color: '#2F5F8A', tent: '#B9CDE0', chip: '#CFDCE8', start: { r: 8, c: 8 }, miners: ['Hank', 'Abe'] },
+    { name: 'Player 1', camp: 'Red Camp',  art: 'red',  color: '#A8321E', tent: '#E9B9A6', chip: '#F0CDBF', start: { r: 0, c: 0 }, miners: ['Jed', 'Crew'] },
+    { name: 'Player 2', camp: 'Blue Camp', art: 'blue', color: '#2F5F8A', tent: '#B9CDE0', chip: '#CFDCE8', start: { r: 10, c: 10 }, miners: ['Hank', 'Crew'] },
   ],
 };
 
@@ -139,20 +139,40 @@ function neighbours(r, c) {
 // Where each building stands on the board.
 const buildingAt = key => state.places[key];
 
-// Choose this game's building spots: the Assay Office in the centre and the shops,
-// in random order, on random tiles of the diagonal that is equally far from both camps.
+// Choose this game's building spots. The Assay Office stands in the centre. The shops
+// come in three pairs of similar price; each pair stands on two spots mirrored through
+// the centre, so if one shop is nearer Red Camp, its partner is just as near Blue Camp.
+// Shops are kept away from the camps and from each other.
+const SHOP_PAIRS = [['action', 'miner'], ['pick', 'cart'], ['stakes', 'dynamite']];
 function placeBuildings() {
   const N = CONFIG.boardSize;
   const mid = Math.floor(N / 2);
-  // Spots come in mirrored pairs (r, N-1-r) and (N-1-r, r), so the rest of the board can stay mirrored.
-  const pairs = [];
-  for (let r = 0; r < mid; r++) pairs.push([{ r, c: N - 1 - r }, { r: N - 1 - r, c: r }]);
-  const spots = shuffle(pairs).slice(0, SHOPS.length / 2).flat();
-  const places = { assay: { r: mid, c: mid } };
-  shuffle([...SHOPS]).forEach((key, i) => { places[key] = spots[i]; });
-  return places;
-}
-// Random board, mirrored through the centre so both camps face the same mountain.
+  const mirror = ({ r, c }) => ({ r: N - 1 - r, c: N - 1 - c });
+  const fromCamp = ({ r, c }) => Math.min(r + c, 2 * (N - 1) - r - c);
+  const near = (a, b) => Math.abs(a.r - b.r) <= 1 && Math.abs(a.c - b.c) <= 1;
+  for (;;) {
+    const taken = [{ r: mid, c: mid }];
+    const places = { assay: { r: mid, c: mid } };
+    let ok = true;
+    for (const pair of shuffle(SHOP_PAIRS.map(p => [...p]))) {
+      let spot = null;
+      for (let tries = 0; tries < 200 && !spot; tries++) {
+        const p = { r: Math.floor(Math.random() * N), c: Math.floor(Math.random() * N) };
+        const q = mirror(p);
+        if (p.r === q.r && p.c === q.c) continue;
+        if (fromCamp(p) < CONFIG.shopMinDistance || near(p, q)) continue;
+        if (taken.some(t => near(t, p) || near(t, q))) continue;
+        spot = p;
+      }
+      if (!spot) { ok = false; break; }
+      const [a, b] = shuffle(pair);
+      places[a] = spot;
+      places[b] = mirror(spot);
+      taken.push(spot, mirror(spot));
+    }
+    if (ok) return places;
+  }
+}// Random board, mirrored through the centre so both camps face the same mountain.
 function generateBoard() {
   const N = CONFIG.boardSize;
   const board = Array.from({ length: N }, () => Array(N).fill(null));
@@ -215,7 +235,7 @@ function newGame() {
   state.log = [];
   state.over = null;
   state.mode = null;
-  state.stakedThisTurn = false;
+  state.popup = null;
   state.turnNo = (state.turnNo || 0) + 1;   // stops any pending automatic turn end
   state.blasted = false;
   state.event = null;
@@ -223,7 +243,7 @@ function newGame() {
   state.nextEvent = null;
   state.deck = [];
   state.market = Object.fromEntries(Object.entries(CONFIG.ore).map(([k, o]) => [k, o.price]));
-  state.deeds = Object.fromEntries(SHOPS.map(k => [k, { owner: null, price: CONFIG.deedPrice }]));
+  state.deeds = Object.fromEntries(SHOPS.map(k => [k, { owner: null, price: CONFIG.buildings[k].price }]));
   state.fx = freshFx();
   if (bot.timer) { clearTimeout(bot.timer); bot.timer = null; }
   chooseSpreads();
@@ -325,9 +345,9 @@ function deedHere() {
   return { shop, cost };
 }
 
-// The Stakes owner may stake one vein a turn, free (the miner needs an action left, but keeps it).
+// The Stakes owner may stake any unstaked vein, free and as often as they like (the miner needs an action left, but keeps it).
 function canStake() {
-  if (!canAct() || !owns(state.current, 'stakes') || state.stakedThisTurn) return false;
+  if (!canAct() || !owns(state.current, 'stakes')) return false;
   const tile = tileAt(selectedMiner());
   return isOre(tile.type) && !tile.staked;
 }
@@ -448,6 +468,8 @@ function buyDeed() {
     // The new owner's second miner turns up at camp and starts next turn.
     me().miners.push({ ...newMiner(CONFIG.players[state.current].start, 0), extra: true });
   }
+  // Tell everyone what the new owner can now do.
+  state.popup = { shop: deal.shop, buyer: state.current, from, id: (state.popupCount = (state.popupCount || 0) + 1) };
   const m = selectedMiner();
   fx.sound('deed');
   fx.tile(m.r, m.c, 'grow');
@@ -462,7 +484,6 @@ function stake() {
   if (!canStake()) return;
   const m = selectedMiner();
   tileAt(m).staked = true;
-  state.stakedThisTurn = true;
   fx.sound('clank');
   fx.float(m.r, m.c, 'Staked!', 'cash');
   addLog(`${playerName(state.current)} staked a ${tileAt(m).type} claim.`);
@@ -748,7 +769,6 @@ function endTurn() {
   state.selected = 0;
   state.mode = null;
   state.blasted = false;
-  state.stakedThisTurn = false;
   state.turnNo = (state.turnNo || 0) + 1;
   addLog(`${playerName(i)}'s turn.`);
 
@@ -1025,7 +1045,8 @@ function townArt(tile) {
 
   const deed = state.deeds[key];
   const owner = deed && deed.owner !== null ? CONFIG.players[deed.owner] : null;
-  const wall = key === 'assay' ? '#B79153' : '#9E7A4F';
+  if (key !== 'assay') return base + shopFront(key, owner);
+  const wall = '#B79153';
   return base +
     `<path d="M6 56 V16 H18 V11 H42 V16 H54 V56 Z" fill="${wall}" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>` +
     '<path d="M6 56 V16 H18 V11 H42 V16 H54 V56 Z" fill="url(#hatch)" opacity=".5"/>' +
@@ -1033,6 +1054,28 @@ function townArt(tile) {
     `<svg x="18" y="18" width="24" height="24" viewBox="0 0 40 40" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON_BODIES[key]}</svg>` +
     `<rect x="25" y="46" width="10" height="10" fill="#3A2C20" stroke="${INK}"/>` +
     (owner ? `<path d="M30 11 V2" stroke="${INK}" stroke-width="1.4"/><path d="M30 2 L44 5 L30 8 Z" fill="${owner.color}" stroke="${INK}" stroke-width="1"/>` : '');
+}
+
+// Each shop has its own colour and roof shape, a big sign with its icon, and its name
+// painted on a board below, so they can be told apart at a glance.
+function shopFront(key, owner) {
+  const b = CONFIG.buildings[key];
+  const outline = `stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"`;
+  const roofs = {
+    false: 'M5 52 V17 H16 V11 H44 V17 H55 V52 Z',                 // stepped false front
+    gable: 'M5 52 V20 L30 5 L55 20 V52 Z',                         // barn
+    dome:  'M5 52 V22 Q5 7 30 7 Q55 7 55 22 V52 Z',               // powder magazine
+    flat:  'M5 52 V12 H55 V52 Z M3 12 H57',                        // flat-roofed office
+    tower: 'M5 52 V20 H20 V6 H40 V20 H55 V52 Z',                   // clock tower
+  };
+  const shape = roofs[b.roof] || roofs.false;
+  return `<path d="${shape}" fill="${b.hue}" ${outline}/>` +
+    `<path d="${shape}" fill="url(#hatch)" opacity=".35"/>` +
+    `<rect x="13" y="17" width="34" height="25" rx="2" fill="#F6ECD6" stroke="${INK}" stroke-width="1.3"/>` +
+    `<svg x="15.5" y="17.5" width="29" height="24" viewBox="0 0 40 40" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICON_BODIES[key]}</svg>` +
+    `<rect x="2" y="47" width="56" height="11" rx="1.5" fill="#1F160E"/>` +
+    `<text x="30" y="55.6" text-anchor="middle" font-family="Georgia, serif" font-size="${b.label.length > 8 ? 6.4 : 7.6}" font-weight="700" letter-spacing=".3" fill="#F6ECD6">${b.label.toUpperCase()}</text>` +
+    (owner ? `<path d="M49 16 V1.5" stroke="${INK}" stroke-width="1.6"/><path d="M49 1.5 L59 4.5 L49 7.5 Z" fill="${owner.color}" stroke="${INK}" stroke-width="1"/>` : '');
 }
 
 function tileArt(tile) {
@@ -1124,29 +1167,30 @@ function minerToken(playerIndex, miner, index) {
 function drawnMiner(col, variant = 0) {
   const ink = '#2A1C12';
   if (variant) {
-    // The second miner: tall stovepipe hat, moustache, striped shirt, shovel and lantern.
+    // The Crew: a different outfit from the first miner. Cream miner's helmet with a lit
+    // lamp, cream shirt with rolled sleeves, overalls in the camp's colour, and a shovel.
     return (
       `<svg viewBox="0 0 30 44" aria-hidden="true">` +
       // shovel held upright on the left
-      `<path d="M5 4 L5 30" stroke="#6B4A2B" stroke-width="1.8" stroke-linecap="round"/>` +
-      `<path d="M2.5 30 H7.5 L7 36 Q5 39 3 36 Z" fill="#8C8F93" stroke="${ink}" stroke-width=".9"/>` +
-      // legs and boots
-      `<path d="M12 30 L11 40 M18 30 L19 40" stroke="#3B3B46" stroke-width="3.4" stroke-linecap="round"/>` +
-      `<path d="M8.5 41 h4.5 M17.5 41 h4.5" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>` +
-      // striped shirt
-      `<path d="M9 17 Q15 14 21 17 L20 31 H10 Z" fill="#F1E4C8" stroke="${ink}" stroke-width="1"/>` +
-      `<path d="M11 17 V31 M14 15.8 V31 M17 15.8 V31 M19.6 17 V31" stroke="${col}" stroke-width="1.6"/>` +
-      `<path d="M9.5 22 H20.5" stroke="${ink}" stroke-width="1.2"/>` +
-      // arms: one on the shovel, one holding a lantern
-      `<path d="M9.5 18 L6 24 M20.5 18 L23 26" stroke="${col}" stroke-width="2.6" stroke-linecap="round" fill="none"/>` +
-      `<path d="M23 26 V28" stroke="${ink}" stroke-width=".8"/><rect x="20.8" y="28" width="4.4" height="5.5" rx="1" fill="#FFD66E" stroke="${ink}" stroke-width=".8"/>` +
-      `<circle cx="23" cy="30.7" r="3.6" fill="#FFD66E" opacity=".35"/>` +
-      // head, moustache and stovepipe hat
-      `<circle cx="15" cy="11.5" r="3.4" fill="#E2B98F" stroke="${ink}" stroke-width=".8"/>` +
-      `<path d="M12.5 13 Q15 12 17.5 13" stroke="#5A3A22" stroke-width="1.3" fill="none" stroke-linecap="round"/>` +
-      `<path d="M10.5 8.3 H19.5" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>` +
-      `<rect x="12" y="1" width="6" height="7.3" fill="#2B2420" stroke="${ink}" stroke-width=".8"/>` +
-      `<rect x="12" y="5.6" width="6" height="1.4" fill="${col}"/>` +
+      `<path d="M5 6 L5 31" stroke="#6B4A2B" stroke-width="1.8" stroke-linecap="round"/>` +
+      `<path d="M2.4 31 H7.6 L7.1 37 Q5 40 2.9 37 Z" fill="#9AA0A6" stroke="${ink}" stroke-width=".9"/>` +
+      // overall legs in the camp colour, heavy boots
+      `<path d="M12 29 L11.5 40 M18 29 L18.5 40" stroke="${col}" stroke-width="3.8" stroke-linecap="round"/>` +
+      `<path d="M8.5 41 h5 M17 41 h5" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>` +
+      // cream shirt, then the overall bib and straps on top
+      `<path d="M8.5 17 Q15 14 21.5 17 L20.5 30 H9.5 Z" fill="#F1E4C8" stroke="${ink}" stroke-width="1"/>` +
+      `<path d="M10.5 21 H19.5 L20 30 H10 Z" fill="${col}" stroke="${ink}" stroke-width=".9"/>` +
+      `<path d="M11 21 L10.5 16.5 M19 21 L19.5 16.5" stroke="${col}" stroke-width="1.6"/>` +
+      `<circle cx="12" cy="22.5" r=".8" fill="#F2C14E"/><circle cx="18" cy="22.5" r=".8" fill="#F2C14E"/>` +
+      // bare forearms (rolled sleeves): one on the shovel, one on the hip
+      `<path d="M8.8 18 L6 24" stroke="#F1E4C8" stroke-width="2.6" stroke-linecap="round"/><path d="M6.6 22.8 L5.4 25" stroke="#E2B98F" stroke-width="2.4" stroke-linecap="round"/>` +
+      `<path d="M21.2 18 L23.5 23 L21 26" stroke="#F1E4C8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M22.7 24.4 L21 26" stroke="#E2B98F" stroke-width="2.4" stroke-linecap="round"/>` +
+      // clean-shaven head under a round miner's helmet with a lamp and its beam
+      `<circle cx="15" cy="11.5" r="3.5" fill="#E2B98F" stroke="${ink}" stroke-width=".8"/>` +
+      `<path d="M10.4 10 Q10.4 4.2 15 4.2 Q19.6 4.2 19.6 10 Z" fill="#EFE6CF" stroke="${ink}" stroke-width=".9"/>` +
+      `<path d="M9.2 10 H20.8" stroke="${ink}" stroke-width="1.5" stroke-linecap="round"/>` +
+      `<path d="M21 6 L29 3 L29 9 Z" fill="#FFE7A0" opacity=".55"/>` +
+      `<rect x="17.4" y="5.3" width="3.6" height="3" rx="1" fill="#FFD66E" stroke="${ink}" stroke-width=".7"/>` +
       `</svg>`);
   }
   return (
@@ -1402,7 +1446,7 @@ function renderSide() {
       ? `<button class="btn${deal ? ' ready' : ''}" data-action="deed" ${deal ? '' : 'disabled'}>${deedLabel}</button>`
       : '',
   ];
-  if (owns(state.current, 'stakes')) buttons.push(`<button class="btn${stakeable ? ' ready' : ''}" data-action="stake" ${stakeable ? '' : 'disabled'} title="One free stake a turn. Only you can mine a staked vein.">${state.stakedThisTurn ? 'Staked this turn' : 'Stake (free)'}</button>`);
+  if (stakeable) buttons.push(`<button class="btn ready" data-action="stake" title="Free. Only you can mine a staked vein.">Stake (free)</button>`);
   if (pullable) buttons.push(`<button class="btn ready" data-action="pull">Pull stake</button>`);
   if (hasPowder) buttons.push(`<button class="btn${state.mode === 'blast' ? ' danger' : ''}" data-action="blast" ${canBlast || state.mode ? '' : 'disabled'}>${state.mode === 'blast' ? 'Cancel blast' : 'Blast'}</button>`);
   buttons.push(`<button class="btn primary${outOfActions && !state.over && !locked ? ' pulse' : ''} end-btn" data-action="end" ${state.over || locked ? 'disabled' : ''}>End turn</button>`);
@@ -1446,15 +1490,7 @@ function eventCard() {
       </div>
     </section>`;
   }
-  return `
-    <section class="card event-card quiet" aria-label="No event">
-      <div class="event-art" style="--tint:#5F7346">${EVENT_ICONS.quiet}</div>
-      <div class="event-body">
-        <p class="eyebrow">Round ${state.round}</p>
-        <h2 class="event-title">All quiet</h2>
-        <p class="event-text">No news from town. A telegraph warns of events a round ahead.</p>
-      </div>
-    </section>`;
+  return '';   // no event and none on the way: show nothing
 }
 
 // Engraved pictures for the event cards, drawn in ink on the card's tinted panel.
@@ -1493,14 +1529,56 @@ function renderTown() {
       const status = owner
         ? `<span class="owned" style="--pc:${owner.color}">P${d.owner + 1}</span><span class="muted small">$${buyoutPrice(d.price)}</span>`
         : `<span class="price">$${d.price}</span>`;
-      return `<div class="shop-item${owner ? ` owned-${d.owner}` : ''}" title="${b.label}: ${b.text}">
-        ${icon(key)}
+      return `<div class="shop-item${owner ? ` owned-${d.owner}` : ''}" style="--hue:${b.hue}" title="${b.label}: ${b.text}">
+        <span class="shop-swatch">${icon(key)}</span>
         <div class="shop-text"><b>${b.label}</b><span class="muted">${b.short}</span></div>
         <div class="shop-status">${status}</div>
       </div>`;
     }).join('');
 }
 
+// The card that pops up when a shop is bought: what its new owner can now do.
+// It closes with its button, or by itself after a few seconds.
+const popupTimer = { id: null, timer: null };
+function closePopup() {
+  state.popup = null;
+  clearTimeout(popupTimer.timer);
+  popupTimer.timer = null;
+}
+function renderPopup() {
+  let el = document.getElementById('popup');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'popup';
+    el.className = 'popup';
+    document.body.appendChild(el);
+  }
+  const pop = state.popup;
+  if (!pop || state.over) { el.hidden = true; el.innerHTML = ''; return; }
+  if (popupTimer.id !== pop.id) {
+    popupTimer.id = pop.id;
+    clearTimeout(popupTimer.timer);
+    const byComputer = pop.buyer === 1 && settings.vsComputer;
+    popupTimer.timer = setTimeout(() => { if (state.popup && state.popup.id === pop.id) { closePopup(); render(); } }, byComputer ? 3500 : 6000);
+  }
+  const b = CONFIG.buildings[pop.shop];
+  const buyer = CONFIG.players[pop.buyer];
+  const you = !(pop.buyer === 1 && settings.vsComputer);
+  const title = (pop.from === null ? `${playerName(pop.buyer)} bought the ${b.label}!` : `${playerName(pop.buyer)} bought out the ${b.label}!`);
+  const lost = pop.from !== null ? `<p class="muted small">${playerName(pop.from)} loses it${pop.shop === 'miner' ? ', and their Crew leaves' : ''}.</p>` : '';
+  el.hidden = false;
+  el.innerHTML = `
+    <div class="popup-card" role="status" style="--hue:${b.hue}; --pc:${buyer.color}">
+      <span class="popup-icon">${icon(pop.shop)}</span>
+      <div>
+        <p class="eyebrow" style="color:${buyer.color}">New ability${you ? '' : ' for the computer'}</p>
+        <h2>${title}</h2>
+        <p>${b.text}</p>
+        ${lost}
+        <button class="btn primary" data-action="closepopup">Got it</button>
+      </div>
+    </div>`;
+}
 function renderOverlay() {
   const el = document.getElementById('overlay');
   if (!state.over) {
@@ -1543,6 +1621,7 @@ function fitBoard() {
   const fit = Math.floor((Math.min(stacked ? availW : Math.min(availH, availW), 2000) - 4 * (N - 1) - 28) / N);
   const tile = Math.max(30, Math.min(100, fit));
   document.documentElement.style.setProperty('--tile', tile + 'px');
+  document.documentElement.style.setProperty('--n', N);
   if (!stacked) cols.forEach(el => { el.style.maxHeight = Math.max(300, availH) + 'px'; });
   else cols.forEach(el => { el.style.maxHeight = ''; });
 }
@@ -1558,6 +1637,7 @@ function render() {
   renderSide();
   renderTown();
   renderOverlay();
+  renderPopup();
   renderMute();
   fitBoard();
 
@@ -1615,9 +1695,9 @@ document.getElementById('board-wrap').addEventListener('focusin', previewBlast);
 
 const ACTIONS = {
   mine, sell, deed: buyDeed, stake, pull: pullStake, blast: toggleBlast, select: selectMiner, end: endTurn,
-  new: askNewGame, endgame: askEndGame, mute: toggleMute, opponent: toggleOpponent,
+  closepopup: closePopup, new: askNewGame, endgame: askEndGame, mute: toggleMute, opponent: toggleOpponent,
 };
-const ALWAYS_ALLOWED = new Set(['new', 'endgame', 'mute', 'opponent']);   // usable even during the computer's turn
+const ALWAYS_ALLOWED = new Set(['new', 'endgame', 'mute', 'opponent', 'closepopup']);   // usable even during the computer's turn
 
 document.addEventListener('click', e => {
   const btn = e.target.closest('[data-action]');

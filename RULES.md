@@ -8,9 +8,10 @@ rival can't pay their wages.
 
 ## The board
 
-- **9×9 grid.** Red Camp (Player 1) is in the top-left corner and Blue Camp (Player 2) in the bottom-right.
+- **11×11 grid.** Red Camp (Player 1) is in the top-left corner and Blue Camp (Player 2) in the bottom-right.
 - The **Assay Office** stands in the centre. Everyone sells ore there; nobody can own it.
-- The **six shops** are dotted along the diagonal from the top-right corner to the bottom-left, so every shop is as far from one camp as from the other. Which shop stands where changes every game, and you'll have to cross the mountain, and your rival's path, to collect them.
+- The **six shops** are scattered across the mountain, in different places every game, at least 4 steps from either camp and never next to another building. They come in three pairs of similar price (Extra Action and Extra Miner, Pick and Mine Cart, Stakes and Dynamite), and each pair stands on two spots mirrored through the centre: if one is nearer your camp, its partner is just as near your rival's.
+- Each shop has its **own colour, roof shape and name board**, so you can tell them apart at a glance.
 - Buildings are always face-up. Every other tile starts face-down: dirt, stone, cave-ins and copper, silver and gold veins. The layout is random but mirrored, so both players get the same mountain.
 - **Gold is never within 3 steps of a camp.** The tiles next to each camp are always dirt.
 
@@ -18,16 +19,17 @@ rival can't pay their wages.
 
 Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 
-| Shop | What the owner gets |
-|---|---|
-| Pick | Mine 2 ore per action instead of 1. |
-| Minecart | Each miner carries 10 ore instead of 4. |
-| Dynamite | One blast per turn (see Dynamite). |
-| Stakes | One free stake a turn: only you can mine a staked vein (see Claims). |
-| Extra Miner | Your second miner. He draws wages like the first. He turns up at your camp and starts work next turn. This is the only way to get a second miner: nobody ever has more than 2. |
-| Extra Action | Each miner gets 4 actions a turn instead of 3. |
+| Shop | Price | What the owner gets |
+|---|---|---|
+| Extra Action | $280 | Each miner gets 4 actions a turn instead of 3. |
+| Extra Miner | $260 | A second miner, the **Crew**. He draws wages like the first, turns up at your camp and starts work next turn. This is the only way to get a second miner: nobody ever has more than 2. |
+| Pick | $220 | Mine 2 ore per action instead of 1. |
+| Mine Cart | $200 | Each miner carries 10 ore instead of 4. |
+| Stakes | $180 | Stake veins, free and as often as you like: only you can mine a staked vein (see Claims). |
+| Dynamite | $160 | One blast per turn (see Dynamite). |
 
-- **Buying a shop:** you can only buy a shop with a miner **standing on its tile**. He uses **1 action** to buy it. An unowned shop costs **$200**.
+- **Buying a shop:** you can only buy a shop with a miner **standing on its tile**. He uses **1 action** to buy it, for the price in the table: stronger shops cost more.
+- When a shop is bought, a **popup** says what the new owner can now do.
 - **Hostile buyout:** if your rival owns it, you can still buy it for **1.5× its price** (rounded up to $5). The money goes **to your rival**, and the shop's price becomes what you paid, so buying back and forth gets dearer every time.
 - **You win** if you own 4 shops **at the start of your turn**. Your rival always gets one full turn to buy one back.
 - Losing a shop loses its upgrade at once. If you lose the Extra Miner shop, your second miner leaves at once, with whatever he carries.
@@ -46,11 +48,11 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 | **Mine** | 1 | Take 1 ore (2 with the Pick) from the vein the miner stands on, if he has room. |
 | **Sell** | 1 | In the Assay Office: sell everything the miner carries. |
 | **Buy shop** | 1 | On a shop's tile: buy it (see above). |
-| **Stake** | free | Stake the vein the miner stands on. Stakes owner only, once a turn, and the miner keeps his action. |
+| **Stake** | free | Stake the vein the miner stands on. Stakes owner only, as often as you like, and the miner keeps his action. The button only appears on a vein that isn't staked yet. |
 | **Pull stake** | 1 | Pull up the rival's stake on the vein the miner stands on, so it can be mined. |
 | **Blast** | 1 | Use Dynamite (Dynamite owner only). |
 
-- On the board, a **boot print** marks a tile you can walk to, a **pick** a tile you can dig, and a ring with an arrow over his head marks the miner you have selected. Each miner has a name (Red: Jed and Clem; Blue: Hank and Abe) and a badge with his initial (round for Player 1, square for Player 2). The second miner looks different: stovepipe hat, striped shirt, shovel and lantern. The player cards on the left show each miner's load as a bar with one slot per ore he can carry, coloured by metal, and what it would sell for now. Shops show a tag: the owner (P1 or P2) or the price.
+- On the board, a **boot print** marks a tile you can walk to, a **pick** a tile you can dig, and a ring with an arrow over his head marks the miner you have selected. Your first miner has a name (Jed for Red, Hank for Blue); your second miner is the **Crew**. Each wears a badge with his initial (round for Player 1, square for Player 2). The Crew wears a different outfit: a miner's helmet with a lamp, cream shirt and overalls in the camp colour, with a shovel. The player cards on the left show each miner's load as a bar with one slot per ore he can carry, coloured by metal, and what it would sell for now. Shops show a tag: the owner (P1 or P2) or the price.
 - A miner carries **4 ore**, or **10** with the Minecart. Ore is only money once it's sold at the Assay Office. Camps don't buy ore.
 
 ## The shared market
@@ -62,7 +64,7 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 
 ## Claims
 
-- The Stakes owner can **stake** one vein a turn for free, with a miner standing on it. Staking doesn't use up the miner's action.
+- The Stakes owner can **stake** any face-up vein a miner stands on, for free and as many as they like. Staking doesn't use up the miner's action.
 - **Nobody else can mine a staked vein.** A rival miner standing on it must first spend **1 action** to pull the stake up.
 - Staked veins show a flag in the owner's colour.
 - Stakes belong to the Stakes shop: if it changes hands, every stake changes hands too.
@@ -87,7 +89,7 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 
 ## Events
 
-- In about **1 round in 7**, a **telegraph** announces an event. It starts next round and lasts **2 rounds**, so you can plan for it. Only one event is in play or announced at a time.
+- In about **1 round in 7**, a **telegraph** announces an event. It starts next round and lasts **2 rounds**, so you can plan for it. Only one event is in play or announced at a time. When there's no event and none announced, no event card is shown.
 - Events affect the shared market price.
 
 | Event | Effect |
