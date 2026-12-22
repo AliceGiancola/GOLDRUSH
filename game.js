@@ -24,7 +24,7 @@ const CONFIG = {
 
   autoEndDelay: 0,        // ms after a player's last action before the turn ends on its own (0 = at once)
   blastRange: 2,
-  blastPush: 3,           // a blast throws rival miners this many tiles; the blaster picks which way
+  blastPush: 2,           // a blast throws rival miners this many tiles; the blaster picks which way
   dynamiteRecharge: 5,    // after a blast, the owner's turns until the next one (5: every fifth turn)
   goldMinDistance: 5,     // gold is never closer than this many steps to a camp
 
@@ -63,7 +63,7 @@ const CONFIG = {
     // a softer red for Dynamite, Lemon Curd, Bubblegum, Periwinkle).
     pick:     { label: 'Pick',         price: 350, hue: '#25533F', short: 'Half the time, mine 2', text: 'Each time you mine, a 50% chance of 2 ore instead of 1.' },
     cart:     { label: 'Mine Cart',    price: 350, hue: '#C9D763', short: 'Carry 10 ore',          text: 'Each miner carries 10 ore.' },
-    dynamite: { label: 'Dynamite',     price: 350, hue: '#F0884E', short: 'Blast every 5th turn',  text: 'Every 5th turn, blast a 3×3 area near a miner. Rivals caught in it are thrown 3 tiles, wherever you choose, and drop half their ore.' },
+    dynamite: { label: 'Dynamite',     price: 350, hue: '#F6967C', short: 'Blast every 5th turn',  text: 'Every 5th turn, blast a 3×3 area near a miner. Rivals caught in it are thrown 2 tiles, wherever you choose, and drop half their ore.' },
     lamp:     { label: 'Prospector’s Lamp', price: 350, hue: '#FADD8B', short: 'See hidden ore nearby', text: 'Your miners see a glint on unexplored ground that hides ore, up to 2 tiles away: not which metal, just that something is there.' },
     miner:    { label: 'Extra Miner',  price: 350, hue: '#E9B0C8', short: 'Hire a crew',           text: 'A second miner, the Crew, joins you at camp. He’s pricey: $20 a round in wages.' },
     action:   { label: 'Extra Action', price: 350, hue: '#A0B3F5', short: '4 actions per miner',   text: '4 actions per miner each turn.' },  },
@@ -108,7 +108,7 @@ const IT = {
     assay:    { label: 'Ufficio del Saggio', text: 'Qui si vende il minerale. Ogni vendita abbassa il prezzo di quel metallo per entrambi. È a prova di esplosione: la dinamite non può colpire un minatore qui.' },
     pick:     { label: 'Piccone', short: 'Metà delle volte, scavi 2', text: 'Ogni volta che estrai, 50% di probabilità di ottenere 2 minerali invece di 1.' },
     cart:     { label: 'Carrello', short: 'Trasporta 10 minerali', text: 'Ogni minatore trasporta 10 minerali.' },
-    dynamite: { label: 'Dinamite', short: 'Esplosione ogni 5 turni', text: 'Ogni 5 turni, fai esplodere un\u2019area 3×3 vicino a un minatore. I rivali presi nell\u2019esplosione vengono lanciati a 3 caselle, dove scegli tu, e perdono metà del loro minerale.' },
+    dynamite: { label: 'Dinamite', short: 'Esplosione ogni 5 turni', text: 'Ogni 5 turni, fai esplodere un\u2019area 3×3 vicino a un minatore. I rivali presi nell\u2019esplosione vengono lanciati a 2 caselle, dove scegli tu, e perdono metà del loro minerale.' },
     lamp:     { label: 'Lampada del Cercatore', short: 'Vedi il minerale nascosto', text: 'I tuoi minatori vedono un luccichio sul terreno inesplorato che nasconde minerale, fino a 2 caselle di distanza: non quale metallo, solo che c\u2019è qualcosa.' },
     miner:    { label: 'Minatore Extra', short: 'Assumi una squadra', text: 'Un secondo minatore, la Squadra, ti raggiunge al campo. Costa caro: $20 di paga per round.' },
     action:   { label: 'Azione Extra', short: '4 azioni per minatore', text: '4 azioni per minatore a ogni turno.' },
@@ -604,6 +604,8 @@ function buyDeed() {
   }
   // Tell everyone what the new owner can now do.
   showPopup({ kind: 'shop', shop: deal.shop, buyer: state.current, from });
+  // A 4th shop wins at the start of the buyer's next turn: warn the rival while they can still act.
+  if (deedsOwned(state.current) >= CONFIG.deedsToWin) showPopup({ kind: 'warn', player: state.current });
   const m = selectedMiner();
   fx.sound('deed');
   fx.tile(m.r, m.c, 'grow');
@@ -1953,7 +1955,8 @@ function renderPopup() {
     popupTimer.id = pop.id;
     clearTimeout(popupTimer.timer);
     const byComputer = pop.kind === 'shop' && pop.buyer === 1 && settings.vsComputer;
-    popupTimer.timer = setTimeout(() => { if (ui.popup && ui.popup.id === pop.id) { closePopup(); render(); } }, byComputer ? 3500 : 6000);
+    if (pop.kind !== 'warn')   // the warning stays until it's read
+      popupTimer.timer = setTimeout(() => { if (ui.popup && ui.popup.id === pop.id) { closePopup(); render(); } }, byComputer ? 3500 : 6000);
   }
   if (pop.kind === 'net') {
     el.hidden = false;
@@ -2041,6 +2044,25 @@ function renderPopup() {
         <p class="eyebrow">${tr(`Event · ${pop.rounds} rounds`, `Evento · ${pop.rounds} round`)}</p>
         <h2>${evTitle(pop.event)}</h2>
         <p>${evText(pop.event)}</p>
+        <button class="btn primary" data-action="closepopup">${tr('Got it', 'Ho capito')}</button>
+      </div>
+    </div>`;
+    return;
+  }
+  if (pop.kind === 'warn') {
+    // Online or against the computer, the buyer is told they're about to win; everyone else is warned.
+    const mine = (net.role || settings.vsComputer) && isMe(pop.player);
+    const who = playerName(pop.player), rival = playerName(1 - pop.player), n = CONFIG.deedsToWin;
+    el.hidden = false;
+    el.innerHTML = `
+    <div class="popup-card warn-card" role="alert" style="--hue:#A8321E; --pc:#A8321E">
+      <span class="popup-icon warn-icon" aria-hidden="true">!</span>
+      <div>
+        <p class="eyebrow" style="color:#A8321E">${tr('Warning', 'Attenzione')}</p>
+        <h2>${mine ? tr(`You own ${n} shops!`, `Possiedi ${n} negozi!`) : tr(`${who} owns ${n} shops!`, `${who} possiede ${n} negozi!`)}</h2>
+        <p>${mine
+          ? tr(`You win at the start of your next turn, unless ${rival} buys one back first.`, `Vinci all\u2019inizio del tuo prossimo turno, a meno che ${rival} non ne ricompri uno prima.`)
+          : tr(`${who} wins at the start of their next turn. Buy back one of their shops on your turn to stop them.`, `${who} vince all\u2019inizio del suo prossimo turno. Ricompra uno dei suoi negozi nel tuo turno per fermarlo.`)}</p>
         <button class="btn primary" data-action="closepopup">${tr('Got it', 'Ho capito')}</button>
       </div>
     </div>`;
@@ -2371,8 +2393,8 @@ const TUTORIAL = [
     text: 'Walk onto a shop on the board and press Buy ($350): its upgrade is yours. A shop your rival owns costs double, paid to them. Tap any shop to see what it does.',
     it: ['Compra i negozi', 'Cammina su un negozio sul tabellone e premi Compra ($350): il suo potenziamento è tuo. Un negozio del rivale costa il doppio, pagato a lui. Tocca un negozio per vedere cosa fa.'] },
   { at: () => '#shop [data-shop="dynamite"]', title: 'Dynamite',
-    text: 'Its owner can blast every 5th turn: tap a tile to aim, choose where rival miners land (3 tiles away), then Detonate. They drop half their ore.',
-    it: ['Dinamite', 'Chi la possiede può far esplodere ogni 5 turni: tocca una casella per mirare, scegli dove atterrano i minatori rivali (a 3 caselle), poi Detona. Perdono metà del loro minerale.'] },
+    text: 'Its owner can blast every 5th turn: tap a tile to aim, choose where rival miners land (2 tiles away), then Detonate. They drop half their ore.',
+    it: ['Dinamite', 'Chi la possiede può far esplodere ogni 5 turni: tocca una casella per mirare, scegli dove atterrano i minatori rivali (a 2 caselle), poi Detona. Perdono metà del loro minerale.'] },
   { at: () => '#players .wages', title: 'Wages',
     text: 'Paid every round: $5 for your miner, $20 more with a second one. If you can’t pay, you lose.',
     it: ['Paghe', 'Si pagano ogni round: $5 per il tuo minatore, $20 in più con un secondo. Se non puoi pagare, perdi.'] },

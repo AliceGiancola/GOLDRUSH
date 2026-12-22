@@ -595,6 +595,8 @@ button { font-family: inherit; cursor: pointer; }
 .popup-card .btn { min-height: 34px; padding: 0 18px; margin-top: 4px; }
 .popup-icon { flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 6px; background: var(--hue); border: 2px solid var(--ink); }
 .popup-icon svg { width: 52px; height: 52px; background: #F6ECD6; border-radius: 4px; }
+.popup-icon.warn-icon { color: #F6ECD6; font: 700 44px/1 var(--display); }
+.warn-card { border-color: #A8321E; }
 @keyframes popup-in { from { transform: scale(.7); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .popup-card { animation: none; } }
 /* ---------- tutorial: a card at the bottom, and a glow on what it talks about */
