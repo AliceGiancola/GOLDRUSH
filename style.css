@@ -266,7 +266,7 @@ button { font-family: inherit; cursor: pointer; }
 .land { position: absolute; inset: 14%; z-index: 5; border-radius: 50%; border: 3px solid var(--pc); box-shadow: 0 0 0 2px #FFF6DD, inset 0 0 0 2px #FFF6DD; pointer-events: none; animation: land-pulse 1s ease-in-out infinite; }
 @keyframes land-pulse { 50% { transform: scale(.85); } }
 /* Other places the blaster could throw that rival instead: faint, still, tappable. */
-.land.alt { border: 2px dashed var(--pc); opacity: .7; animation: none; box-shadow: 0 0 0 1px #FFF6DD; }
+.land.alt { inset: 28%; border: 2px solid var(--pc); opacity: .55; animation: none; box-shadow: 0 0 0 1px #FFF6DD; }
 .blasting .tile:has(.land.alt) { cursor: pointer; }
 .detonate-btn { font-weight: 700; }
 /* The Prospector's Lamp: a glint over hidden ore, seen only by its owner. */
@@ -846,3 +846,4 @@ button { font-family: inherit; cursor: pointer; }
 .credits dt { font-family: var(--label); font-size: 12px; letter-spacing: 1px; color: var(--ink-soft); padding-top: 2px; }
 .credits dd { margin: 0; }
 @media (max-width: 960px) { .credits { font-size: 12px; gap: 3px 8px; } .credits dt { font-size: 10px; } }
+.credits a { color: inherit; text-decoration-color: rgba(58, 39, 25, .45); text-underline-offset: 2px; }

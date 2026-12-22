@@ -10,7 +10,7 @@ rival can't pay their wages.
 
 - **11×11 grid.** Red Camp (the first player) is in the top-left corner and Blue Camp (the second) in the bottom-right.
 - The **Assay Office** stands in the centre. Everyone sells ore there; nobody can own it. It is a **blast-free zone**: while you aim a blast it and both camps are marked **SAFE**.
-- The **six shops** are scattered across the mountain, in different places every game, at least 4 steps from either camp and never next to another building. They come in three pairs (Extra Action and Extra Miner, Pick and Prospector's Lamp, Mine Cart and Dynamite), and each pair stands on two spots mirrored through the centre: if one is nearer your camp, its partner is just as near your rival's.
+- The **six shops** are scattered across the mountain, in different places every game, at least 4 steps from either camp, **never on the outer edge** of the board, never next to another building, and **never more than 2 in any 4×4 block** of tiles. They come in three pairs (Extra Action and Extra Miner, Pick and Prospector's Lamp, Mine Cart and Dynamite), and each pair stands on two spots mirrored through the centre: if one is nearer your camp, its partner is just as near your rival's.
 - Each shop is a **block of its own colour** with its icon and name, standing on the dirt, so you can tell them apart at a glance.
 - Buildings are always face-up. Every other tile starts face-down: dirt, stone and copper, silver and gold veins. There are no cave-ins. The layout is random but mirrored, so both players get the same mountain.
 - **Ore is scarce, and the dearer the metal the scarcer:** the 112 open tiles hold 66 dirt, 24 stone, **14 copper, 6 silver and 2 gold** veins (7 copper to 3 silver to 1 gold).

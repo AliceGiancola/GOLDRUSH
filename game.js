@@ -17,6 +17,7 @@ const CONFIG = {
 
   // Shops: buying one gives its owner that shop's upgrade. Own enough to win.
   shopMinDistance: 4,     // shops stand at least this many steps from either camp
+  shopCrowd: { size: 4, max: 2 },   // at most 2 shops in any 4×4 block of tiles; never on the outer edge
   buyoutFactor: 2,        // buying a shop from your rival costs this × its price, paid to them
   deedsToWin: 4,
 
@@ -161,18 +162,29 @@ function placeBuildings() {
   const mirror = ({ r, c }) => ({ r: N - 1 - r, c: N - 1 - c });
   const fromCamp = ({ r, c }) => Math.min(r + c, 2 * (N - 1) - r - c);
   const near = (a, b) => Math.abs(a.r - b.r) <= 1 && Math.abs(a.c - b.c) <= 1;
+  // No 4×4 block of tiles may hold more than 2 shops (CONFIG.shopCrowd), so they stay spread out.
+  const crowded = spots => {
+    const k = CONFIG.shopCrowd.size;
+    for (let r0 = 0; r0 + k <= N; r0++) for (let c0 = 0; c0 + k <= N; c0++) {
+      if (spots.filter(s => s.r >= r0 && s.r < r0 + k && s.c >= c0 && s.c < c0 + k).length > CONFIG.shopCrowd.max) return true;
+    }
+    return false;
+  };
   for (;;) {
     const taken = [{ r: mid, c: mid }];
     const places = { assay: { r: mid, c: mid } };
+    const shops = [];   // the shop spots so far (the Assay Office does not count as a shop)
     let ok = true;
     for (const pair of shuffle(SHOP_PAIRS.map(p => [...p]))) {
       let spot = null;
       for (let tries = 0; tries < 200 && !spot; tries++) {
-        const p = { r: Math.floor(Math.random() * N), c: Math.floor(Math.random() * N) };
+        // Never on the outer edge of the board.
+        const p = { r: 1 + Math.floor(Math.random() * (N - 2)), c: 1 + Math.floor(Math.random() * (N - 2)) };
         const q = mirror(p);
         if (p.r === q.r && p.c === q.c) continue;
         if (fromCamp(p) < CONFIG.shopMinDistance || near(p, q)) continue;
         if (taken.some(t => near(t, p) || near(t, q))) continue;
+        if (crowded([...shops, p, q])) continue;
         spot = p;
       }
       if (!spot) { ok = false; break; }
@@ -180,6 +192,7 @@ function placeBuildings() {
       places[a] = spot;
       places[b] = mirror(spot);
       taken.push(spot, mirror(spot));
+      shops.push(spot, mirror(spot));
     }
     if (ok) return places;
   }
@@ -1791,8 +1804,8 @@ function renderTown() {
 // Who made the pictures, sounds and music (some licences ask for this credit).
 const CREDITS = [
   ['Pictures', '<i>Worlds Without End</i> icon pack (Compact edition)'],
-  ['Sound effects', '<i>Free Fantasy Strategy SFX</i> by Shmank; <i>Cute &amp; Cozy UI Audio</i> by Case Portman Audio'],
-  ['Music', '<i>A Town that Says Y\'all</i> and <i>Song 2</i>'],
+  ['Sound effects', '<a href="https://shmank.itch.io/free-fantasy-strategy-sound-effects" target="_blank" rel="noopener"><i>Free Fantasy Strategy SFX</i></a> by Shmank; <a href="https://caseportman.itch.io/cute-cozy-ui-sfx-free-sample-pack" target="_blank" rel="noopener"><i>Cute &amp; Cozy UI SFX</i></a> by Case Portman Audio'],
+  ['Music', '<a href="https://soopurkul.itch.io/minstrels-tales-the-barren-lands" target="_blank" rel="noopener"><i>Minstrel\'s Tales: The Barren Lands</i></a> by soopurkul'],
   ['Textures', 'Dark rich soil, muddy trail and mineral stone textures; old paper card'],
 ];
 function showCredits() {
