@@ -29,12 +29,12 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 
 | Shop | Price | What the owner gets |
 |---|---|---|
-| Extra Action | $350 | Each miner gets 4 actions a turn instead of 3. |
-| Extra Miner | $350 | A second miner, the **Crew**. He's expensive to keep: **$20 a round** in wages (your first miner costs $5). He turns up at your camp and starts work next turn. This is the only way to get a second miner: nobody ever has more than 2. |
-| Pick | $350 | Each Mine has a **50% chance** of bringing up 2 ore instead of 1. |
-| Mine Cart | $350 | Each miner carries 10 ore instead of 4. If you lose it, each miner keeps 4 random ore of what he carries. |
-| Prospector's Lamp | $350 | Your miners see a **glint** on face-down tiles that hide ore (not which metal), up to 2 tiles away (see The Prospector's Lamp). |
-| Dynamite | $350 | A blast every 5th turn that throws rival miners 3 tiles, wherever you choose, and makes them drop half their ore (see Dynamite). |
+| Clockmaker (extra action) | $350 | Each miner gets 4 actions a turn instead of 3. |
+| Hiring Hall (a second miner) | $350 | A second miner, the **Crew**. He's expensive to keep: **$20 a round** in wages (your first miner costs $5). He turns up at your camp and starts work next turn. This is the only way to get a second miner: nobody ever has more than 2. |
+| Blacksmith (a better pick) | $350 | Each Mine has a **50% chance** of bringing up 2 ore instead of 1. |
+| Wagon Works (a mine cart) | $350 | Each miner carries 10 ore instead of 4. If you lose it, each miner keeps 4 random ore of what he carries. |
+| Surveyor's Office (a prospector's lamp) | $350 | Your miners see a **glint** on face-down tiles that hide ore (not which metal), up to 2 tiles away (see The Surveyor's Office). |
+| Powder House (dynamite) | $350 | A blast every 5th turn that throws rival miners 3 tiles, wherever you choose, and makes them drop half their ore (see The Powder House). |
 
 - **Buying a shop:** you can only buy a shop with a miner **standing on its tile**. He uses **1 action** to buy it, for the price in the table: every shop starts at $350.
 - When a shop is bought, a **popup** says what the new owner can now do.
@@ -42,12 +42,12 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 - **The shop list works like a row of switches.** A shop nobody owns fills its whole row. Once bought, it slides into its owner's half (the left for Player 1, the right for Player 2), the groove beside it turns the owner's colour, and it shows its name and buy-out price. Owned shops move to the top of the list, the dearest first.
 - **Hostile buyout:** if your rival owns it, you can still buy it for **double its price**. The money goes **to your rival**, and the shop's price becomes what you paid, so buying back and forth gets dearer every time.
 - **You win** if you own 4 shops **at the start of your turn**. Your rival always gets one full turn to buy one back, and a **warning** pops up the moment you buy your 4th shop, telling them so. It stays until they close it.
-- Losing a shop loses its upgrade at once. If you lose the Extra Miner shop, your second miner leaves at once, with whatever he carries.
+- Losing a shop loses its upgrade at once. If you lose the Hiring Hall, your second miner leaves at once, with whatever he carries.
 
 ## Turns and actions
 
 - The first player takes a turn, then the second. That makes one round.
-- **Each miner has 3 actions per turn** of his own (4 with Extra Action). Choose which miner acts with the **miner tabs** in the panel at the top right (clicking the board never changes it). When a miner runs out of actions, the other one is chosen for you.
+- **Each miner has 3 actions per turn** of his own (4 with the Clockmaker). Choose which miner acts with the **miner tabs** in the panel at the top right (clicking the board never changes it). When a miner runs out of actions, the other one is chosen for you.
 - When all your miners have used their actions, **the turn ends by itself straight away**. To give up the rest of your actions early, click **Abandon turn**.
 - **One miner to a tile.** You can't walk onto a tile where any miner, yours or your rival's, is standing. The Assay Office and the camps are the exceptions: any number of miners can share them.
 
@@ -55,10 +55,10 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 |---|---|---|
 | **Move** | 1 | Step to a neighbouring face-up tile that isn't stone and has nobody on it. You can't enter your rival's camp. |
 | **Dig** | 1 | Flip a face-down neighbouring tile. Stone needs a second dig. |
-| **Mine** | 1 | Take 1 ore (with the Pick, half the time 2) from the vein the miner stands on, if he has room. |
+| **Mine** | 1 | Take 1 ore (with the Blacksmith, half the time 2) from the vein the miner stands on, if he has room. |
 | **Sell** | 1 | In the Assay Office: sell everything the miner carries. |
 | **Buy shop** | 1 | On a shop's tile: buy it (see above). |
-| **Blast** | 1 | Use Dynamite (Dynamite owner only): aim, then Detonate. |
+| **Blast** | 1 | Use dynamite (Powder House owner only): aim, then Detonate. |
 
 - On the board, a small **dot** marks a tile you can walk to, a small **ring** a tile you can dig, and a ring with an arrow over his head marks the miner you have selected. Your first miner is the **Miner**; your second is the **Crew**. The Crew wears a different outfit: a miner's helmet with a lamp, cream shirt and overalls in the camp colour, with a shovel. The player cards on the left show each miner's load as a bar with one slot per ore he can carry, coloured by metal, and what it would sell for now. The panel on the right turns red or blue for whoever's turn it is. Every shop tile always shows its price: what it costs, or once bought, its buyout price on a tag in the owner's colour. In the shop list on the right, an owned shop has a thick border in its owner's colour.
 - The miners are animated: they breathe gently while they wait, rock slightly when they walk, and lean into a swing when they dig or mine.
@@ -71,15 +71,15 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 - Prices never fall below 40% of the starting price. At the end of each round, each price recovers by one step (copper +$5, silver +$8, gold +$14), up to its starting price.
 - Sell first, or flood the market just before your rival arrives.
 
-## The Prospector's Lamp
+## The Surveyor's Office
 
-- The Lamp's owner sees a **glint** on every face-down tile that hides ore and is **within 2 steps** of one of their miners. The glint only says **there is ore**: every glint looks the same, so you can't tell copper from gold until you dig. The tile stays face-down until it is dug.
+- The Surveyor's Office's owner sees a **glint** on every face-down tile that hides ore and is **within 2 steps** of one of their miners. The glint only says **there is ore**: every glint looks the same, so you can't tell copper from gold until you dig. The tile stays face-down until it is dug.
 - Only the owner sees the glints. Online, each player sees only their own. Against the computer you never see its glints. On a shared screen they show only on the owner's turn.
-- If the Lamp changes hands, so do the glints.
+- If the Surveyor's Office changes hands, so do the glints.
 
-## Dynamite
+## The Powder House
 
-- The Dynamite owner may blast **once every 5 turns**: after a blast, the button counts down "Blast in 4", "Blast in 3", "Blast in 2", "Blast in 1", and it is ready again on your fifth turn. Both player cards show the countdown too ("Blast in 4" … "Blast ready"). To blast, click **Blast**, then **tap a tile** up to 2 steps from the selected miner to aim. Nothing blows yet: the 3×3 area is marked, and a **solid ring** shows where each rival miner would land (dots mark the way). Tap another tile to aim again, then press **Detonate!** (it appears on the board, right by the area), or **Cancel blast**. Once placed, the area stays put until you tap another tile. The 3×3 area is flipped face-up and stone is cleared.
+- The Powder House owner may blast **once every 5 turns**: after a blast, the button counts down "Blast in 4", "Blast in 3", "Blast in 2", "Blast in 1", and it is ready again on your fifth turn. Both player cards show the countdown too ("Blast in 4" … "Blast ready"). To blast, click **Blast**, then **tap a tile** up to 2 steps from the selected miner to aim. Nothing blows yet: the 3×3 area is marked, and a **solid ring** shows where each rival miner would land (dots mark the way). Tap another tile to aim again, then press **Detonate!** (it appears on the board, right by the area), or **Cancel blast**. Once placed, the area stays put until you tap another tile. The 3×3 area is flipped face-up and stone is cleared.
 - Rival miners caught in the blast are **always thrown exactly 3 tiles** and **drop a random half of the ore they carry** (rounded up, so a miner with 1 ore loses it). **You choose where they land:** they can go in any of the 8 directions (sides and corners), and **faint rings** show every other spot 3 tiles away they could land on. Tap one to throw them there instead. At first the solid ring is straight away from the blast's centre (away from your miner if they stood on the centre).
 - **Face-down ground doesn't stop them:** they tumble across it and uncover it, smashing any stone hidden there. The board's edge, face-up stone, your camp and other miners do: a direction that is blocked before 3 tiles can't be chosen. Only if every direction is blocked early are they thrown as far as they can go.
 - A thrown miner sees the ground he lands on (see What you know); the blaster doesn't.
@@ -112,7 +112,7 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 ## Rumours
 
 - Every **14 to 20 rounds** (the first after 14 to 20 rounds too), word spreads of a gold strike somewhere on the mountain: a **random 3×3 patch** with at least **3 face-down tiles**. The popup and banner name roughly where it is (for example "the north-east" or "the middle").
-- The rumour is true, **while it lasts**: up to **2 face-down dirt or stone tiles** in the patch hide **gold**. Nobody is told which tiles: dig to find them, or use the Prospector's Lamp.
+- The rumour is true, **while it lasts**: up to **2 face-down dirt or stone tiles** in the patch hide **gold**. Nobody is told which tiles: dig to find them, or use the Surveyor's Office.
 - A popup announces it, a **banner** at the top shows it for **7 rounds**, and the patch is outlined on the board with a **thin gold line**.
 - When the rumour fades, the frame goes. Gold that was dug up stays. Gold still face-down **goes back to the dirt or stone it was**, so the ground there is ordinary again.
 - A rumour can run at the same time as an event.
@@ -125,7 +125,7 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 
 - **Everything fits on one screen, with no scrolling**, on a computer or a phone. On a wide screen the board fills the height between the two side columns; if a side column is too tall for the window, it's shrunk to fit. On a phone the game is one compact column: the two players side by side, the board, the turn's buttons, a row of shop pictures and the ore prices on one line.
 - Events show a picture in the banner (on a phone, just the picture and the rounds left).
-- **Backing music:** two tracks play one after the other, for ever, each fading into the next. The **♪** button at the top turns the music on and off; the speaker button turns the sound effects on and off. The two buttons work and look the same: the icon when on, faded with a slash when off. Both are remembered for next time. The music starts on your first click (browsers don't allow sound before that).
+- **Backing music:** two tracks play one after the other, for ever, each fading into the next. The **lute** button at the top turns the music on and off; the **bell** button turns the sound effects on and off. The two buttons work and look the same: the icon when on, faded with a slash when off. Both are remembered for next time. The music starts on your first click (browsers don't allow sound before that).
 - **Sound effects:** digging, hitting stone and mining ore use recorded sounds from the Free Fantasy Strategy SFX pack (by Shmank); selling and buying a shop use the Sell and Purchase sounds from the Cute & Cozy UI Audio sample by **Case Portman Audio**. The other sounds are made by the game.
 - **Credits:** the **Credits** button at the top (© on a phone) lists who made the pictures, sounds, music and textures.
 - **Language:** the **IT** button at the top switches the whole game to Italian (and then reads **EN**, to switch back). The choice is remembered for next time. Online, each player picks their own language.
@@ -157,8 +157,8 @@ Names are remembered for next time. **New game** at the top of the screen opens 
 The computer plays by the same rules and sees the same board. It:
 - mines the nearest vein and sells at the Assay Office when its load is full, or when the sale would let it buy a shop;
 - heads for the cheapest shop it doesn't own as soon as it can afford it with some cash to spare for wages, including buyouts (it only takes on the Crew with 8 rounds of his wages saved);
-- blasts your miner when he's carrying 3 or more ore in range, if it owns the Dynamite (throwing him 3 tiles straight away from the blast);
-- digs towards ore its Prospector's Lamp shows, if it owns the Lamp;
+- blasts your miner when he's carrying 3 or more ore in range, if it owns the Powder House (throwing him 3 tiles straight away from the blast);
+- digs towards ore the Surveyor's Office shows it, if it owns it;
 - follows a rumour when it has no vein close by.
 
 ## Artwork

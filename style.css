@@ -42,8 +42,8 @@
   --tile: clamp(36px, min(calc((100vh - 185px) / var(--n) - 4px), calc((100vw - 720px) / var(--n))), 100px);
   --display: 'GoldRush', Georgia, serif;
   --heading: 'GoldRush', Georgia, serif;   /* the accent: headings, names, titles */
-  --label: 'Bitter', Georgia, serif;      /* one font for all the text */
-  --body: 'Bitter', Georgia, serif;
+  --label: 'Crimson Pro', Georgia, serif;      /* one font for all the text */
+  --body: 'Crimson Pro', Georgia, serif;
 
   /* paper grain */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .24 0 0 0 0 .1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -455,6 +455,10 @@ button { font-family: inherit; cursor: pointer; }
 .btn.icon-btn { width: 40px; padding: 0; display: grid; place-items: center; }
 .btn.icon-btn svg { width: 22px; height: 22px; }
 .btn.icon-btn.audio-off { background: rgba(241, 227, 195, .55); }   /* sound or music off: the button looks switched off */
+.audio-pic { position: relative; width: 24px; height: 24px; display: block; }
+.audio-pic img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.audio-off .audio-pic img { opacity: .4; }
+.btn.icon-btn .audio-pic svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .thinking { font-family: var(--label); font-size: 14px; color: var(--pc); }
 .thinking::after { content: '…'; display: inline-block; animation: dots 1.2s steps(4) infinite; width: 1.2em; text-align: left; overflow: hidden; vertical-align: bottom; }
 @keyframes dots { from { width: 0; } to { width: 1.2em; } }
@@ -770,6 +774,7 @@ button { font-family: inherit; cursor: pointer; }
   .btn.small-btn { min-height: 28px; font-size: 12px; padding: 0 6px; }
   .btn.icon-btn { width: 30px; }
   .btn.icon-btn svg { width: 18px; height: 18px; }
+  .audio-pic { width: 19px; height: 19px; }
   /* events: the picture and the rounds left (tap for the card) */
   .event-slot { height: 32px; gap: 4px; flex: 1 1 auto; }
   .event-banner { height: 30px; padding: 1px 6px 1px 2px; border-left-width: 4px; gap: 4px; box-shadow: none; animation: none; }
@@ -896,7 +901,7 @@ button { font-family: inherit; cursor: pointer; }
 .lobby-sub .orn::after { content: ''; position: absolute; top: -3px; width: 6px; height: 6px; background: #B08324; transform: rotate(45deg); }
 .lobby-sub .orn:first-child::after { right: -3px; }
 .lobby-sub .orn:last-child::after { left: -3px; }
-/* Start screen: the same pairing as the game: GoldRush for the headings, Bitter for the rest. */
+/* Start screen: the same pairing as the game: GoldRush for the headings, Crimson Pro for the rest. */
 .lobby-card .field, .lobby-card .field-label, .lobby-card .code-label { font-family: var(--heading); font-size: 18px; color: var(--ink); }
 .lobby-card .field input { text-align: center; font-size: 19px; }
 .lobby .segs .btn.seg { min-height: 66px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 6px 4px; line-height: 1.1; }

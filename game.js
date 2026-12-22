@@ -61,12 +61,12 @@ const CONFIG = {
     // price: what the shop costs at first: every shop starts at $350.
     // hue: the shop's own colour, from the palette in the team's GR2 folder (Forest, Limeade,
     // a softer red for Dynamite, Lemon Curd, Bubblegum, Periwinkle).
-    pick:     { label: 'Pick',         price: 350, hue: '#79AE84', short: 'Half the time, mine 2', text: 'Each time you mine, a 50% chance of 2 ore instead of 1.' },
-    cart:     { label: 'Mine Cart',    price: 350, hue: '#D9E37E', short: 'Carry 10 ore',          text: 'Each miner carries 10 ore.' },
-    dynamite: { label: 'Dynamite',     price: 350, hue: '#F79A80', short: 'Blast every 5th turn',  text: 'Every 5th turn, blast a 3×3 area near a miner. Rivals caught in it are thrown 3 tiles, wherever you choose, and drop half their ore.' },
-    lamp:     { label: 'Prospector’s Lamp', price: 350, hue: '#FBE3A0', short: 'See hidden ore nearby', text: 'Your miners see a glint on unexplored ground that hides ore, up to 2 tiles away: not which metal, just that something is there.' },
-    miner:    { label: 'Extra Miner',  price: 350, hue: '#E8AED0', short: 'Hire a crew',           text: 'A second miner, the Crew, joins you at camp. He’s pricey: $20 a round in wages.' },
-    action:   { label: 'Extra Action', price: 350, hue: '#7EB0EE', short: '4 actions per miner',   text: '4 actions per miner each turn.' },  },
+    pick:     { label: 'Blacksmith',   price: 350, hue: '#79AE84', short: 'Half the time, mine 2', text: 'Each time you mine, a 50% chance of 2 ore instead of 1.' },
+    cart:     { label: 'Wagon Works',  price: 350, hue: '#D9E37E', short: 'Carry 10 ore',          text: 'Each miner carries 10 ore.' },
+    dynamite: { label: 'Powder House', price: 350, hue: '#F79A80', short: 'Blast every 5th turn',  text: 'Every 5th turn, blast a 3×3 area near a miner. Rivals caught in it are thrown 3 tiles, wherever you choose, and drop half their ore.' },
+    lamp:     { label: 'Surveyor’s Office', price: 350, hue: '#FBE3A0', short: 'See hidden ore nearby', text: 'Your miners see a glint on unexplored ground that hides ore, up to 2 tiles away: not which metal, just that something is there.' },
+    miner:    { label: 'Hiring Hall',  price: 350, hue: '#E8AED0', short: 'Hire a crew',           text: 'A second miner, the Crew, joins you at camp. He’s pricey: $20 a round in wages.' },
+    action:   { label: 'Clockmaker', price: 350, hue: '#7EB0EE', short: '4 actions per miner',   text: '4 actions per miner each turn.' },  },
 
   // Events pop up at the start of a round and last 10 to 14 rounds (eventLength).
   // The deck is shuffled, and reshuffled once every card has been drawn.
@@ -106,12 +106,12 @@ const IT = {
   ore: { copper: 'Rame', silver: 'Argento', gold: 'Oro' },
   buildings: {
     assay:    { label: 'Ufficio del Saggio', text: 'Qui si vende il minerale. Ogni vendita abbassa il prezzo di quel metallo per entrambi. È a prova di esplosione: la dinamite non può colpire un minatore qui.' },
-    pick:     { label: 'Piccone', short: 'Metà delle volte, scavi 2', text: 'Ogni volta che estrai, 50% di probabilità di ottenere 2 minerali invece di 1.' },
-    cart:     { label: 'Carrello', short: 'Trasporta 10 minerali', text: 'Ogni minatore trasporta 10 minerali.' },
-    dynamite: { label: 'Dinamite', short: 'Esplosione ogni 5 turni', text: 'Ogni 5 turni, fai esplodere un\u2019area 3×3 vicino a un minatore. I rivali presi nell\u2019esplosione vengono lanciati a 3 caselle, dove scegli tu, e perdono metà del loro minerale.' },
-    lamp:     { label: 'Lampada del Cercatore', short: 'Vedi il minerale nascosto', text: 'I tuoi minatori vedono un luccichio sul terreno inesplorato che nasconde minerale, fino a 2 caselle di distanza: non quale metallo, solo che c\u2019è qualcosa.' },
-    miner:    { label: 'Minatore Extra', short: 'Assumi una squadra', text: 'Un secondo minatore, la Squadra, ti raggiunge al campo. Costa caro: $20 di paga per round.' },
-    action:   { label: 'Azione Extra', short: '4 azioni per minatore', text: '4 azioni per minatore a ogni turno.' },
+    pick:     { label: 'Fabbro', short: 'Metà delle volte, scavi 2', text: 'Ogni volta che estrai, 50% di probabilità di ottenere 2 minerali invece di 1.' },
+    cart:     { label: 'Officina dei Carri', short: 'Trasporta 10 minerali', text: 'Ogni minatore trasporta 10 minerali.' },
+    dynamite: { label: 'Polveriera', short: 'Esplosione ogni 5 turni', text: 'Ogni 5 turni, fai esplodere un\u2019area 3×3 vicino a un minatore. I rivali presi nell\u2019esplosione vengono lanciati a 3 caselle, dove scegli tu, e perdono metà del loro minerale.' },
+    lamp:     { label: 'Ufficio del Perito', short: 'Vedi il minerale nascosto', text: 'I tuoi minatori vedono un luccichio sul terreno inesplorato che nasconde minerale, fino a 2 caselle di distanza: non quale metallo, solo che c\u2019è qualcosa.' },
+    miner:    { label: 'Ufficio Ingaggi', short: 'Assumi una squadra', text: 'Un secondo minatore, la Squadra, ti raggiunge al campo. Costa caro: $20 di paga per round.' },
+    action:   { label: 'Orologiaio', short: '4 azioni per minatore', text: '4 azioni per minatore a ogni turno.' },
   },
   events: {
     fever:  { title: 'Febbre dell\u2019Oro', text: 'L\u2019oro si vende al 50% in più.' },
@@ -1528,7 +1528,7 @@ const ART_FILES = [
   'miner-red-sheet', 'miner-blue-sheet', 'miner-red-2-sheet', 'miner-blue-2-sheet',
   ...['fever', 'crash', 'silver', 'boom', 'glut', 'strike', 'rumour'].map(k => `event-${k}`),
   ...['pick', 'cart', 'dynamite', 'lamp', 'miner', 'action', 'assay'].map(k => `icon-${k}`),
-  'lobby-computer', 'lobby-local', 'lobby-online',
+  'lobby-computer', 'lobby-local', 'lobby-online', 'ui-music', 'ui-sound',
   'town-assay', 'shop-pick', 'shop-cart', 'shop-dynamite', 'shop-lamp', 'shop-miner', 'shop-action',
 ];
 const ART = new Set();                 // names of the files that loaded
@@ -2236,7 +2236,10 @@ function renderAudioButton(id, what, on) {
   btn.setAttribute('aria-pressed', String(on));
   btn.setAttribute('aria-label', `${what} ${on ? tr('on', 'attiva') : tr('off', 'disattivata')}`);
   btn.classList.toggle('audio-off', !on);
-  btn.innerHTML = audioIcon(id === 'music' ? NOTE_ICON : SPEAKER_ICON, on);
+  const pic = id === 'music' ? 'ui-music' : 'ui-sound';
+  btn.innerHTML = ART.has(pic)
+    ? `<span class="audio-pic"><img src="${artUrl(pic)}" alt="">${on ? '' : '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3.5 3.5l17 17"/></svg>'}</span>`
+    : audioIcon(id === 'music' ? NOTE_ICON : SPEAKER_ICON, on);
 }
 // The header buttons' words, and the language button (it names the other language).
 function renderHeader() {
@@ -2408,9 +2411,9 @@ const TUTORIAL = [
   { at: () => '#shop [data-shop="pick"]', title: 'Buy shops',
     text: 'Walk onto a shop on the board and press Buy ($350): its upgrade is yours. A shop your rival owns costs double, paid to them. Tap a shop in the list on the right to see what it does.',
     it: ['Compra i negozi', 'Cammina su un negozio sul tabellone e premi Compra ($350): il suo potenziamento è tuo. Un negozio del rivale costa il doppio, pagato a lui. Tocca un negozio nella lista a destra per vedere cosa fa.'] },
-  { at: () => '#shop [data-shop="dynamite"]', title: 'Dynamite',
-    text: 'Its owner can blast every 5th turn: tap a tile to aim, choose where rival miners land (3 tiles away), then Detonate. They drop half their ore.',
-    it: ['Dinamite', 'Chi la possiede può far esplodere ogni 5 turni: tocca una casella per mirare, scegli dove atterrano i minatori rivali (a 3 caselle), poi Detona. Perdono metà del loro minerale.'] },
+  { at: () => '#shop [data-shop="dynamite"]', title: 'Powder House',
+    text: 'Its owner gets dynamite and can blast every 5th turn: tap a tile to aim, choose where rival miners land (3 tiles away), then Detonate. They drop half their ore.',
+    it: ['Polveriera', 'Chi la possiede ha la dinamite e può far esplodere ogni 5 turni: tocca una casella per mirare, scegli dove atterrano i minatori rivali (a 3 caselle), poi Detona. Perdono metà del loro minerale.'] },
   { at: () => '#players .wages', title: 'Wages',
     text: 'Paid every round: $5 for your miner, $20 more with a second one. If you can’t pay, you lose.',
     it: ['Paghe', 'Si pagano ogni round: $5 per il tuo minatore, $20 in più con un secondo. Se non puoi pagare, perdi.'] },
