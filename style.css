@@ -415,17 +415,24 @@ button { font-family: inherit; cursor: pointer; }
 .col-right { container-type: inline-size; }
 @container (max-width: 340px) { .shop { grid-template-columns: 1fr; } }
 .town-title { grid-column: 1 / -1; margin: 0; font-family: var(--label); font-weight: 400; font-size: 15px; color: var(--on-table-muted); letter-spacing: .5px; }
-/* Owned shops work like a switch: each shop sits in a groove (Player 1's half on the left,
-   Player 2's on the right) and, once bought, slides into its owner's half. */
+/* Owned shops work like a switch: each shop sits in a dark groove and, once bought, slides
+   into its owner's half (Player 1 left, Player 2 right); the groove left showing takes the
+   owner's colour. Owned shops go to the top, dearest first. */
 .shop-slot { position: relative; min-width: 0; display: flex; border-radius: 7px; padding: 2px;
-  background: linear-gradient(90deg, rgba(168, 50, 30, .38) 50%, rgba(47, 95, 138, .42) 50%), rgba(10, 6, 3, .55);
-  box-shadow: inset 0 2px 5px rgba(0, 0, 0, .7), 0 1px 0 rgba(255, 246, 236, .08); }
+  background: rgba(10, 6, 3, .55); box-shadow: inset 0 2px 5px rgba(0, 0, 0, .7), 0 1px 0 rgba(255, 246, 236, .08);
+  transition: background-color .5s; }
+.shop-slot.owned-0 { background: color-mix(in srgb, var(--p1) 70%, #000); }
+.shop-slot.owned-1 { background: color-mix(in srgb, var(--p2) 70%, #000); }
 .shop-slot .shop-item { flex: none; width: 100%; margin-left: 0; min-width: 0;
   transition: width .5s cubic-bezier(.3, 1.25, .5, 1), margin-left .5s cubic-bezier(.3, 1.25, .5, 1); }
 .shop-slot.owned-0 .shop-item { width: 50%; margin-left: 0; }
 .shop-slot.owned-1 .shop-item { width: 50%; margin-left: 50%; }
-.shop-slot.owned-0 .shop-item, .shop-slot.owned-1 .shop-item { gap: 5px; padding-left: 6px; padding-right: 7px; }
-.shop-slot.owned-0 .shop-text b, .shop-slot.owned-1 .shop-text b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+/* In half a row: the picture, then the name (wrapping if it must, never cut) over the price. */
+.shop-slot.owned-0 .shop-item, .shop-slot.owned-1 .shop-item { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 6px; row-gap: 1px; align-items: center; padding: 5px 7px 5px 5px; }
+.shop-slot.owned-0 .shop-swatch, .shop-slot.owned-1 .shop-swatch { grid-row: 1 / 3; }
+.shop-slot.owned-0 .shop-text b, .shop-slot.owned-1 .shop-text b { font-size: 13px; }
+.shop-slot.owned-0 .shop-status, .shop-slot.owned-1 .shop-status { grid-column: 2; align-items: flex-start; }
+.shop-slot.owned-0 .shop-status .price, .shop-slot.owned-1 .shop-status .price { font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { .shop-slot .shop-item { transition: none; } }
 .shop-status { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; }
 .shop-status .price { font-family: var(--display); font-size: 15px; }
@@ -825,7 +832,7 @@ button { font-family: inherit; cursor: pointer; }
   .shop-status .small { display: none; }
   .owned { width: 16px; height: 9px; border-width: 1px; }
   .shop-slot { padding: 1px; border-radius: 6px; }
-  .shop-slot.owned-0 .shop-item, .shop-slot.owned-1 .shop-item { padding: 3px 0 2px; }
+  .shop-slot.owned-0 .shop-item, .shop-slot.owned-1 .shop-item { display: flex; padding: 3px 0 2px; }
   .shop-slot.owned-0 .shop-status, .shop-slot.owned-1 .shop-status { display: none; }
 
   /* ore prices on one line */
@@ -893,3 +900,8 @@ button { font-family: inherit; cursor: pointer; }
 .seg-icon { width: 30px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .lobby-buttons .btn.big { flex: 1; max-width: 260px; min-height: 50px; font-size: 20px; letter-spacing: 1px; }
 .lobby-buttons { margin-top: 6px; }
+
+/* A tile a vein will spread into: a soft outline in the metal's colour, gently breathing. */
+.spread-mark { animation: spread-breathe 2.4s ease-in-out infinite; }
+@keyframes spread-breathe { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .spread-mark { animation: none; } }

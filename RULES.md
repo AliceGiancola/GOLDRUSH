@@ -39,7 +39,7 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 - **Buying a shop:** you can only buy a shop with a miner **standing on its tile**. He uses **1 action** to buy it, for the price in the table: every shop starts at $350.
 - When a shop is bought, a **popup** says what the new owner can now do.
 - **Tap a shop in the list on the right** to see what it does, its price and its owner. This works at any time, on either player's turn. Clicking a shop on the board doesn't show it: the board is only for playing.
-- **The shop list works like a row of switches.** A shop nobody owns fills its whole row. Once bought, it slides into its owner's half: the left half for Player 1, the right half for Player 2, showing the buy-out price. When it's bought out, it slides across.
+- **The shop list works like a row of switches.** A shop nobody owns fills its whole row. Once bought, it slides into its owner's half (the left for Player 1, the right for Player 2), the groove beside it turns the owner's colour, and it shows its name and buy-out price. Owned shops move to the top of the list, the dearest first.
 - **Hostile buyout:** if your rival owns it, you can still buy it for **double its price**. The money goes **to your rival**, and the shop's price becomes what you paid, so buying back and forth gets dearer every time.
 - **You win** if you own 4 shops **at the start of your turn**. Your rival always gets one full turn to buy one back, and a **warning** pops up the moment you buy your 4th shop, telling them so. It stays until they close it.
 - Losing a shop loses its upgrade at once. If you lose the Extra Miner shop, your second miner leaves at once, with whatever he carries.
@@ -88,7 +88,7 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 ## Veins
 
 - **Veins near the camps run dry sooner.** A vein within 5 steps of either camp can be mined **5 times**; further out, **10 times**. Then it runs dry and turns into dirt. A counter on the tile shows how many times it has been mined out of how many (for example 2/5). The rich ground is out in the middle.
-- Each of the mountain's original veins can spread **once per game**. At the start of each round, every face-up original vein that hasn't spread has a **1 in 3 chance** to pick a neighbouring tile (face-down or dirt) to spread into at the end of the round. Dashed outlines show these targets. Veins that grew this way never spread.
+- Each of the mountain's original veins can spread **once per game**. At the start of each round, every face-up original vein that hasn't spread has a **1 in 3 chance** to pick a neighbouring tile (face-down or dirt) to spread into at the end of the round. A soft glowing outline in the metal's colour (grey if you don't know the metal yet) shows these targets. Veins that grew this way never spread.
 
 ## Money, wages and bankruptcy
 

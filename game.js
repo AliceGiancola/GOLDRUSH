@@ -1634,7 +1634,7 @@ function renderBoard() {
       const uses = isOre(tile.type) && tile.revealed && tile.uses > 0
         ? `<span class="uses">${tile.uses}/${veinCapacity(r, c)}</span>` : '';
       const extras = (spread
-        ? `<rect x="3" y="3" width="54" height="54" rx="5" fill="none" stroke="${spread === 'unknown' ? '#E8DFCC' : CONFIG.ore[spread].color}" stroke-width="2.5" stroke-dasharray="5 4"/>`
+        ? `<rect class="spread-mark" x="4" y="4" width="52" height="52" rx="6" fill="${spread === 'unknown' ? '#E8DFCC' : CONFIG.ore[spread].color}" fill-opacity=".16" stroke="${spread === 'unknown' ? '#E8DFCC' : CONFIG.ore[spread].color}" stroke-width="2" stroke-opacity=".85"/>`
         : '') + (lampSees(viewer(), r, c) ? glintArt() : '');
 
       // A vein this player hasn't been to is drawn as a grey vein with a question mark.
@@ -1891,8 +1891,13 @@ function renderTown() {
       </div></div>`;
     }).join('');
   }
+  // Owned shops first, dearest buy-out first; then the rest in their usual order.
+  const rank = SHOPS.map((shop, k) => ({ shop, k, d: state.deeds[shop] }))
+    .sort((a, b) => (a.d.owner === null) - (b.d.owner === null) || (a.d.owner === null ? 0 : buyoutPrice(b.d.price) - buyoutPrice(a.d.price)) || a.k - b.k)
+    .map(x => x.shop);
   SHOPS.forEach((shop, k) => {
     const slot = el.children[k], item = slot.firstElementChild, d = state.deeds[shop];
+    slot.style.order = String(rank.indexOf(shop));
     const cls = 'shop-slot' + (d.owner === null ? '' : ` owned-${d.owner}`);
     if (slot.className !== cls) slot.className = cls;
     item.classList.toggle('owned-0', d.owner === 0);
