@@ -2281,7 +2281,7 @@ function toggleMute() {
 const music = {
   on: stored('goldrush-music') !== 'off',
   files: ['music/a-town-that-says-yall.mp3', 'music/song-2.mp3'],
-  volume: 0.06,      // kept low: the music sits well under the sound effects
+  volume: 0.03,      // kept low: the music sits well under the sound effects
   fade: 5,          // seconds the two tracks overlap
   decks: [],        // { audio, gain, level, target }
   now: -1,          // the deck playing (-1: none yet)
