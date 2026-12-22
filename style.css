@@ -110,6 +110,8 @@ button { font-family: inherit; cursor: pointer; }
     -1.5px 1.5px 0 var(--on-table), 1.5px 1.5px 0 var(--on-table),
     3px 4px 0 #120B06;
 }
+/* The logo: the Gold Rush sticker, the same as on the welcome card. */
+.brand h1 .logo { display: block; height: 80px; width: auto; margin: -19px 0 -17px -6px; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .55)); }
 .ribbon {
   margin: 0 0 6px;
   padding: 3px 18px;
@@ -743,6 +745,7 @@ button { font-family: inherit; cursor: pointer; }
 @media (max-width: 960px) {
   .app { padding: 4px 6px 6px; gap: 5px; }
   .topbar { min-height: 0; gap: 6px; padding-bottom: 3px; border-bottom-width: 2px; }
+  .brand h1 .logo { height: 48px; margin: -11px 0 -10px -3px; }
   .brand h1 { font-size: 19px; letter-spacing: 0; text-shadow: -1px -1px 0 var(--on-table), 1px -1px 0 var(--on-table), -1px 1px 0 var(--on-table), 1px 1px 0 var(--on-table), 2px 2px 0 #120B06; }
   .toggles { gap: 4px; }
   .btn.small-btn { min-height: 28px; font-size: 12px; padding: 0 6px; }
