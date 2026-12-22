@@ -1,7 +1,7 @@
-/* The display font: Gold Rush, made from the team's GOLD RUSH wordmark (fonts/). */
-@font-face { font-family: "Gold Rush"; src: url("fonts/GoldRush-Regular.ttf") format("truetype"); font-display: swap; }
+/* The display font: GoldRush, made from the team's GOLDRUSH wordmark (fonts/). */
+@font-face { font-family: "GoldRush"; src: url("fonts/GoldRush-Regular.ttf") format("truetype"); font-display: swap; }
 
-/* Gold Rush - printed ephemera on a walnut table, with a lantern-lit mine for a board. */
+/* GoldRush - printed ephemera on a walnut table, with a lantern-lit mine for a board. */
 
 :root {
   /* table and paper */
@@ -40,7 +40,7 @@
   /* Tile size follows the window so the whole game fits on one screen. */
   --n: 11;
   --tile: clamp(36px, min(calc((100vh - 185px) / var(--n) - 4px), calc((100vw - 720px) / var(--n))), 100px);
-  --display: 'Gold Rush', Georgia, serif;
+  --display: 'GoldRush', Georgia, serif;
   --label: 'IM Fell English SC', Georgia, serif;
   --body: 'Libre Caslon Text', Georgia, serif;
 
@@ -110,7 +110,7 @@ button { font-family: inherit; cursor: pointer; }
     -1.5px 1.5px 0 var(--on-table), 1.5px 1.5px 0 var(--on-table),
     3px 4px 0 #120B06;
 }
-/* The logo: the Gold Rush sticker, the same as on the welcome card. */
+/* The logo: the GoldRush sticker, the same as on the welcome card. */
 .brand h1 .logo { display: block; height: 50px; width: auto; margin: -5px 0 -5px 0; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .55)); }
 .ribbon {
   margin: 0 0 6px;
@@ -712,7 +712,7 @@ button { font-family: inherit; cursor: pointer; }
 .lobby { z-index: 110; }
 .lobby-card { width: min(480px, 100%); gap: 10px; text-align: left; }
 .lobby-title { text-align: center; color: #B0381F; margin-bottom: 0; }
-/* The GOLD RUSH sticker, stuck on slightly askew over the top of the welcome card. */
+/* The GOLDRUSH sticker, stuck on slightly askew over the top of the welcome card. */
 .lobby-sticker { display: block; width: 100%; max-height: 22vh; object-fit: contain; margin: -48px 0 6px; transform: rotate(-2.5deg); filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .45)); pointer-events: none; }
 .lobby-sub { text-align: center; margin: 0 0 10px; color: var(--ink-soft); font-style: italic; }
 .field { display: flex; flex-direction: column; gap: 4px; font-family: var(--label); font-size: 16px; }
@@ -856,5 +856,5 @@ button { font-family: inherit; cursor: pointer; }
 @media (max-width: 960px) { .credits { font-size: 12px; gap: 3px 8px; } .credits dt { font-size: 10px; } }
 .credits a { color: inherit; text-decoration-color: rgba(58, 39, 25, .45); text-underline-offset: 2px; }
 
-/* Read by screen readers, not shown (the welcome card's title is the Gold Rush sticker). */
+/* Read by screen readers, not shown (the welcome card's title is the GoldRush sticker). */
 .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

@@ -1,4 +1,4 @@
-// Gold Rush - game rules, state and drawing.
+// GoldRush - game rules, state and drawing.
 // Every number here comes from RULES.md. Change it in both places.
 
 const CONFIG = {
@@ -1822,7 +1822,7 @@ const CREDITS = [
   ['Pictures', '<i>Worlds Without End</i> icon pack (Compact edition)'],
   ['Sound effects', '<a href="https://shmank.itch.io/free-fantasy-strategy-sound-effects" target="_blank" rel="noopener"><i>Free Fantasy Strategy SFX</i></a> by Shmank; <a href="https://caseportman.itch.io/cute-cozy-ui-sfx-free-sample-pack" target="_blank" rel="noopener"><i>Cute &amp; Cozy UI SFX</i></a> by Case Portman Audio'],
   ['Music', '<a href="https://soopurkul.itch.io/minstrels-tales-the-barren-lands" target="_blank" rel="noopener"><i>Minstrel\'s Tales: The Barren Lands</i></a> by soopurkul'],
-  ['Title and font', 'The <i>Gold Rush</i> wordmark and font, made for this game'],
+  ['Title and font', 'The <i>GoldRush</i> wordmark and font, made for this game'],
   ['Textures', 'Dark rich soil, muddy trail and mineral stone textures; old paper card'],
 ];
 function showCredits() {
@@ -2342,7 +2342,7 @@ function buildTutorial() {
   if (tutorial.step < 0) {   // first visit: offer it, once
     el.innerHTML = `
       <div class="tutorial-card" role="dialog" aria-label="Tutorial">
-        <h2>New to Gold Rush?</h2>
+        <h2>New to GoldRush?</h2>
         <div class="tutorial-buttons">
           <button class="btn primary" data-action="tutorial">Show me how</button>
           <button class="btn" data-action="tutskip">No thanks</button>
@@ -2441,7 +2441,7 @@ function renderLobby() {
   el.innerHTML = `
     <div class="dialog lobby-card" role="dialog" aria-modal="true" aria-labelledby="lobby-title">
       <img class="lobby-sticker" src="art/title-sticker.png" alt="">
-      <h2 id="lobby-title" class="lobby-title visually-hidden">Gold Rush</h2>
+      <h2 id="lobby-title" class="lobby-title visually-hidden">GoldRush</h2>
       <p class="lobby-sub">A gold-rush race for 2 players</p>
       <label class="field">Your name<input id="name-1" maxlength="16" autocomplete="off" value="${settings.name}" placeholder="Your name"></label>
       <p class="field-label">Play against</p>

@@ -1,4 +1,4 @@
-# Gold Rush Rules
+# GoldRush Rules
 
 A gold-rush race for **2 players**. Two prospectors work one mountain dotted with shops. Mine ore, sell it at the Assay
 Office, and use the money to **buy up the shops** before your rival does.
