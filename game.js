@@ -9,19 +9,19 @@ const CONFIG = {
   wagePerMiner: 5,        // your first miner's wages, per round
   crewWage: 20,           // the Crew from the Extra Miner shop costs far more
   carry: { base: 4, withCart: 10 },
-  veinUses: 12,
+  veinUses: 10,
   veinUsesNearCamp: 5,    // ...but veins this close to a camp (nearCamp steps) run dry sooner,
   nearCamp: 5,            // so the rich ground is further out
   lampRange: 2,           // the Prospector's Lamp shows hidden ore this many steps from its owner's miners
 
   // Shops: buying one gives its owner that shop's upgrade. Own enough to win.
   shopMinDistance: 4,     // shops stand at least this many steps from either camp
-  buyoutFactor: 1.5,      // buying a shop from your rival costs this × its price, paid to them
+  buyoutFactor: 2,        // buying a shop from your rival costs this × its price, paid to them
   deedsToWin: 4,
 
   autoEndDelay: 0,        // ms after a player's last action before the turn ends on its own (0 = at once)
   blastRange: 2,
-  blastPush: [1, 3],      // a blast knocks rival miners back this many tiles (the blaster picks; 2 to start)
+  blastPush: 3,           // a blast throws rival miners this many tiles; the blaster picks which way
   dynamiteRecharge: 5,    // after a blast, the owner's turns until the next one (5: every fifth turn)
   goldMinDistance: 5,     // gold is never closer than this many steps to a camp
 
@@ -31,11 +31,12 @@ const CONFIG = {
 
   // Events last a random number of rounds in eventLength (inclusive), then there is a
   // random break of eventBreak rounds (also before the first) until the next one starts.
-  eventLength: [4, 7],
-  eventBreak: [5, 9],
+  eventLength: [6, 10],
+  eventBreak: [10, 15],
 
   // Hidden tile counts for the whole board (mirrored, so each half gets half).
-  tileCounts: { dirt: 58, stone: 24, copper: 16, silver: 8, gold: 6, },
+  // Ore is scarce, and the dearer the metal the scarcer: 7 copper to 3 silver to 1 gold.
+  tileCounts: { dirt: 66, stone: 24, copper: 14, silver: 6, gold: 2, },
 
   // The shared market: every ore sold lowers that metal's price by `step` for both
   // players, down to priceFloor × the starting price. Prices recover recoverySteps
@@ -64,7 +65,7 @@ const CONFIG = {
     miner:    { label: 'Extra Miner',  price: 350, hue: '#E9B0C8', short: 'Hire a crew',           text: 'A second miner, the Crew, joins you at camp. He’s pricey: $20 a round in wages.' },
     action:   { label: 'Extra Action', price: 350, hue: '#A0B3F5', short: '4 actions per miner',   text: '4 actions per miner each turn.' },  },
 
-  // Events pop up at the start of a round and last 4 to 7 rounds (eventLength).
+  // Events pop up at the start of a round and last 6 to 10 rounds (eventLength).
   // The deck is shuffled, and reshuffled once every card has been drawn.
   events: {
     fever:  { title: 'Gold Fever',     tint: '#C9962B', mult: { gold: 1.5 },    text: 'Gold sells for 50% more.' },
@@ -75,9 +76,10 @@ const CONFIG = {
     strike: { title: 'Miners’ Strike', tint: '#A8321E', wageFactor: 2,          text: 'Wages are doubled.' },
   },
 
-  // Rumours: every few rounds word spreads of a gold strike out in the middle, the same
-  // distance from both camps. It's true: a couple of face-down tiles there turn to gold.
-  rumour: { gap: [4, 8], length: 4, golds: 2 },
+  // Rumours: every few rounds word spreads of gold somewhere on the board: a random 3×3 patch
+  // with at least minHidden face-down tiles. It's true: while the rumour lasts, a couple of
+  // face-down tiles there hide gold. Whatever nobody dug up by the end goes back to what it was.
+  rumour: { gap: [4, 8], length: 4, golds: 2, minHidden: 3 },
 
   players: [
     { name: 'Player 1', camp: 'Red Camp',  art: 'red',  color: '#A8321E', tent: '#E9B9A6', chip: '#F0CDBF', start: { r: 0, c: 0 }, miners: ['Miner', 'Crew'] },
@@ -117,13 +119,16 @@ const net = { role: null, seat: 0, bus: null, conn: null, code: '', id: '', host
 
 // Effects collected by the rules and played once by render().
 function freshFx() {
-  return { tiles: {}, floats: [], sounds: [], popups: [], shake: false, cash: null };
+  return { tiles: {}, floats: [], sounds: [], popups: [], shake: false, cash: null, miners: {} };
 }
 state.fx = freshFx();
 const fx = {
   tile: (r, c, kind) => { state.fx.tiles[r + ',' + c] = kind; },
-  float: (r, c, text, kind) => { state.fx.floats.push({ r, c, text, kind }); },
+  // secret: { who, text }: what everyone but player `who` sees instead (they don't know the metal).
+  float: (r, c, text, kind, secret) => { state.fx.floats.push(secret ? { r, c, text, kind, secret } : { r, c, text, kind }); },
   sound: name => { state.fx.sounds.push(name); },
+  // Animates player i's miner k on the next redraw: 'walk' or 'dig'.
+  miner: (i, k, kind) => { state.fx.miners[i + '-' + k] = kind; },
 };
 
 function shuffle(list) {
@@ -250,7 +255,8 @@ function newGame(names = localNames()) {
   state.event = null;
   state.eventLeft = 0;
   state.eventGap = between(CONFIG.eventBreak);   // rounds until the first event
-  state.rumour = null;                           // { r, c, where, left } while a rumour runs
+  state.known = [{}, {}];                        // what each player saw on the tiles they've been to
+  state.rumour = null;                           // { r, c, where, left, planted } while a rumour runs
   state.rumourGap = between(CONFIG.rumour.gap);  // rounds until the first rumour
   state.deck = [];
   state.market = Object.fromEntries(Object.entries(CONFIG.ore).map(([k, o]) => [k, o.price]));
@@ -342,6 +348,18 @@ function lampSees(i, r, c) {
 // on a shared screen, whoever's turn it is.
 const viewer = () => (net.role ? net.seat : settings.vsComputer ? 0 : state.current);
 
+// What each player knows: a vein's metal shows only to players who have been on that tile
+// (stood on it or dug it open). Everyone else sees an unknown vein.
+function know(i, r, c) {
+  if (!state.known) state.known = [{}, {}];
+  state.known[i][r + ',' + c] = state.board[r][c].type;
+}
+const knows = (i, r, c) => !!state.known && state.known[i][r + ',' + c] === state.board[r][c].type;
+// The tile's type as player i sees it: 'unknown' for a vein they haven't been to.
+const seenType = (tile, r, c, i = viewer()) => (tile.revealed && isOre(tile.type) && !knows(i, r, c) ? 'unknown' : tile.type);
+// Whether this screen may see what player i's miners carry (its own, or a shared screen's player).
+const seesLoad = i => i === viewer();
+
 // One miner to a tile, except at the Assay Office and in the camps.
 const sharedGround = tile => tile.type === 'camp' || tile.building === 'assay';
 const minerAt = (r, c) => state.players.some(p => p.miners.some(m => m.r === r && m.c === c));
@@ -407,6 +425,8 @@ function move(r, c) {
   m.r = r;
   m.c = c;
   m.ap--;
+  know(state.current, r, c);
+  fx.miner(state.current, state.selected, 'walk');
   fx.sound('step');
 }
 
@@ -416,21 +436,25 @@ function dig(r, c) {
   const who = playerName(state.current);
   m.ap--;
   fx.tile(r, c, 'flip');
+  fx.miner(state.current, state.selected, 'dig');
+  know(state.current, r, c);
 
   if (tile.revealed && tile.type === 'stone') {
     tile.type = 'dirt';
+    know(state.current, r, c);
     fx.sound('clank');
     addLog(`${who} broke through the stone.`);
     return;
   }
 
   tile.revealed = true;
+  know(state.current, r, c);
   if (tile.type === 'stone') {
     fx.sound('clank');
     addLog(`${who} hit stone. Dig again to clear it.`);
   } else if (isOre(tile.type)) {
     fx.sound('strike');
-    fx.float(r, c, `${CONFIG.ore[tile.type].label}!`, tile.type);
+    fx.float(r, c, `${CONFIG.ore[tile.type].label}!`, tile.type, { who: state.current, text: 'Ore!' });
     addLog(`${who} struck ${tile.type}!`);
   } else {
     fx.sound('dig');
@@ -446,8 +470,9 @@ function mine() {
   m.ore[metal] += amount;
   tile.uses++;
   m.ap--;
+  fx.miner(state.current, state.selected, 'dig');
   fx.sound('mine');
-  fx.float(m.r, m.c, `+${amount} ${metal}`, metal);
+  fx.float(m.r, m.c, `+${amount} ${metal}`, metal, { who: state.current, text: `+${amount} ore` });
   if (tile.uses >= veinCapacity(m.r, m.c)) {
     tile.type = 'dirt';
     tile.uses = 0;
@@ -549,6 +574,7 @@ function applySpreads() {
     if (target.type === 'camp' || target.type === 'town' || isOre(target.type)) continue;
     target.type = s.type;
     target.uses = 0;
+    [0, 1].forEach(i => { if (knows(i, s.from.r, s.from.c)) know(i, s.r, s.c); });
     target.original = false;   // new veins never spread
     source.hasSpread = true;   // and each original spreads only once
     fx.tile(s.r, s.c, 'grow');
@@ -598,16 +624,20 @@ function blast(r, c) {
     if (tile.type === 'town') continue;   // buildings stand firm (the miners in them don't)
     tile.revealed = true;
     if (tile.type === 'stone') tile.type = 'dirt';
+    know(state.current, y, x);
   }
   const bomber = selectedMiner();
-  for (const { m, path } of knockPlan(r, c)) {
+  for (const { m, path } of knockPlan(r, c, (state.aim && state.aim.picks) || {})) {
     // Tumbling across unexplored ground uncovers it, and smashes any stone hidden there.
     for (const s of path) {
       const t = state.board[s.r][s.c];
       if (!t.revealed) { t.revealed = true; if (t.type === 'stone') t.type = 'dirt'; }
+      know(1 - state.current, s.r, s.c);
       fx.tile(s.r, s.c, 'reveal');
     }
     if (path.length) { m.r = path[path.length - 1].r; m.c = path[path.length - 1].c; }
+    know(1 - state.current, m.r, m.c);
+    fx.miner(1 - state.current, state.players[1 - state.current].miners.indexOf(m), 'walk');
     if (carried(m)) fx.float(m.r, m.c, 'Ore lost!', 'boom');
     m.ore = emptyLoad();
     sentHome++;
@@ -624,32 +654,18 @@ function blast(r, c) {
     (sentHome ? ` ${playerName(rival)}'s miner was knocked back and dropped his ore.` : ''));
 }
 
-// How far the next blast knocks miners back: the blaster's choice, 1 to 3 tiles.
-const blastPush = () => {
-  const [lo, hi] = CONFIG.blastPush;
-  const n = Number(state.push);
-  return Number.isInteger(n) && n >= lo && n <= hi ? n : 2;
-};
-function setPush(n) {
-  const [lo, hi] = CONFIG.blastPush;
-  n = Number(n);
-  if (Number.isInteger(n) && n >= lo && n <= hi) state.push = n;
-}
+// The eight ways a miner can be thrown: the four sides and the four corners.
+const DIRS = [[-1, 0], [-1, 1], [0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1]];
 
-// A miner caught in a blast is thrown straight away from its centre (away from the
-// blaster when he stood on it), up to `steps` tiles: the tiles he passes, in order.
+// The tiles a miner thrown one way (dr, dc) passes, in order, up to blastPush tiles.
 // Unexplored ground doesn't stop him. The board's edge, open stone, the other camp
 // and other miners do.
-function knockPath(m, r, c, bomber, steps) {
-  const sign = v => Math.sign(v);
-  let dr = sign(m.r - r), dc = sign(m.c - c);
-  if (!dr && !dc) { dr = sign(r - bomber.r); dc = sign(c - bomber.c); }
-  if (!dr && !dc) dr = 1;
+function knockPath(m, dr, dc) {
   const N = CONFIG.boardSize;
   const owner = state.players.findIndex(p => p.miners.includes(m));
   const path = [];
   let y = m.r, x = m.c;
-  for (let i = 0; i < steps; i++) {
+  for (let i = 0; i < CONFIG.blastPush; i++) {
     y += dr; x += dc;
     if (y < 0 || x < 0 || y >= N || x >= N) break;
     const t = state.board[y][x];
@@ -659,24 +675,52 @@ function knockPath(m, r, c, bomber, steps) {
   return path;
 }
 
-// Where a blast at (r, c) would throw each rival miner caught in it. Worked out one miner
-// at a time (so two can't land on the same tile) and then put back: nothing changes.
-function knockPlan(r, c) {
+// Where a miner caught in a blast at (r, c) could be thrown: the ways that carry him the
+// full distance (or, if none do, as far as he can go). Each is { dir, path }. The first is
+// the usual one: straight away from the centre (away from the blaster if he stood on it).
+function knockOptions(m, r, c, bomber) {
+  let dr = Math.sign(m.r - r), dc = Math.sign(m.c - c);
+  if (!dr && !dc) { dr = Math.sign(r - bomber.r); dc = Math.sign(c - bomber.c); }
+  if (!dr && !dc) dr = 1;
+  const first = DIRS.findIndex(([y, x]) => y === dr && x === dc);
+  const all = DIRS.map((d, k) => ({ dir: k, path: knockPath(m, d[0], d[1]) }));
+  const best = Math.max(...all.map(o => o.path.length));
+  if (!best) return [];
+  return all.filter(o => o.path.length === best).sort((a, b) => (b.dir === first) - (a.dir === first));
+}
+
+// Where a blast at (r, c) would throw each rival miner caught in it, using the blaster's
+// picks (picks[k] = a direction for rival miner k) where they still work. Worked out one
+// miner at a time (so two can't land on the same tile) and then put back: nothing changes.
+function knockPlan(r, c, picks = {}) {
   const area = blastArea(r, c).filter(a => !safeGround(state.board[a.r][a.c]));
   const bomber = selectedMiner();
   const plan = [];
-  for (const m of state.players[1 - state.current].miners) {
-    if (!area.some(a => a.r === m.r && a.c === m.c)) continue;
-    const path = knockPath(m, r, c, bomber, blastPush());
-    plan.push({ m, from: { r: m.r, c: m.c }, path });
+  state.players[1 - state.current].miners.forEach((m, k) => {
+    if (!area.some(a => a.r === m.r && a.c === m.c)) return;
+    const options = knockOptions(m, r, c, bomber);
+    const chosen = options.find(o => o.dir === picks[k]) || options[0];
+    const path = chosen ? chosen.path : [];
+    plan.push({ m, k, from: { r: m.r, c: m.c }, path, options, dir: chosen ? chosen.dir : null });
     if (path.length) { m.r = path[path.length - 1].r; m.c = path[path.length - 1].c; }
-  }
+  });
   plan.forEach(p => { p.m.r = p.from.r; p.m.c = p.from.c; });
   return plan;
 }
 
 // Aiming: the tile picked to blast, if it can still be blasted.
 const aimed = () => state.mode === 'blast' && state.aim && blastCentres()[state.aim.r + ',' + state.aim.c] ? state.aim : null;
+
+// While aiming: the other places a caught rival could be thrown to. Tapping one picks it.
+function landingChoice(r, c) {
+  const a = aimed();
+  if (!a) return null;
+  for (const p of knockPlan(a.r, a.c, a.picks)) {
+    const o = p.options.find(x => x.path.length && x.path[x.path.length - 1].r === r && x.path[x.path.length - 1].c === c);
+    if (o) return { k: p.k, dir: o.dir };
+  }
+  return null;
+}
 
 function toggleBlast() {
   state.aim = null;
@@ -712,10 +756,13 @@ function startRoundEvents() {
 
 // ---------------------------------------------------------------- rumours
 
-// Where a rumour can point: the 3×3 area around a tile on the diagonal that is equally
-// far from both camps (r + c = N - 1), away from the board's edges and the Assay Office.
-const RUMOUR_SPOTS = [2, 3, 7, 8];
-const rumourWhere = r => (r < CONFIG.boardSize / 2 ? 'the north-east' : 'the south-west');
+// Where a rumour points: the 3×3 patch around (r, c), named by the part of the board it's in.
+const RUMOUR_WHERE = ['the north-west', 'the north', 'the north-east', 'the west', 'the middle', 'the east',
+  'the south-west', 'the south', 'the south-east'];
+function rumourWhere(r, c) {
+  const third = v => (v < CONFIG.boardSize / 3 ? 0 : v < (2 * CONFIG.boardSize) / 3 ? 1 : 2);
+  return RUMOUR_WHERE[third(r) * 3 + third(c)];
+}
 const inRumour = (r, c) => !!state.rumour && Math.abs(r - state.rumour.r) <= 1 && Math.abs(c - state.rumour.c) <= 1;
 
 function startRoundRumour() {
@@ -723,33 +770,43 @@ function startRoundRumour() {
   startRumour();
 }
 
-// Plants the gold and tells everyone roughly where. Returns false if nowhere has room.
-function startRumour(row) {
+// Picks a random 3×3 patch (inside the board) with at least minHidden face-down tiles, hides
+// gold under a couple of its face-down dirt or stone tiles, and tells everyone roughly where.
+// at: { r, c } to choose the patch (for tests). Returns false if nowhere has room.
+function startRumour(at) {
   const N = CONFIG.boardSize;
-  const spots = shuffle(row === undefined ? RUMOUR_SPOTS.slice() : [row]);
-  for (const r of spots) {
-    const c = N - 1 - r;
-    const free = blastArea(r, c).filter(a => {
-      const t = state.board[a.r][a.c];
-      return !t.revealed && (t.type === 'dirt' || t.type === 'stone');
-    });
-    if (!free.length) continue;
-    shuffle(free).slice(0, CONFIG.rumour.golds).forEach(a => {
+  const hidden = (r, c) => blastArea(r, c).filter(a => !state.board[a.r][a.c].revealed);
+  const spots = [];
+  for (let r = 1; r < N - 1; r++) {
+    for (let c = 1; c < N - 1; c++) {
+      if (at && (at.r !== r || at.c !== c)) continue;
+      const free = hidden(r, c);
+      if (free.length >= CONFIG.rumour.minHidden && free.some(a => ['dirt', 'stone'].includes(state.board[a.r][a.c].type))) spots.push({ r, c });
+    }
+  }
+  if (!spots.length) { state.rumourGap = between(CONFIG.rumour.gap); return false; }
+  const { r, c } = spots[Math.floor(Math.random() * spots.length)];
+  const planted = [];
+  shuffle(hidden(r, c).filter(a => ['dirt', 'stone'].includes(state.board[a.r][a.c].type)))
+    .slice(0, CONFIG.rumour.golds).forEach(a => {
+      planted.push({ r: a.r, c: a.c, was: state.board[a.r][a.c].type });
       state.board[a.r][a.c] = { type: 'gold', revealed: false, uses: 0 };
     });
-    state.rumour = { r, c, where: rumourWhere(r), left: CONFIG.rumour.length };
-    fx.sound('event');
-    addLog(`Rumour: gold struck in ${state.rumour.where}!`);
-    showPopup({ kind: 'rumour', where: state.rumour.where, rounds: state.rumour.left });
-    return true;
-  }
-  state.rumourGap = between(CONFIG.rumour.gap);
-  return false;
+  state.rumour = { r, c, where: rumourWhere(r, c), left: CONFIG.rumour.length, planted };
+  fx.sound('event');
+  addLog(`Rumour: gold struck in ${state.rumour.where}!`);
+  showPopup({ kind: 'rumour', where: state.rumour.where, rounds: state.rumour.left });
+  return true;
 }
 
-// End of a round: the rumour fades (the gold stays where it is).
+// End of a round: the rumour fades. Gold dug up while it ran stays; gold still face-down
+// goes back to the dirt or stone it was, so the ground there is ordinary again.
 function endRoundRumour() {
   if (state.rumour && --state.rumour.left <= 0) {
+    for (const p of state.rumour.planted || []) {
+      const t = state.board[p.r][p.c];
+      if (!t.revealed && t.type === 'gold') state.board[p.r][p.c] = { type: p.was, revealed: false, uses: 0 };
+    }
     state.rumour = null;
     state.rumourGap = between(CONFIG.rumour.gap);
   }
@@ -885,7 +942,7 @@ function onTileClick(r, c) {
   // A shop or the Assay Office that isn't somewhere to walk or blast right now: what it is.
   const tile = state.board[r][c];
   const key = r + ',' + c;
-  const live = myTurn() && !state.over && (state.mode === 'blast' ? blastCentres()[key] : targets()[key]);
+  const live = myTurn() && !state.over && (state.mode === 'blast' ? blastCentres()[key] || landingChoice(r, c) : targets()[key]);
   if (tile.type === 'town' && !live) { showInfo(tile.building); render(); return; }
   if (!myTurn()) return;
   if (net.role === 'guest') { net.conn.send({ t: 'tile', r, c }); return; }
@@ -895,8 +952,11 @@ function onTileClick(r, c) {
 // What a click on a tile does (for the person here, or for the guest, on the host).
 function playTile(r, c) {
   if (state.mode === 'blast') {
-    // The first tap aims (and shows where rivals would land); Detonate sets it off.
-    if (blastCentres()[r + ',' + c]) state.aim = { r, c };
+    // The first tap aims (and shows where rivals would land); tapping one of the faint rings
+    // throws that rival there instead; Detonate sets it off.
+    const pick = landingChoice(r, c);
+    if (pick) state.aim.picks = { ...state.aim.picks, [pick.k]: pick.dir };
+    else if (blastCentres()[r + ',' + c]) state.aim = { r, c, picks: {} };
     else { state.mode = null; state.aim = null; }   // clicking elsewhere cancels
     render();
     return;
@@ -1248,6 +1308,9 @@ function tileLabel(tile) {
   return tile.type;
 }
 
+// The colour of ore whose metal this player can't see (a rival's load).
+const HIDDEN_ORE = '#BDB29C';
+
 // A miner on the board: the figure, a badge with his number (round for Player 1,
 // square for Player 2, so colour isn't the only clue) and a nugget for each ore he
 // carries. The selected miner stands on a glowing ring with a marker over his head.
@@ -1256,18 +1319,24 @@ function minerToken(playerIndex, miner, index) {
   const figure = minerFigure(playerIndex, index);
   const nuggets = [];
   for (const type of METALS) {
-    for (let n = 0; n < miner.ore[type]; n++) nuggets.push(`<i style="background:${CONFIG.ore[type].color}"></i>`);
+    for (let n = 0; n < miner.ore[type]; n++) nuggets.push(`<i style="background:${seesLoad(playerIndex) ? CONFIG.ore[type].color : HIDDEN_ORE}"></i>`);
   }
   const mine = playerIndex === state.current && !state.over;
   const tired = mine && miner.ap <= 0;
   const chosen = mine && index === state.selected && myTurn();
-  return `<span class="miner-fig p${playerIndex}${tired ? ' tired' : ''}${chosen ? ' chosen' : ''}" aria-hidden="true">${figure}` +
+  const act = state.fx.miners && state.fx.miners[playerIndex + '-' + index];
+  const anim = act === 'walk' || act === 'dig' ? ` act-${act}` : '';
+  return `<span class="miner-fig p${playerIndex}${tired ? ' tired' : ''}${chosen ? ' chosen' : ''}${anim}" style="--idle-delay:-${(playerIndex * 2 + index) * 0.7}s" aria-hidden="true">${figure}` +
     (nuggets.length ? `<span class="cargo">${nuggets.join('')}</span>` : '') + '</span>';
 }
 
 // A miner's picture: the artwork (on a base in the camp's colour) or the built-in drawing.
 function minerFigure(i, k) {
   const art = `miner-${CONFIG.players[i].art}` + (k ? '-2' : '');
+  // The animation sheet: six frames side by side (idle, walking, swinging the pick).
+  if (ART.has(art + '-sheet')) {
+    return `<span class="base" style="--pc:${CONFIG.players[i].color}"></span><span class="sprite" style="background-image:url('${artUrl(art + '-sheet')}')"></span>`;
+  }
   return ART.has(art)
     ? `<span class="base" style="--pc:${CONFIG.players[i].color}"></span><img src="${artUrl(art)}" alt="">`
     : drawnMiner(CONFIG.players[i].color, k);
@@ -1334,6 +1403,8 @@ const ART_FILES = [
   ...TEXTURES.flatMap(t => [1, 2, 3, 4, 5, 6, 7, 8, 9].map(v => `tile-${t}-${v}`)),
   'tile-hidden', 'tile-dirt', 'tile-stone', 'tile-copper', 'tile-silver', 'tile-gold',
   'camp-red', 'camp-blue', 'miner-red', 'miner-blue', 'miner-red-2', 'miner-blue-2',
+  'miner-red-sheet', 'miner-blue-sheet', 'miner-red-2-sheet', 'miner-blue-2-sheet',
+  ...['fever', 'crash', 'silver', 'boom', 'glut', 'strike', 'rumour'].map(k => `event-${k}`),
   ...['pick', 'cart', 'dynamite', 'lamp', 'miner', 'action', 'assay'].map(k => `icon-${k}`),
   'town-assay', 'shop-pick', 'shop-cart', 'shop-dynamite', 'shop-lamp', 'shop-miner', 'shop-action',
 ];
@@ -1374,17 +1445,20 @@ function renderBoard() {
   const tgt = myTurn() ? targets() : {};
   const centres = state.mode === 'blast' ? blastCentres() : {};
   const spreadAt = {};
-  state.spreads.forEach(s => { spreadAt[s.r + ',' + s.c] = s.type; });
+  // A vein about to spread: in its metal's colour if this player knows the metal.
+  state.spreads.forEach(s => { spreadAt[s.r + ',' + s.c] = knows(viewer(), s.from.r, s.from.c) ? s.type : 'unknown'; });
   const sel = selectedMiner();
   // Aiming: the area that would blow, and where each rival miner would land.
   const aim = aimed();
-  const inAim = {}, landAt = {}, pathAt = {};
+  const inAim = {}, landAt = {}, pathAt = {}, altAt = {};
   if (aim) {
     blastArea(aim.r, aim.c).forEach(a => { if (!safeGround(state.board[a.r][a.c])) inAim[a.r + ',' + a.c] = true; });
-    for (const { from, path } of knockPlan(aim.r, aim.c)) {
+    for (const { from, path, options, dir } of knockPlan(aim.r, aim.c, aim.picks)) {
       const end = path.length ? path[path.length - 1] : from;
       landAt[end.r + ',' + end.c] = true;
       path.forEach(s => { pathAt[s.r + ',' + s.c] = true; });
+      // The other ways he could go: faint rings to tap.
+      options.filter(o => o.dir !== dir).forEach(o => { const e = o.path[o.path.length - 1]; altAt[e.r + ',' + e.c] = true; });
     }
   }
   const rivalColor = CONFIG.players[1 - state.current].color;
@@ -1406,27 +1480,31 @@ function renderBoard() {
         }
       }));
 
-      let label = tileLabel(tile);
+      const unknownVein = seenType(tile, r, c) === 'unknown';
+      let label = unknownVein ? 'a vein, metal unknown' : tileLabel(tile);
       if (who.length) label += `, ${who.join(', ')}`;
       if (action === 'move') label += ', click to walk here (1 action)';
       if (action === 'dig') label += tile.revealed ? ', click to break the stone (1 action)' : ', click to dig and explore (1 action)';
       if (action === 'blast') label += aim ? ', click to aim here instead' : ', click to aim the dynamite here';
       if (landAt[key]) label += ', a rival miner would land here';
-      if (spread) label += `, ${spread} spreads here at the end of the round`;
+      else if (altAt[key]) label += ', click to throw a rival miner here instead';
+      if (spread) label += `, ${spread === 'unknown' ? 'a vein' : spread} spreads here at the end of the round`;
       if (lampSees(viewer(), r, c)) label += `, your lamp shows ${tile.type} here`;
       if (inRumour(r, c)) label += ', rumoured gold nearby';
 
       const effect = state.fx.tiles[key];
       const deed = tile.type === 'town' ? state.deeds[tile.building] : null;
       const ownerClass = deed && deed.owner !== null ? ` owned-${deed.owner}` : '';
-      const classes = ['tile', action ? 't-' + action : '', tile.revealed ? '' : 'hid', isSel ? 'sel' : '', effect ? 'fx-' + effect : '', tile.type === 'town' ? 'town' : '', safeGround(tile) ? 'safe' : '', inAim[key] ? 'aimed' : '', pathAt[key] ? 'knock-path' : '', inRumour(r, c) ? 'rumour' : ''].join(' ') + ownerClass;
+      const classes = ['tile', action ? 't-' + action : '', tile.revealed ? '' : 'hid', isSel ? 'sel' : '', effect ? 'fx-' + effect : '', tile.type === 'town' ? 'town' : '', safeGround(tile) ? 'safe' : '', inAim[key] ? 'aimed' : '', pathAt[key] ? 'knock-path' : '', unknownVein ? 'unknown-vein' : ''].join(' ') + ownerClass;
       const uses = isOre(tile.type) && tile.revealed && tile.uses > 0
         ? `<span class="uses">${tile.uses}/${veinCapacity(r, c)}</span>` : '';
       const extras = (spread
-        ? `<rect x="3" y="3" width="54" height="54" rx="5" fill="none" stroke="${CONFIG.ore[spread].color}" stroke-width="2.5" stroke-dasharray="5 4"/>`
+        ? `<rect x="3" y="3" width="54" height="54" rx="5" fill="none" stroke="${spread === 'unknown' ? '#E8DFCC' : CONFIG.ore[spread].color}" stroke-width="2.5" stroke-dasharray="5 4"/>`
         : '') + (lampSees(viewer(), r, c) ? glintArt(tile.type) : '');
 
-      const artName = tileArtName(tile, r, c);
+      // A vein this player hasn't been to is drawn as a grey vein with a question mark.
+      const shown = unknownVein ? { ...tile, type: 'copper' } : tile;
+      const artName = tileArtName(shown, r, c);
       // Camps and buildings without their own picture stand on the dirt texture.
       const campGround = (tile.type === 'camp' || tile.type === 'town') && !ART.has(artName) && tileArtName({ revealed: true, type: 'dirt' }, r, c);
       const tentGround = tile.type === 'camp' && ART.has(artName) && tileArtName({ revealed: true, type: 'dirt' }, r, c);
@@ -1439,7 +1517,7 @@ function renderBoard() {
           (deed && deed.owner !== null   // the owner's flag over the artist's shop
             ? `<path d="M30 11 V2" stroke="${INK}" stroke-width="1.4"/><path d="M30 2 L44 5 L30 8 Z" fill="${CONFIG.players[deed.owner].color}" stroke="${INK}" stroke-width="1"/>`
             : '') + '</svg>'
-        : `<svg viewBox="0 0 60 60" aria-hidden="true">${tileArt(tile)}${extras}</svg>`;
+        : `<svg viewBox="0 0 60 60" aria-hidden="true">${tileArt(shown)}${extras}</svg>`;
 
       // Walk: a small dot. Dig: a small ring.
       const hint = action === 'move' || action === 'dig' ? '<span class="t-icon"></span>' : '';
@@ -1447,27 +1525,30 @@ function renderBoard() {
       // Shops carry a tag on top, above any outline: the owner, or the price if for sale.
       const tag = deed
         ? (deed.owner !== null
-          ? `<span class="owner-tag" style="--pc:${CONFIG.players[deed.owner].color}">P${deed.owner + 1}</span>`
+          ? `<span class="owner-tag owned-bar" style="--pc:${CONFIG.players[deed.owner].color}"></span>`
           : `<span class="owner-tag for-sale">$${deed.price}</span>`)
         : '';
       const count = who.length;
 
       tiles += `<button class="${classes}" data-r="${r}" data-c="${c}" aria-label="${label}">` +
-        `${picture}${uses}${hint}${tag}` +
-        (landAt[key] ? `<span class="land" style="--pc:${rivalColor}"></span>` : '') +
-        (inRumour(r, c) ? '<span class="rumour-mark"></span>' : '') +
+        `${picture}${unknownVein ? '<span class="vein-q">?</span>' : ''}${uses}${hint}${tag}` +
+        (landAt[key] ? `<span class="land" style="--pc:${rivalColor}"></span>` : altAt[key] ? `<span class="land alt" style="--pc:${rivalColor}"></span>` : '') +
         (tokens ? `<span class="miners${count > 1 ? ' stacked' : ''}">${tokens}</span>` : '') + '</button>';
     }
   }
 
   // Floating text ("+2 gold", "+$90", "BOOM!") rises from the tile where it happened.
   // Its position is worked out in CSS from the tile size.
-  const floats = state.fx.floats.map(f =>
-    `<span class="float float-${f.kind}" style="--r:${f.r}; --c:${f.c}">${f.text}</span>`).join('');
+  // A rival's find shows only as "ore": this player doesn't know the metal.
+  const floats = state.fx.floats.map(f => {
+    const hide = f.secret && f.secret.who !== viewer();
+    return `<span class="float float-${hide ? 'ore' : f.kind}" style="--r:${f.r}; --c:${f.c}">${hide ? f.secret.text : f.text}</span>`;
+  }).join('');
 
   document.getElementById('board-wrap').innerHTML = `
     <div class="board-frame${state.fx.shake ? ' fx-shake' : ''}">
       <div id="board" class="board${state.mode === 'blast' ? ' blasting' : ''}">${tiles}</div>
+      ${state.rumour ? `<div class="rumour-zone" style="--r:${state.rumour.r - 1}; --c:${state.rumour.c - 1}" aria-hidden="true"><i></i><i></i><i></i><i></i></div>` : ''}
       <div class="floats" aria-hidden="true">${floats}</div>
     </div>`;
 }
@@ -1488,13 +1569,15 @@ function previewBlast(e) {
 // per ore he can carry, filled in the ore's colour, plus what the load would sell for now.
 function minerRow(i, m, k, active) {
   const cap = capacity(i);
+  const open = seesLoad(i);   // a rival's load shows how much he carries, not which metals
   const slots = [];
-  for (const type of METALS) for (let n = 0; n < m.ore[type]; n++) slots.push(`<i style="background:${CONFIG.ore[type].color}"></i>`);
+  for (const type of METALS) for (let n = 0; n < m.ore[type]; n++) slots.push(`<i style="background:${open ? CONFIG.ore[type].color : HIDDEN_ORE}"></i>`);
   while (slots.length < cap) slots.push('<i></i>');
-  const parts = METALS.filter(t => m.ore[t] > 0)
-    .map(t => `<span class="ore-count"><i style="background:${CONFIG.ore[t].color}"></i>${m.ore[t]} ${t}</span>`);
+  const parts = !open ? (carried(m) ? [`<span class="ore-count"><i style="background:${HIDDEN_ORE}"></i>${carried(m)} ore</span>`] : [])
+    : METALS.filter(t => m.ore[t] > 0)
+      .map(t => `<span class="ore-count"><i style="background:${CONFIG.ore[t].color}"></i>${m.ore[t]} ${t}</span>`);
   const what = parts.length ? parts.join('') : '<span class="muted">empty</span>';
-  const worth = carried(m) ? `<b class="worth">$${cargoValue(m)}</b>` : '';
+  const worth = carried(m) && open ? `<b class="worth">$${cargoValue(m)}</b>` : '';
   const ap = active
     ? `<span class="ap" aria-label="${m.ap} actions left">${'●'.repeat(Math.max(0, m.ap))}${'○'.repeat(Math.max(0, actionsFor(i) - m.ap))}</span>` : '';
   const chosen = active && k === state.selected && myTurn();
@@ -1530,12 +1613,11 @@ function renderPlayers() {
             <span class="deed-marks">${marks}</span>
           </div>
         </div>
-        ${owned.length ? `<div class="chips">${owned.map(k => `<span class="chip" data-action="info" data-key="${k}" role="button" style="background:${info.chip}">${CONFIG.buildings[k].label}</span>`).join('')}</div>` : ''}
         ${owns(i, 'dynamite') ? `<div class="powder${p.recharge > 0 ? '' : ' ready'}" style="--hue:${CONFIG.buildings.dynamite.hue}">` +
           `<span class="powder-icon">${icon('dynamite', 'stroke="#FFF6EC" stroke-width="2.4"')}</span>` +
           `${p.recharge > 0 ? `Blast in ${p.recharge}` : 'Blast ready'}</div>` : ''}
         <div class="miner-rows">${p.miners.map((m, k) => minerRow(i, m, k, active)).join('')}</div>
-        <p class="wages muted small">Wages −$${wages(p)} a round${currentEvent().wageFactor ? ' (strike!)' : ''}</p>
+        <p class="wages muted small">Wages −$${wages(p)}<span class="wide-only"> a round</span>${currentEvent().wageFactor ? '<span class="wide-only"> (strike!)</span>' : ''}</p>
       </section>`;
   }).join('');
 }
@@ -1557,7 +1639,7 @@ function renderSide() {
   let hint = '';
   if (state.over) hint = '';
   else if (locked) hint = `<span class="thinking" style="--pc:${info.color}">${playerName(state.current)}’s turn</span>`;
-  else if (state.mode === 'blast') hint = aimed() ? 'Rings show where rivals land.' : 'Tap a tile to aim.';
+  else if (state.mode === 'blast') hint = aimed() ? 'Tap a faint ring to throw them there instead.' : 'Tap a tile to aim.';
   const tabs = p.miners.length > 1 ? `<div class="miner-tabs">${p.miners.map((x, k) =>
     `<button class="btn tab${k === state.selected ? ' on' : ''}" data-action="select" data-key="${k}" ${locked || state.over ? 'disabled' : ''}>${minerName(state.current, k)} <span class="ap">${'●'.repeat(Math.max(0, x.ap))}${'○'.repeat(Math.max(0, actionsFor(state.current) - x.ap))}</span></button>`).join('')}</div>` : '';
   const pips = Array.from({ length: actionsFor(state.current) }, (_, k) =>
@@ -1576,12 +1658,7 @@ function renderSide() {
       : '',
   ];
   if (hasPowder) buttons.push(`<button class="btn${state.mode === 'blast' ? ' danger' : ''}" data-action="blast" ${canBlast || state.mode ? '' : 'disabled'}>${state.mode === 'blast' ? 'Cancel blast' : me().recharge > 0 ? `Blast in ${me().recharge}` : 'Blast'}</button>`);
-  // While aiming: how far rivals caught in the blast are knocked back.
   if (hasPowder && state.mode === 'blast' && !locked) {
-    const [lo, hi] = CONFIG.blastPush;
-    const opts = [];
-    for (let n = lo; n <= hi; n++) opts.push(`<button class="btn seg${blastPush() === n ? ' on' : ''}" data-action="push" data-key="${n}" aria-pressed="${blastPush() === n}">${n}</button>`);
-    buttons.push(`<div class="push-pick"><span>Knock back</span>${opts.join('')}<span>tiles</span></div>`);
     if (aimed()) buttons.push(`<button class="btn danger detonate-btn" data-action="detonate">Detonate!</button>`);
   }
   buttons.push(`<button class="btn primary end-btn" data-action="end" ${state.over || locked ? 'disabled' : ''}>Abandon turn</button>`);
@@ -1616,6 +1693,8 @@ const EVENT_ICONS = (() => {
 // A boom and a crash share the engraving of their metal; the card's tint tells them apart.
 EVENT_ICONS.crash = EVENT_ICONS.fever;
 EVENT_ICONS.boom = EVENT_ICONS.glut;
+// An event's picture: the artwork if it loaded, else the engraving.
+const eventIcon = key => (ART.has(`event-${key}`) ? `<img class="event-img" src="${artUrl(`event-${key}`)}" alt="">` : EVENT_ICONS[key] || '');
 
 // The event in play, in a banner across the top of the screen: what it does and how
 // many rounds are left. Nothing shows between events.
@@ -1623,20 +1702,20 @@ function renderEventBanner() {
   const el = document.getElementById('event-banner');
   if (!el) return;
   if (state.over || (!state.event && !state.rumour)) { el.innerHTML = ''; return; }
-  const rounds = n => `${n} round${n === 1 ? '' : 's'} left`;
+  const rounds = n => `${n}<span class="wide-only"> round${n === 1 ? '' : 's'}</span>`;
   let html = '';
   if (state.event) {
     const ev = currentEvent();
     html += `<div class="event-banner" style="--tint:${ev.tint}" role="status">
-      <span class="event-banner-icon">${EVENT_ICONS[state.event] || ''}</span>
+      <span class="event-banner-icon">${eventIcon(state.event)}</span>
       <span class="event-banner-text"><b>${ev.title}</b> ${ev.text}</span>
       <span class="event-banner-left">${rounds(state.eventLeft)}</span>
     </div>`;
   }
   if (state.rumour) {
     html += `<div class="event-banner rumour-banner" style="--tint:#B8862B" role="status">
-      <span class="event-banner-icon">${EVENT_ICONS.rumour}</span>
-      <span class="event-banner-text"><b>Rumour</b> Gold in ${state.rumour.where}</span>
+      <span class="event-banner-icon">${eventIcon('rumour')}</span>
+      <span class="event-banner-text"><b>Gold in ${state.rumour.where}?</b></span>
       <span class="event-banner-left">${rounds(state.rumour.left)}</span>
     </div>`;
   }
@@ -1656,7 +1735,6 @@ function renderPrices() {
     <section class="card prices-card">
       <span class="pin" aria-hidden="true"></span>
       <h2>Ore prices</h2>
-      <p class="muted small">What the Assay Office pays for one ore</p>
       <div class="price-rows">${rows}</div>
     </section>`;
 }
@@ -1669,7 +1747,7 @@ function renderTown() {
       const d = state.deeds[key];
       const owner = d.owner === null ? null : CONFIG.players[d.owner];
       const status = owner
-        ? `<span class="owned" style="--pc:${owner.color}">P${d.owner + 1}</span><span class="muted small">$${buyoutPrice(d.price)}</span>`
+        ? `<span class="owned" style="--pc:${owner.color}" aria-label="Owned by ${playerName(d.owner)}"></span><span class="muted small">$${buyoutPrice(d.price)}</span>`
         : `<span class="price">$${d.price}</span>`;
       const ink = inkOn(b.hue);
       return `<div data-shop="${key}" data-action="info" data-key="${key}" role="button" tabindex="0" class="shop-item${owner ? ` owned-${d.owner}` : ''}" style="--hue:${b.hue}; --on:${ink}">
@@ -1765,11 +1843,11 @@ function renderPopup() {
     el.hidden = false;
     el.innerHTML = `
     <div class="popup-card event-pop" role="status" style="--hue:#B8862B; --pc:#B8862B">
-      <span class="popup-icon">${EVENT_ICONS.rumour}</span>
+      <span class="popup-icon">${eventIcon('rumour')}</span>
       <div>
         <p class="eyebrow">Rumour · marked for ${pop.rounds} rounds</p>
         <h2>Gold struck in ${pop.where}!</h2>
-        <p>Word in camp is of gold under the dashed ground, as far from one camp as the other. First to dig gets it.</p>
+        <p>Word in camp is of gold under the marked ground. Dig it up before the talk dies down.</p>
         <button class="btn primary" data-action="closepopup">Got it</button>
       </div>
     </div>`;
@@ -1780,7 +1858,7 @@ function renderPopup() {
     el.hidden = false;
     el.innerHTML = `
     <div class="popup-card event-pop over" role="status" style="--hue:${ev.tint}; --pc:${ev.tint}">
-      <span class="popup-icon">${EVENT_ICONS[pop.event] || ''}</span>
+      <span class="popup-icon">${eventIcon(pop.event)}</span>
       <div>
         <p class="eyebrow">Event over</p>
         <h2>${ev.title} is over</h2>
@@ -1795,7 +1873,7 @@ function renderPopup() {
     el.hidden = false;
     el.innerHTML = `
     <div class="popup-card event-pop" role="status" style="--hue:${ev.tint}; --pc:${ev.tint}">
-      <span class="popup-icon">${EVENT_ICONS[pop.event] || ''}</span>
+      <span class="popup-icon">${eventIcon(pop.event)}</span>
       <div>
         <p class="eyebrow">Event · ${pop.rounds} rounds</p>
         <h2>${ev.title}</h2>
@@ -1863,27 +1941,51 @@ function renderOverlay() {
   if (first) first.focus();
 }
 
-// Size the tiles so the whole board fits the space left between the header and the
-// side columns, whatever the window size.
+// Size everything so the whole game fits the window with no scrolling, whatever its size.
+// Wide windows: the board fills the height between the side columns, and a side column
+// whose cards are taller than the window is shrunk to fit. Narrow windows (one column):
+// the board is as wide as the screen, or smaller if the rest wouldn't fit under it.
 function fitBoard() {
   const wrap = document.getElementById('board-wrap');
   const layout = wrap && wrap.parentElement;
   if (!layout || !layout.getBoundingClientRect) return;
-  const top = wrap.getBoundingClientRect().top + window.scrollY;
-  const availH = window.innerHeight - top - 14;
-  const cols = [...layout.children].filter(el => el !== wrap);
-  const stacked = getComputedStyle(layout).gridTemplateColumns.split(' ').length < 3;
-  const gap = parseFloat(getComputedStyle(layout).columnGap) || 0;
-  const availW = stacked ? layout.clientWidth
-    : layout.clientWidth - cols.reduce((w, el) => w + el.getBoundingClientRect().width, 0) - gap * 2;
   const N = CONFIG.boardSize;
-  // board = N tiles + (N-1) gaps of 4px + 8px board padding + 20px frame padding
-  const fit = Math.floor((Math.min(stacked ? availW : Math.min(availH, availW), 2000) - 4 * (N - 1) - 28) / N);
-  const tile = Math.max(stacked ? 20 : 30, Math.min(100, fit));   // phones: smaller tiles beat a board that spills off the screen
-  document.documentElement.style.setProperty('--tile', tile + 'px');
-  document.documentElement.style.setProperty('--n', N);
-  if (!stacked) cols.forEach(el => { el.style.maxHeight = Math.max(300, availH) + 'px'; });
-  else cols.forEach(el => { el.style.maxHeight = ''; });
+  const root = document.documentElement.style;
+  root.setProperty('--n', N);
+  const stacked = window.matchMedia('(max-width: 960px)').matches;
+  const cols = [...layout.children].filter(el => el !== wrap);
+  const frame = () => wrap.querySelector('.board-frame');
+  // The board's own size around its tiles: gaps, padding and frame.
+  const extra = () => {
+    const f = frame();
+    if (!f) return 4 * (N - 1) + 28;
+    const gap = parseFloat(getComputedStyle(f).getPropertyValue('--gap')) || 4;
+    return gap * (N - 1) + 2 * (parseFloat(getComputedStyle(f).getPropertyValue('--pad')) || 14);
+  };
+  const setTile = t => root.setProperty('--tile', Math.max(12, Math.min(100, Math.floor(t))) + 'px');
+  layout.style.zoom = '';
+  cols.forEach(el => { el.style.zoom = ''; });
+  if (!stacked) {
+    const availH = layout.clientHeight;
+    const availW = layout.clientWidth - cols.reduce((w, el) => w + el.getBoundingClientRect().width, 0) - 2 * (parseFloat(getComputedStyle(layout).columnGap) || 0);
+    setTile((Math.min(availH, availW) - extra()) / N);
+    // Side columns that would spill: shrink them (their cards stay readable down to about 70%).
+    cols.forEach(el => {
+      const need = el.scrollHeight;
+      if (need > el.clientHeight + 1) el.style.zoom = String(Math.max(0.5, el.clientHeight / need));
+    });
+    return;
+  }
+  // One column: as wide as the screen, then smaller until everything fits under it.
+  setTile((layout.clientWidth - extra()) / N);
+  for (let i = 0; i < 3; i++) {
+    const over = layout.scrollHeight - layout.clientHeight;
+    if (over <= 0) break;
+    const now = parseFloat(root.getPropertyValue('--tile'));
+    setTile(now - Math.ceil(over / N) - (i ? 1 : 0));
+  }
+  const over = layout.scrollHeight - layout.clientHeight;
+  if (over > 0) layout.style.zoom = String(Math.max(0.5, layout.clientHeight / layout.scrollHeight));
 }
 window.addEventListener('resize', fitBoard);
 
@@ -1901,6 +2003,7 @@ function render() {
   renderOverlay();
   renderPopup();
   renderMute();
+  renderMusic();
   fitBoard();
   renderTutorial();
   renderLobby();
@@ -1935,6 +2038,106 @@ function toggleMute() {
   sound.setMuted(!sound.muted);
   if (!sound.muted) { sound.play('strike'); }
 }
+
+// ---------------------------------------------------------------- music
+
+// Two backing tracks that play one after the other, for ever: as one nears its end, the
+// other fades in over it. The music button turns it on and off (remembered between visits).
+// On a web server each track runs through the sound's volume control (so the fades work on
+// phones too); opened as a file, it uses the player's own volume.
+const music = {
+  on: stored('troves-music') !== 'off',
+  files: ['music/a-town-that-says-yall.mp3', 'music/tumbleweeden.mp3'],
+  volume: 0.32,
+  fade: 5,          // seconds the two tracks overlap
+  decks: [],        // { audio, gain, level, target }
+  now: -1,          // the deck playing (-1: none yet)
+  timer: null,
+
+  deck(i) {
+    if (this.decks[i]) return this.decks[i];
+    const audio = new Audio(this.files[i]);
+    audio.preload = 'auto';
+    const d = { audio, gain: null, level: 0, target: 0 };
+    const ctx = /^https?:$/.test(location.protocol) && sound.context();
+    if (ctx) {
+      try {
+        d.gain = ctx.createGain();
+        ctx.createMediaElementSource(audio).connect(d.gain).connect(ctx.destination);
+      } catch (e) { d.gain = null; }
+    }
+    this.apply(d);
+    this.decks[i] = d;
+    return d;
+  },
+  apply(d) {
+    if (d.gain) d.gain.gain.value = d.level;
+    else d.audio.volume = Math.max(0, Math.min(1, d.level));
+  },
+
+  // Starts the first track (on the first click or key press, as browsers require).
+  start() {
+    if (!this.on || this.now >= 0) return;
+    this.now = 0;
+    const d = this.deck(0);
+    d.audio.currentTime = 0;
+    d.target = this.volume;
+    d.audio.play().catch(() => { this.now = -1; });
+    // Wake the other track now too, while the click lets us, so it can fade in later.
+    const other = this.deck(1);
+    other.audio.play().then(() => { if (other.target === 0) other.audio.pause(); }).catch(() => {});
+    if (!this.timer) this.timer = setInterval(() => this.tick(), 100);
+  },
+
+  // Ten times a second: move each track's volume towards its target, and start the
+  // crossfade when the one playing nears its end.
+  tick() {
+    const step = this.volume / (this.fade * 10);
+    const cur = this.decks[this.now];
+    if (cur && cur.target > 0 && cur.audio.duration && cur.audio.duration - cur.audio.currentTime <= this.fade) {
+      const next = (this.now + 1) % this.files.length;
+      const d = this.deck(next);
+      cur.target = 0;
+      d.audio.currentTime = 0;
+      d.target = this.volume;
+      d.audio.play().catch(() => {});
+      this.now = next;
+    }
+    for (const d of this.decks) {
+      if (!d) continue;
+      if (d.level < d.target) d.level = Math.min(d.target, d.level + step);
+      else if (d.level > d.target) d.level = Math.max(d.target, d.level - step);
+      this.apply(d);
+      if (d.level === 0 && d.target === 0 && !d.audio.paused) d.audio.pause();
+    }
+  },
+
+  toggle() {
+    this.on = !this.on;
+    store('troves-music', this.on ? 'on' : 'off');
+    if (this.on) { this.now = -1; this.start(); return; }
+    for (const d of this.decks) {
+      if (!d) continue;
+      d.target = 0; d.level = 0; this.apply(d); d.audio.pause();
+    }
+    this.now = -1;
+  },
+};
+['pointerdown', 'keydown'].forEach(type => document.addEventListener(type, e => {
+  if (e.target && e.target.closest && e.target.closest('#music')) return;   // the button itself decides
+  music.start();
+}, { capture: true }));
+
+const NOTE_ON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="16.5" cy="16" r="2.5" fill="currentColor"/></svg>';
+const NOTE_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 18V6l10-2v12" opacity=".45"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor" opacity=".45"/><circle cx="16.5" cy="16" r="2.5" fill="currentColor" opacity=".45"/><path d="M3 3l18 18"/></svg>';
+function renderMusic() {
+  const btn = document.getElementById('music');
+  if (!btn) return;
+  btn.setAttribute('aria-pressed', String(music.on));
+  btn.setAttribute('aria-label', music.on ? 'Music on' : 'Music off');
+  btn.innerHTML = music.on ? NOTE_ON : NOTE_OFF;
+}
+const toggleMusic = () => music.toggle();
 
 // ---------------------------------------------------------------- input
 
@@ -2213,7 +2416,7 @@ const SILENCE = 30000;         // ...and give up on the other after this long wi
 const RETRY_EVERY = 4000;      // dropped relays are reconnected this often
 const NO_SERVICE = 'Couldn’t reach the online service. Check your internet connection and try again.';
 // What a guest may ask the host to do (and only on the guest's own turn, except surrender).
-const GUEST_ACTIONS = new Set(['mine', 'sell', 'deed', 'blast', 'push', 'detonate', 'select', 'end', 'surrender']);
+const GUEST_ACTIONS = new Set(['mine', 'sell', 'deed', 'blast', 'detonate', 'select', 'end', 'surrender']);
 
 function loadScript(src, ready) {
   if (ready()) return Promise.resolve();
@@ -2480,7 +2683,7 @@ function onHostData(conn, d) {
   }
   if (d.t === 'act' && GUEST_ACTIONS.has(d.a)) {
     if (d.a === 'surrender') surrender(1);
-    else if (state.current === 1 && !state.over) ACTIONS[d.a](d.a === 'select' || d.a === 'push' ? String(Number(d.k) || 0) : undefined);
+    else if (state.current === 1 && !state.over) ACTIONS[d.a](d.a === 'select' ? String(Number(d.k) || 0) : undefined);
     render();
     return;
   }
@@ -2503,7 +2706,7 @@ function onGuestData(d) {
   if (!d || d.t !== 'state' || !d.s || typeof d.s !== 'object' || !plainText(d.s)) return;
   const known = p => p && ((p.kind === 'shop' && CONFIG.buildings[p.shop] && CONFIG.players[p.buyer])
     || ((p.kind === 'event' || p.kind === 'eventEnd') && CONFIG.events[p.event])
-    || (p.kind === 'rumour' && /^the (north-east|south-west)$/.test(p.where) && Number.isInteger(p.rounds)));
+    || (p.kind === 'rumour' && RUMOUR_WHERE.includes(p.where) && Number.isInteger(p.rounds)));
   const popups = ((d.s.fx && Array.isArray(d.s.fx.popups)) ? d.s.fx.popups : []).filter(known);
   Object.assign(state, d.s);
   state.names = (state.names || []).map(cleanName);
@@ -2545,6 +2748,7 @@ function sendState(again = false) {
   p.popups.push(...fx.popups);
   p.floats.push(...fx.floats);
   Object.assign(p.tiles, fx.tiles);
+  Object.assign(p.miners, fx.miners || {});
   p.shake = p.shake || fx.shake;
   if (fx.cash) p.cash = fx.cash;
   if (net.sendTimer) return;
@@ -2560,14 +2764,14 @@ function sendState(again = false) {
 }
 
 const ACTIONS = {
-  mine, sell, deed: buyDeed, blast: toggleBlast, push: setPush, detonate, info: showInfo, select: selectMiner, end: endTurn,
-  surrender: askSurrender, closepopup: closePopup, new: openLobby, mute: toggleMute,
+  mine, sell, deed: buyDeed, blast: toggleBlast, detonate, info: showInfo, select: selectMiner, end: endTurn,
+  surrender: askSurrender, closepopup: closePopup, new: openLobby, mute: toggleMute, music: toggleMusic,
   tutorial: startTutorial, tutnext: nextTutorial, tutskip: skipTutorial,
   lobbymode: setLobbyMode, start: startLocal, host: hostGame, join: joinGame, leave: leaveGame, back: backToGame,
   rematch, menu: toMenu,
 };
 // Moves in the game: only on your own turn. Online, the guest's go to the host.
-const GAME_ACTIONS = new Set(['mine', 'sell', 'deed', 'blast', 'push', 'detonate', 'select', 'end']);
+const GAME_ACTIONS = new Set(['mine', 'sell', 'deed', 'blast', 'detonate', 'select', 'end']);
 
 document.addEventListener('click', e => {
   const btn = e.target.closest('[data-action]');
