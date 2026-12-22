@@ -16,6 +16,7 @@ const CONFIG = {
   deedsToWin: 4,
 
   autoEndDelay: 0,        // ms after a player's last action before the turn ends on its own (0 = at once)
+  caveInPause: 2000,      // ...but after a cave-in, the turn waits this long so everyone sees it
   blastRange: 2,
   blastPush: [1, 3],      // a blast knocks rival miners back this many tiles (the blaster picks; 2 to start)
   dynamiteRecharge: 5,    // after a blast, the owner's turns until the next one (5: every fifth turn)
@@ -849,7 +850,7 @@ function nextMinerIfDone() {
 
 // Once every miner has used his actions, the turn ends by itself (right after the last action is drawn).
 const autoEnd = { timer: null };
-function scheduleAutoEnd() {
+function scheduleAutoEnd(caved = false) {
   if (autoEnd.timer || state.over || isBotTurn() || state.mode || net.role === 'guest') return;
   if (!me().miners.every(m => m.ap <= 0)) return;
   const turn = state.turnNo;
@@ -859,7 +860,7 @@ function scheduleAutoEnd() {
       endTurn();
       render();
     }
-  }, CONFIG.autoEndDelay);
+  }, caved ? CONFIG.caveInPause : CONFIG.autoEndDelay);
 }
 
 // ---------------------------------------------------------------- computer opponent
@@ -979,8 +980,8 @@ function botStep() {
   render();
 }
 
-function scheduleBot() {
-  if (isBotTurn() && !bot.timer) bot.timer = setTimeout(botStep, BOT_DELAY);
+function scheduleBot(caved = false) {
+  if (isBotTurn() && !bot.timer) bot.timer = setTimeout(botStep, caved ? CONFIG.caveInPause : BOT_DELAY);
 }
 
 
@@ -1753,11 +1754,13 @@ function render() {
   sendState();
   // Play this action's sounds once, then clear its effects so they don't replay.
   state.fx.sounds.forEach(name => sound.play(name));
+  // A cave-in holds the turn for a moment, so it isn't lost in the hand-over.
+  const caved = Object.values(state.fx.tiles).includes('cave');
   state.fx = freshFx();
 
   // If it's now the computer's turn, queue its next action.
-  scheduleBot();
-  scheduleAutoEnd();
+  scheduleBot(caved);
+  scheduleAutoEnd(caved);
 }
 
 const SPEAKER_BODY = '<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>';

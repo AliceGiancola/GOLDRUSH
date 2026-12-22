@@ -6,7 +6,7 @@ your rival.
 
 ## Play
 
-Play it online at **https://alicegiancola.github.io/Hackathon_Game/**, or open `index.html` in any modern browser. There is nothing to install or build.
+Play it online at **https://alicegiancola.github.io/Troves-1849/**, or open `index.html` in any modern browser. There is nothing to install or build.
 
 The start screen asks for your name and who you play against:
 

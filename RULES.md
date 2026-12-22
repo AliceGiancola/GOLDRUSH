@@ -38,7 +38,7 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 
 - The first player takes a turn, then the second. That makes one round.
 - **Each miner has 3 actions per turn** of his own (4 with Extra Action). Choose which miner acts with the **miner tabs** in the panel at the top right (clicking the board never changes it). When a miner runs out of actions, the other one is chosen for you.
-- When all your miners have used their actions, **the turn ends by itself straight away**. To give up the rest of your actions early, click **Abandon turn**.
+- When all your miners have used their actions, **the turn ends by itself straight away** (after a 2-second pause if the last action caused a cave-in, so both players see it). To give up the rest of your actions early, click **Abandon turn**.
 - **One miner to a tile.** You can't walk onto a tile where any miner, yours or your rival's, is standing. The Assay Office and the camps are the exceptions: any number of miners can share them.
 
 | Action | Cost | What it does |
