@@ -1,6 +1,6 @@
 # Troves: 1849 Rules
 
-Two prospectors work one mountain dotted with shops. Mine ore, sell it at the Assay
+A gold-rush race for **2 players**. Two prospectors work one mountain dotted with shops. Mine ore, sell it at the Assay
 Office, and use the money to **buy up the shops** before your rival does.
 
 **Win** by owning **4 of the 6 shops** at the start of your turn, or when your
@@ -10,9 +10,9 @@ rival can't pay their wages.
 
 - **11×11 grid.** Red Camp (the first player) is in the top-left corner and Blue Camp (the second) in the bottom-right.
 - The **Assay Office** stands in the centre. Everyone sells ore there; nobody can own it. It is a **blast-free zone**: while you aim a blast it and both camps are marked **SAFE**.
-- The **six shops** are scattered across the mountain, in different places every game, at least 4 steps from either camp and never next to another building. They come in three pairs (Extra Action and Extra Miner, Pick and Stakes, Mine Cart and Dynamite), and each pair stands on two spots mirrored through the centre: if one is nearer your camp, its partner is just as near your rival's.
+- The **six shops** are scattered across the mountain, in different places every game, at least 4 steps from either camp and never next to another building. They come in three pairs (Extra Action and Extra Miner, Pick and Prospector's Lamp, Mine Cart and Dynamite), and each pair stands on two spots mirrored through the centre: if one is nearer your camp, its partner is just as near your rival's.
 - Each shop is a **block of its own colour** with its icon and name, standing on the dirt, so you can tell them apart at a glance.
-- Buildings are always face-up. Every other tile starts face-down: dirt, stone, cave-ins and copper, silver and gold veins. The layout is random but mirrored, so both players get the same mountain.
+- Buildings are always face-up. Every other tile starts face-down: dirt, stone and copper, silver and gold veins. There are no cave-ins. The layout is random but mirrored, so both players get the same mountain.
 - **Gold is never within 3 steps of a camp.** The tiles next to each camp are always dirt.
 
 ## The six shops
@@ -22,14 +22,15 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 | Shop | Price | What the owner gets |
 |---|---|---|
 | Extra Action | $350 | Each miner gets 4 actions a turn instead of 3. |
-| Extra Miner | $350 | A second miner, the **Crew**. He draws wages like the first, turns up at your camp and starts work next turn. This is the only way to get a second miner: nobody ever has more than 2. |
+| Extra Miner | $350 | A second miner, the **Crew**. He's expensive to keep: **$20 a round** in wages (your first miner costs $5). He turns up at your camp and starts work next turn. This is the only way to get a second miner: nobody ever has more than 2. |
 | Pick | $350 | Mine 2 ore per action instead of 1. |
 | Mine Cart | $350 | Each miner carries 10 ore instead of 4. If you lose it, each miner keeps 4 random ore of what he carries. |
-| Stakes | $350 | Every vein your miners stand on is staked automatically: only you can mine a staked vein (see Claims). |
+| Prospector's Lamp | $350 | Your miners see a **glint** on face-down tiles that hide ore, up to 2 tiles away (see The Prospector's Lamp). |
 | Dynamite | $350 | A blast every 5th turn that knocks rival miners back and makes them drop their ore (see Dynamite). |
 
 - **Buying a shop:** you can only buy a shop with a miner **standing on its tile**. He uses **1 action** to buy it, for the price in the table: every shop starts at $350.
 - When a shop is bought, a **popup** says what the new owner can now do.
+- **Tap any shop** (in the list on the right, on the board, or its name on a player card) to see what it does, its price and its owner. The Assay Office works the same way. This works at any time, on either player's turn.
 - **Hostile buyout:** if your rival owns it, you can still buy it for **1.5× its price** (rounded up to $5). The money goes **to your rival**, and the shop's price becomes what you paid, so buying back and forth gets dearer every time.
 - **You win** if you own 4 shops **at the start of your turn**. Your rival always gets one full turn to buy one back.
 - Losing a shop loses its upgrade at once. If you lose the Extra Miner shop, your second miner leaves at once, with whatever he carries.
@@ -38,18 +39,17 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 
 - The first player takes a turn, then the second. That makes one round.
 - **Each miner has 3 actions per turn** of his own (4 with Extra Action). Choose which miner acts with the **miner tabs** in the panel at the top right (clicking the board never changes it). When a miner runs out of actions, the other one is chosen for you.
-- When all your miners have used their actions, **the turn ends by itself straight away** (after a 2-second pause if the last action caused a cave-in, so both players see it). To give up the rest of your actions early, click **Abandon turn**.
+- When all your miners have used their actions, **the turn ends by itself straight away**. To give up the rest of your actions early, click **Abandon turn**.
 - **One miner to a tile.** You can't walk onto a tile where any miner, yours or your rival's, is standing. The Assay Office and the camps are the exceptions: any number of miners can share them.
 
 | Action | Cost | What it does |
 |---|---|---|
 | **Move** | 1 | Step to a neighbouring face-up tile that isn't stone and has nobody on it. You can't enter your rival's camp. |
-| **Dig** | 1 | Flip a face-down neighbouring tile. Stone needs a second dig. A cave-in ends that miner's turn. |
+| **Dig** | 1 | Flip a face-down neighbouring tile. Stone needs a second dig. |
 | **Mine** | 1 | Take 1 ore (2 with the Pick) from the vein the miner stands on, if he has room. |
 | **Sell** | 1 | In the Assay Office: sell everything the miner carries. |
 | **Buy shop** | 1 | On a shop's tile: buy it (see above). |
-| **Pull stake** | 1 | Pull up the rival's stake on the vein the miner stands on, so it can be mined. |
-| **Blast** | 1 | Use Dynamite (Dynamite owner only). |
+| **Blast** | 1 | Use Dynamite (Dynamite owner only): aim, then Detonate. |
 
 - On the board, a small **dot** marks a tile you can walk to, a small **ring** a tile you can dig, and a ring with an arrow over his head marks the miner you have selected. Your first miner is the **Miner**; your second is the **Crew**. The Crew wears a different outfit: a miner's helmet with a lamp, cream shirt and overalls in the camp colour, with a shovel. The player cards on the left show each miner's load as a bar with one slot per ore he can carry, coloured by metal, and what it would sell for now. The panel on the right turns red or blue for whoever's turn it is. Shops show a tag: the owner (P1 or P2) or the price.
 - A miner carries **4 ore**, or **10** with the Minecart. Ore is only money once it's sold at the Assay Office. Camps don't buy ore.
@@ -61,29 +61,27 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 - Prices never fall below 40% of the starting price. At the end of each round, each price recovers by one step (copper +$5, silver +$8, gold +$14), up to its starting price.
 - Sell first, or flood the market just before your rival arrives.
 
-## Claims
+## The Prospector's Lamp
 
-- The Stakes owner's miners **stake every vein they stand on, automatically**: when they walk onto it, when the shop is bought, and at the start of each of the owner's turns. It costs nothing.
-- **Nobody else can mine a staked vein.** A rival miner standing on it must first spend **1 action** to pull the stake up.
-- Staked veins show a flag in the owner's colour.
-- Stakes belong to the Stakes shop: if it changes hands, every stake changes hands too.
-- A Dynamite blast destroys stakes in its area. When a vein runs dry, its stake is gone.
+- The Lamp's owner sees a **glint** on every face-down tile that hides ore and is **within 2 steps** of one of their miners. The glint is in the ore's colour: copper, silver or gold. The tile stays face-down until it is dug.
+- Only the owner sees the glints. Online, each player sees only their own. Against the computer you never see its glints. On a shared screen they show only on the owner's turn.
+- If the Lamp changes hands, so do the glints.
 
 ## Dynamite
 
-- The Dynamite owner may blast **once every 5 turns**: after a blast, the button counts down "Blast in 4", "Blast in 3", "Blast in 2", "Blast in 1", and it is ready again on your fifth turn. Both player cards show the countdown too ("Blast in 4" … "Blast ready"). To blast, pick a tile up to 2 steps from the selected miner. The 3×3 area around it is flipped face-up, stone is cleared and cave-ins collapse harmlessly.
-- While aiming, choose how far the blast **knocks back** rival miners: **1, 2 or 3 tiles**. Rival miners in the area are thrown straight away from the blast's centre (away from your miner if they stood on the centre) and **drop all the ore they carry**. They stop early at the board's edge, at face-down ground or stone, at your camp, or at another miner. Stakes in the area are destroyed.
+- The Dynamite owner may blast **once every 5 turns**: after a blast, the button counts down "Blast in 4", "Blast in 3", "Blast in 2", "Blast in 1", and it is ready again on your fifth turn. Both player cards show the countdown too ("Blast in 4" … "Blast ready"). To blast, click **Blast**, then **tap a tile** up to 2 steps from the selected miner to aim. Nothing blows yet: the 3×3 area is marked, and a **ring** shows where each rival miner would land (dots mark the way). Tap another tile to aim again, then press **Detonate!**, or **Cancel blast**. The 3×3 area is flipped face-up and stone is cleared.
+- While aiming, choose how far the blast **knocks back** rival miners: **1, 2 or 3 tiles**. Rival miners in the area are thrown straight away from the blast's centre (away from your miner if they stood on the centre) and **drop all the ore they carry**. **Face-down ground doesn't stop them:** they tumble across it and uncover it, smashing any stone hidden there. They stop early at the board's edge, at face-up stone, at your camp, or at another miner.
 - **Buildings and camps are never damaged**, but miners standing on a shop are caught in the blast. Miners at the Assay Office or in a camp are safe.
 
 ## Veins
 
-- Each vein can be mined **12 times**, then it runs dry and turns into dirt. A counter on the tile shows how many times it has been mined.
+- **Veins near the camps run dry sooner.** A vein within 5 steps of either camp can be mined **5 times**; further out, **12 times**. Then it runs dry and turns into dirt. A counter on the tile shows how many times it has been mined out of how many (for example 2/5). The rich ground is out in the middle.
 - Each of the mountain's original veins can spread **once per game**. At the start of each round, every face-up original vein that hasn't spread has a **1 in 3 chance** to pick a neighbouring tile (face-down or dirt) to spread into at the end of the round. Dashed outlines show these targets. Veins that grew this way never spread.
 
 ## Money, wages and bankruptcy
 
 - Each player starts with **$300** and one miner.
-- At the end of every round, each player pays **$5 per miner** in wages: $10 a round with two.
+- At the end of every round, each player pays wages: **$5** for their first miner and **$20** for the Crew, so $25 a round with two.
 - If you can't pay, you're **bankrupt and lose**. If both go bankrupt in the same round, whoever had more cash before wages wins.
 
 ## Events
@@ -101,7 +99,7 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 
 ## Tutorial
 
-- The first time the game opens it offers a short tutorial. **Tutorial** at the top of the screen runs it again at any time. A big arrow points at the part of the screen each step talks about: your camp, your miner, walking and digging, mining, selling, prices and events, shops, dynamite, wages and surrendering.
+- The first time the game opens it offers a short tutorial. **Tutorial** at the top of the screen runs it again at any time. A big arrow points at the part of the screen each step talks about: your camp, your miner, walking and digging, mining, selling, prices and events, shops, dynamite, wages and surrendering. On a phone the page scrolls to each part, the arrow points from above or below, and the card moves to the other half of the screen so it never covers what the arrow points at.
 
 ## Ending the game
 
@@ -129,9 +127,9 @@ Names are remembered for next time. **New game** at the top of the screen opens 
 
 The computer plays by the same rules and sees the same board. It:
 - mines the nearest vein and sells at the Assay Office when its load is full, or when the sale would let it buy a shop;
-- heads for the cheapest shop it doesn't own as soon as it can afford it with some cash to spare for wages, including buyouts;
+- heads for the cheapest shop it doesn't own as soon as it can afford it with some cash to spare for wages, including buyouts (it only takes on the Crew with 8 rounds of his wages saved);
 - blasts your miner when he's carrying 3 or more ore in range, if it owns the Dynamite (knocking him back 2 tiles);
-- pulls up your stakes to mine them (its own stakes are placed automatically, as for you).
+- digs towards ore its Prospector's Lamp shows, if it owns the Lamp.
 
 ## Artwork
 

@@ -28,7 +28,7 @@ All files are PNG (except the paper card, a JPG) and named exactly as below (low
 | `shop-pick.png` | Pick shop (mine 2 ore per action) | 240 × 240 |
 | `shop-cart.png` | Minecart shop (carry 10 ore) | 240 × 240 |
 | `shop-dynamite.png` | Dynamite shop (a blast every 4th turn) | 240 × 240 |
-| `shop-stakes.png` | Stakes shop (claim stakes on veins) | 240 × 240 |
+| `shop-lamp.png` | Prospector's Lamp shop (shows hidden ore nearby) | 240 × 240 |
 | `shop-miner.png` | Extra Miner shop (a free extra miner) | 240 × 240 |
 | `shop-action.png` | Extra Action shop (4 actions per miner) | 240 × 240 |
 
@@ -58,7 +58,7 @@ All files are PNG (except the paper card, a JPG) and named exactly as below (low
 - Keep the feet at the bottom edge of the picture: the figure stands in the
   lower-right corner of the tile.
 - Square tiles are cropped to fit if they are not exactly square.
-- **Shops** are drawn by the game as plain blocks of colour on the dirt, from the palette in the GR2 folder: Pick Forest #25533F, Mine Cart Limeade #C9D763, Dynamite vibrant red #E3262E, Stakes Lemon Curd #FADD8B, Extra Miner Bubblegum #E9B0C8, Extra Action Periwinkle #A0B3F5. Shop pictures, if you add them, should keep those colours so players can tell them apart.
+- **Shops** are drawn by the game as plain blocks of colour on the dirt, from the palette in the GR2 folder: Pick Forest #25533F, Mine Cart Limeade #C9D763, Dynamite vibrant red #E3262E, Prospector's Lamp Lemon Curd #FADD8B, Extra Miner Bubblegum #E9B0C8, Extra Action Periwinkle #A0B3F5. Shop pictures, if you add them, should keep those colours so players can tell them apart.
 - **Buildings** (the Assay Office and the shops) are frontier false-front shops, seen from the front. Make
   each one easy to tell apart at a glance (its sign or something in the window
   shows the upgrade). Leave the top edge fairly plain: the game draws the
