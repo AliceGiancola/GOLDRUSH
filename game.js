@@ -1958,7 +1958,7 @@ function renderLobby() {
   }
   if (!lobby.open) { el.hidden = true; el.innerHTML = ''; lobby.key = ''; return; }
   // Rebuild only when something shown changes, so typing in a box is never interrupted.
-  const key = [lobby.mode, net.role, net.status, net.code, !!net.conn, lobby.played].join('|');
+  const key = [lobby.mode, net.role, net.status, net.note, net.code, !!net.conn, lobby.played].join('|');
   if (lobby.key === key) return;
   lobby.key = key;
   el.hidden = false;
@@ -1982,7 +1982,7 @@ function renderLobby() {
         : `<p class="muted">Setting up…</p>`;
       body += `<button class="btn" data-action="leave">Cancel</button>`;
     } else {
-      body = `<p class="muted">${net.conn ? 'Connected. Waiting for the game…' : `Joining game ${net.code}…`}</p><button class="btn" data-action="leave">Cancel</button>`;
+      body = `<p class="muted">${net.conn ? 'Connected. Waiting for the game…' : net.note || `Joining game ${net.code}…`}</p><button class="btn" data-action="leave">Cancel</button>`;
     }
   }
   if (net.status && !['waiting', 'playing', ''].includes(net.status)) body += `<p class="net-error">${net.status}</p>`;
@@ -2024,6 +2024,27 @@ document.addEventListener('input', e => {
 const PEERJS_URL = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
 const CODE_PREFIX = 'troves-1849-';
 // What a guest may ask the host to do (and only on the guest's own turn, except surrender).
+// How the two computers find a way to each other. STUN servers let each one learn its
+// public address, which is enough on most home networks. Where routers block that, the
+// data has to go through a relay (TURN). PeerJS's free relay is listed, but it is often
+// down: for reliable play, make a free account at metered.ca (Open Relay), and paste the
+// TURN details it gives you into RELAY below.
+const RELAY = [
+  // { urls: 'turn:XXXX.relay.metered.ca:80', username: '...', credential: '...' },
+  // { urls: 'turn:XXXX.relay.metered.ca:443?transport=tcp', username: '...', credential: '...' },
+];
+const PEER_OPTIONS = {
+  config: {
+    iceServers: [
+      { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+      { urls: 'stun:stun.cloudflare.com:3478' },
+      { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' },
+      ...RELAY,
+    ],
+  },
+};
+const JOIN_TIMEOUT = 20000;   // ms to wait for the two computers to connect before giving up
+const CANT_CONNECT = 'Couldn’t reach your friend’s computer. One of your networks is blocking the connection: try again, or try another network (a phone hotspot often works).';
 const GUEST_ACTIONS = new Set(['mine', 'sell', 'deed', 'pull', 'blast', 'push', 'select', 'end', 'surrender']);
 
 function loadPeer() {
@@ -2046,7 +2067,7 @@ function setNet(status) { net.status = status; render(); }
 
 function leaveOnline() {
   const { conn, peer } = net;
-  Object.assign(net, { role: null, seat: 0, peer: null, conn: null, code: '', status: '', started: false });
+  Object.assign(net, { role: null, seat: 0, peer: null, conn: null, code: '', status: '', note: '', started: false });
   try { if (conn) conn.close(); } catch (e) { /* already closed */ }
   try { if (peer) peer.destroy(); } catch (e) { /* already gone */ }
 }
@@ -2058,9 +2079,11 @@ async function hostGame() {
   let Peer;
   try { Peer = await loadPeer(); } catch (e) { setNet(e.message); return; }
   if (net.role !== 'host') return;   // cancelled meanwhile
-  const peer = new Peer(CODE_PREFIX + net.code);
+  const peer = new Peer(CODE_PREFIX + net.code, PEER_OPTIONS);
   net.peer = peer;
   peer.on('open', () => { if (net.peer === peer) setNet('waiting'); });
+  // Lost touch with the introducing server (not with the friend): ask it again.
+  peer.on('disconnected', () => { if (net.peer === peer && !peer.destroyed) peer.reconnect(); });
   peer.on('connection', conn => {
     if (net.peer !== peer || (net.conn && net.conn.open)) { conn.close(); return; }   // one opponent at a time
     conn.on('open', () => { net.conn = conn; });
@@ -2083,13 +2106,30 @@ async function joinGame() {
   let Peer;
   try { Peer = await loadPeer(); } catch (e) { setNet(e.message); return; }
   if (net.role !== 'guest') return;
-  const peer = new Peer();
+  const peer = new Peer(PEER_OPTIONS);
   net.peer = peer;
+  net.note = 'Looking for the game…';
+  render();
+  // If the two computers can't find a way to each other, say so rather than wait forever.
+  const giveUp = setTimeout(() => {
+    if (net.peer !== peer || net.conn) return;
+    leaveOnline();
+    lobby.key = '';
+    setNet(CANT_CONNECT);
+  }, JOIN_TIMEOUT);
   peer.on('open', () => {
     if (net.peer !== peer) return;
+    net.note = 'Game found. Connecting…';
+    lobby.key = '';
+    render();
     const conn = peer.connect(CODE_PREFIX + code, { serialization: 'json', reliable: true });
+    conn.on('iceStateChanged', s => {
+      if (s === 'failed' && net.peer === peer && !net.conn) { clearTimeout(giveUp); leaveOnline(); lobby.key = ''; setNet(CANT_CONNECT); }
+    });
     conn.on('open', () => {
+      clearTimeout(giveUp);
       net.conn = conn;
+      net.note = '';
       conn.send({ t: 'hello', name: settings.name });
       sound.play('join');
       store('calaveras-name', settings.name);
@@ -2100,6 +2140,8 @@ async function joinGame() {
   });
   peer.on('error', err => {
     if (net.peer !== peer) return;
+    clearTimeout(giveUp);
+    net.note = '';
     setNet(err.type === 'peer-unavailable' ? `No game with the code ${code}. Check it and try again.` : 'Could not connect. Try again in a moment.');
     net.role = null;
   });
