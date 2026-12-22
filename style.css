@@ -302,9 +302,12 @@ button { font-family: inherit; cursor: pointer; }
   border-radius: 50%; border: 2.5px solid #FFF0C4; background: rgba(255, 220, 120, .6);
   box-shadow: 0 0 10px 4px rgba(255, 200, 90, .9); z-index: -1;
 }
+/* The chosen miner's square lets his arrow show above it (over the square above). */
+.tile:has(.miner-fig.chosen) { overflow: visible; z-index: 5; }
+.tile:has(.miner-fig.chosen) .tile-img { border-radius: 3px; }
 .miner-fig.chosen::after {
-  content: ''; position: absolute; left: 50%; top: -2px; width: 0; height: 0;
-  border-left: 9px solid transparent; border-right: 9px solid transparent; border-top: 12px solid #FFE7A8;
+  content: ''; position: absolute; left: 50%; bottom: calc(100% + 1px); width: 0; height: 0;   /* above his head, never over it */
+  border-left: 7px solid transparent; border-right: 7px solid transparent; border-top: 9px solid #FFE7A8;
   transform: translateX(-50%); filter: drop-shadow(0 0 1.5px #120B06) drop-shadow(0 1px 2px rgba(0, 0, 0, .9));
   animation: bob 1s ease-in-out infinite;
 }

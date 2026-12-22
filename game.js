@@ -1218,8 +1218,8 @@ function scheduleBot() {
 // selling and buying a shop use recorded sound effects (sfx/), played as audio elements so
 // they work when the game is opened as a file too.
 const SAMPLES = {
-  dig: { file: 'sfx/dig.wav', vol: 0.8 },        // Free Fantasy Strategy SFX: tile_move_rock
-  clank: { file: 'sfx/stone.wav', vol: 0.8 },    // tile_move_neutral
+  dig: { file: 'sfx/dig.wav', vol: 0.8 },        // Free Fantasy Strategy SFX: tile_move_neutral (soft ground)
+  clank: { file: 'sfx/stone.wav', vol: 0.8 },    // tile_move_rock (hitting and breaking stone)
   mine: { file: 'sfx/mine-ore.wav', vol: 0.8 },  // tile_move_metal
   sell: { file: 'sfx/sell.wav', vol: 0.7 },      // Cute & Cozy UI Audio: Sell
   deed: { file: 'sfx/purchase.wav', vol: 0.7 },  // Cute & Cozy UI Audio: Purchase
@@ -2281,7 +2281,7 @@ function toggleMute() {
 const music = {
   on: stored('goldrush-music') !== 'off',
   files: ['music/a-town-that-says-yall.mp3', 'music/song-2.mp3'],
-  volume: 0.11,      // kept low: the music sits under the sound effects
+  volume: 0.06,      // kept low: the music sits well under the sound effects
   fade: 5,          // seconds the two tracks overlap
   decks: [],        // { audio, gain, level, target }
   now: -1,          // the deck playing (-1: none yet)
