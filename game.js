@@ -1528,7 +1528,7 @@ const ART_FILES = [
   'miner-red-sheet', 'miner-blue-sheet', 'miner-red-2-sheet', 'miner-blue-2-sheet',
   ...['fever', 'crash', 'silver', 'boom', 'glut', 'strike', 'rumour'].map(k => `event-${k}`),
   ...['pick', 'cart', 'dynamite', 'lamp', 'miner', 'action', 'assay'].map(k => `icon-${k}`),
-  'lobby-computer', 'lobby-local', 'lobby-online', 'ui-music', 'ui-sound',
+  'lobby-computer', 'lobby-local', 'lobby-online', 'ui-music', 'ui-sound', 'flag-en', 'flag-it',
   'town-assay', 'shop-pick', 'shop-cart', 'shop-dynamite', 'shop-lamp', 'shop-miner', 'shop-action',
 ];
 const ART = new Set();                 // names of the files that loaded
@@ -2257,8 +2257,11 @@ function renderHeader() {
   document.documentElement.lang = lang;
   const btn = document.getElementById('lang-btn');
   if (btn) {
-    btn.textContent = lang === 'it' ? 'EN' : 'IT';
-    btn.setAttribute('aria-label', lang === 'it' ? 'English' : 'Italiano');
+    // The flag of the language the page is in now; pressing it switches to the other one.
+    const flag = `flag-${lang === 'it' ? 'it' : 'en'}`;
+    const html = ART.has(flag) ? `<img class="flag-img" src="${artUrl(flag)}" alt="">` : (lang === 'it' ? 'IT' : 'EN');
+    if (btn.dataset.shown !== html) { btn.innerHTML = html; btn.dataset.shown = html; }
+    btn.setAttribute('aria-label', tr('Language: English. Switch to Italian', 'Lingua: italiano. Passa all\u2019inglese'));
   }
 }
 
@@ -2278,7 +2281,7 @@ function toggleMute() {
 const music = {
   on: stored('goldrush-music') !== 'off',
   files: ['music/a-town-that-says-yall.mp3', 'music/song-2.mp3'],
-  volume: 0.32,
+  volume: 0.19,      // 60% of the earlier 0.32
   fade: 5,          // seconds the two tracks overlap
   decks: [],        // { audio, gain, level, target }
   now: -1,          // the deck playing (-1: none yet)
