@@ -96,6 +96,58 @@ const METALS = ['gold', 'silver', 'copper'];   // most valuable first
 const isOre = type => type in CONFIG.ore;
 const emptyLoad = () => ({ copper: 0, silver: 0, gold: 0 });
 
+// ---------------------------------------------------------------- language
+
+// English or Italian, chosen with the EN / IT button at the top and remembered. Each
+// piece of text on screen is written in both: tr('English', 'Italiano').
+let lang = (() => { try { return localStorage.getItem('goldrush-lang') === 'it' ? 'it' : 'en'; } catch (e) { return 'en'; } })();
+const tr = (en, it) => (lang === 'it' ? it : en);
+const IT = {
+  ore: { copper: 'Rame', silver: 'Argento', gold: 'Oro' },
+  buildings: {
+    assay:    { label: 'Ufficio del Saggio', text: 'Qui si vende il minerale. Ogni vendita abbassa il prezzo di quel metallo per entrambi. È a prova di esplosione: la dinamite non può colpire un minatore qui.' },
+    pick:     { label: 'Piccone', short: 'Metà delle volte, scavi 2', text: 'Ogni volta che estrai, 50% di probabilità di ottenere 2 minerali invece di 1.' },
+    cart:     { label: 'Carrello', short: 'Trasporta 10 minerali', text: 'Ogni minatore trasporta 10 minerali.' },
+    dynamite: { label: 'Dinamite', short: 'Esplosione ogni 5 turni', text: 'Ogni 5 turni, fai esplodere un\u2019area 3×3 vicino a un minatore. I rivali presi nell\u2019esplosione vengono lanciati a 3 caselle, dove scegli tu, e perdono il loro minerale.' },
+    lamp:     { label: 'Lampada del Cercatore', short: 'Vedi il minerale nascosto', text: 'I tuoi minatori vedono un luccichio sul terreno inesplorato che nasconde minerale, fino a 2 caselle di distanza: non quale metallo, solo che c\u2019è qualcosa.' },
+    miner:    { label: 'Minatore Extra', short: 'Assumi una squadra', text: 'Un secondo minatore, la Squadra, ti raggiunge al campo. Costa caro: $20 di paga per round.' },
+    action:   { label: 'Azione Extra', short: '4 azioni per minatore', text: '4 azioni per minatore a ogni turno.' },
+  },
+  events: {
+    fever:  { title: 'Febbre dell\u2019Oro', text: 'L\u2019oro si vende al 50% in più.' },
+    crash:  { title: 'Crollo dell\u2019Oro', text: 'L\u2019oro si vende al 40% in meno.' },
+    silver: { title: 'Corsa all\u2019Argento', text: 'L\u2019argento si vende al 50% in più.' },
+    boom:   { title: 'Boom del Rame', text: 'Il rame si vende al 75% in più.' },
+    glut:   { title: 'Eccesso di Rame', text: 'Il rame si vende al 40% in meno.' },
+    strike: { title: 'Sciopero dei Minatori', text: 'Le paghe raddoppiano.' },
+  },
+  camps: ['Campo Rosso', 'Campo Blu'],
+  players: ['Giocatore 1', 'Giocatore 2'],
+  miners: ['Minatore', 'Squadra'],
+  where: ['il nord-ovest', 'il nord', 'il nord-est', 'l\u2019ovest', 'il centro', 'l\u2019est', 'il sud-ovest', 'il sud', 'il sud-est'],
+};
+const oreLabel = k => tr(CONFIG.ore[k].label, IT.ore[k]);
+const bLabel = k => tr(CONFIG.buildings[k].label, IT.buildings[k].label);
+const bText = k => tr(CONFIG.buildings[k].text, IT.buildings[k].text);
+const bShort = k => tr(CONFIG.buildings[k].short, IT.buildings[k].short);
+const evTitle = k => tr(CONFIG.events[k].title, IT.events[k].title);
+const evText = k => tr(CONFIG.events[k].text, IT.events[k].text);
+// "the north-east" in the language shown ("Gold struck in the north-east!" / "Oro trovato a il..." reads
+// badly, so the Italian phrases use "nel/nell'/al" via whereIn).
+const whereName = w => tr(w, IT.where[RUMOUR_WHERE.indexOf(w)] || w);
+const whereIn = w => {
+  if (lang !== 'it') return 'in ' + w;
+  const it = IT.where[RUMOUR_WHERE.indexOf(w)] || w;
+  return it.startsWith('il ') ? (it === 'il centro' ? 'al centro' : 'nel ' + it.slice(3)) : 'nell\u2019' + it.slice(2);
+};
+function setLang(value) {
+  lang = value === 'it' ? 'it' : 'en';
+  try { localStorage.setItem('goldrush-lang', lang); } catch (e) { /* private mode */ }
+  document.documentElement.lang = lang;
+  lobby.key = '';   // rebuild the welcome card in the new language
+}
+const toggleLang = () => setLang(lang === 'it' ? 'en' : 'it');
+
 // ---------------------------------------------------------------- state
 
 const state = {
@@ -262,7 +314,8 @@ function generateBoard() {
 const newMiner = (start, ap) => ({ r: start.r, c: start.c, ore: emptyLoad(), ap });
 
 // The names for a new game on this computer: yours, and the computer's or Player 2's.
-const localNames = () => [settings.name || 'Player 1', settings.vsComputer ? 'Computer' : (settings.name2 || 'Player 2')];
+// An empty name shows as "Player 1" / "Giocatore 1" in whichever language is on.
+const localNames = () => [settings.name || '', settings.vsComputer ? 'Computer' : (settings.name2 || '')];
 
 function newGame(names = localNames()) {
   state.names = names.map(cleanName);
@@ -319,8 +372,8 @@ const settings = {
   joinCode: '',
 };
 
-const minerName = (i, k) => CONFIG.players[i].miners[k] || `Miner ${k + 1}`;
-const playerName = i => (state.names && state.names[i]) || ((i === 1 && settings.vsComputer) ? 'Computer' : CONFIG.players[i].name);
+const minerName = (i, k) => (CONFIG.players[i].miners[k] ? tr(CONFIG.players[i].miners[k], IT.miners[k]) : tr(`Miner ${k + 1}`, `Minatore ${k + 1}`));
+const playerName = i => (state.names && state.names[i]) || ((i === 1 && settings.vsComputer && !net.role) ? 'Computer' : tr(CONFIG.players[i].name, IT.players[i]));
 const isBotTurn = () => settings.vsComputer && !net.role && state.current === 1 && !state.over;
 // Whether the person at this screen may play right now (always, on a shared screen, except
 // while the computer plays; online, only on their own turn).
@@ -853,8 +906,17 @@ function startEvent(key) {
 
 // ---------------------------------------------------------------- end of turn, round and game
 
-function gameOver(winner, reason) {
-  state.over = { winner, reason };
+// Text kept in the game (and sent to an online rival) in both languages: f is run with
+// each language on in turn, so names and words come out right in each.
+function inBoth(f) {
+  const was = lang;
+  try { lang = 'en'; const en = f(); lang = 'it'; return { en, it: f() }; } finally { lang = was; }
+}
+// reason: a function giving the text in the language that is on (see inBoth).
+function gameOver(winner, reasonFn) {
+  const r = inBoth(reasonFn);
+  const reason = r.en;
+  state.over = { winner, reason, reasonIt: r.it };
   state.mode = null;
   fx.sound('win');
   addLog(winner === null ? `Game over: a draw. ${reason}` : `Game over: ${playerName(winner)} wins! ${reason}`);
@@ -886,12 +948,12 @@ function endRound() {
 
   if (broke.length === 1) {
     const loser = broke[0];
-    gameOver(1 - loser, `${playerName(loser)} couldn't pay wages and went bankrupt.`);
+    gameOver(1 - loser, () => tr(`${playerName(loser)} couldn't pay wages and went bankrupt.`, `${playerName(loser)} non ha potuto pagare le paghe ed è andato in bancarotta.`));
   } else if (broke.length === 2) {
-    if (before[0] === before[1]) gameOver(null, 'Both players went bankrupt with the same cash.');
+    if (before[0] === before[1]) gameOver(null, () => tr('Both players went bankrupt with the same cash.', 'Entrambi i giocatori sono andati in bancarotta con gli stessi contanti.'));
     else {
       const winner = before[0] > before[1] ? 0 : 1;
-      gameOver(winner, `Both went bankrupt, but ${playerName(winner)} had more cash before wages.`);
+      gameOver(winner, () => tr(`Both went bankrupt, but ${playerName(winner)} had more cash before wages.`, `Bancarotta per entrambi, ma ${playerName(winner)} aveva più contanti prima delle paghe.`));
     }
   }
 }
@@ -903,12 +965,12 @@ function callGame() {
   const [a, b] = state.players.map(p => p.cash);
   if (d0 !== d1) {
     const winner = d0 > d1 ? 0 : 1;
-    gameOver(winner, `The game was called in round ${state.round}, and ${playerName(winner)} owned more shops.`);
+    gameOver(winner, () => tr(`The game was called in round ${state.round}, and ${playerName(winner)} owned more shops.`, `La partita è stata chiusa al round ${state.round}, e ${playerName(winner)} aveva più negozi.`));
   } else if (a !== b) {
     const winner = a > b ? 0 : 1;
-    gameOver(winner, `The game was called in round ${state.round}. Both owned ${d0} shops, and ${playerName(winner)} had more cash.`);
+    gameOver(winner, () => tr(`The game was called in round ${state.round}. Both owned ${d0} shops, and ${playerName(winner)} had more cash.`, `La partita è stata chiusa al round ${state.round}. Entrambi avevano ${d0} negozi, e ${playerName(winner)} aveva più contanti.`));
   } else {
-    gameOver(null, `The game was called in round ${state.round} with both players level.`);
+    gameOver(null, () => tr(`The game was called in round ${state.round} with both players level.`, `La partita è stata chiusa al round ${state.round} in perfetta parità.`));
   }
 }
 
@@ -927,7 +989,7 @@ function confirmed(key) {
 // Giving up: the other player wins at once.
 function surrender(seat) {
   if (state.over) return;
-  gameOver(1 - seat, `${playerName(seat)} surrendered.`);
+  gameOver(1 - seat, () => tr(`${playerName(seat)} surrendered.`, `${playerName(seat)} si è arreso.`));
 }
 // The person here surrenders: online their own seat, against the computer seat 0,
 // on a shared screen whoever's turn it is.
@@ -965,7 +1027,7 @@ function endTurn() {
 
   // Still holding enough of the town after the rival's whole turn? That's the game.
   if (deedsOwned(i) >= CONFIG.deedsToWin) {
-    gameOver(i, `${playerName(i)} held ${deedsOwned(i)} of the ${SHOPS.length} shops for a whole round and wins.`);
+    gameOver(i, () => tr(`${playerName(i)} held ${deedsOwned(i)} of the ${SHOPS.length} shops for a whole round and wins.`, `${playerName(i)} ha tenuto ${deedsOwned(i)} dei ${SHOPS.length} negozi per un round intero e vince.`));
   }
 }
 
@@ -1354,16 +1416,16 @@ function glintArt() {
 }
 
 function tileLabel(tile) {
-  if (!tile.revealed) return 'face-down';
-  if (tile.type === 'camp') return CONFIG.players[tile.owner].camp;
+  if (!tile.revealed) return tr('face-down', 'coperta');
+  if (tile.type === 'camp') return tr(CONFIG.players[tile.owner].camp, IT.camps[tile.owner]);
   if (tile.type === 'town') {
-    const b = CONFIG.buildings[tile.building];
     const d = state.deeds[tile.building];
-    if (!d) return b.label;
-    return `${b.label} shop, ` + (d.owner === null ? `for sale at $${d.price}` : `owned by ${playerName(d.owner)}`);
+    if (!d) return bLabel(tile.building);
+    return tr(`${bLabel(tile.building)} shop, `, `negozio ${bLabel(tile.building)}, `) +
+      (d.owner === null ? tr(`for sale at $${d.price}`, `in vendita a $${d.price}`) : tr(`owned by ${playerName(d.owner)}`, `di ${playerName(d.owner)}`));
   }
-  if (isOre(tile.type)) return CONFIG.ore[tile.type].label.toLowerCase() + ' vein';
-  return tile.type;
+  if (isOre(tile.type)) return tr(CONFIG.ore[tile.type].label.toLowerCase() + ' vein', 'vena di ' + oreLabel(tile.type).toLowerCase());
+  return tr(tile.type, { dirt: 'terra', stone: 'pietra' }[tile.type] || tile.type);
 }
 
 // The colour of ore whose metal this player can't see (a rival's load).
@@ -1495,7 +1557,18 @@ function tileArtName(tile, r, c) {
 }
 
 function cargoWords(m) {
-  return Object.entries(m.ore).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${k}`).join(', ');
+  return Object.entries(m.ore).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${tr(k, oreLabel(k).toLowerCase())}`).join(', ');
+}
+// Floating text is made in English when it happens (and sent as is to an online rival);
+// it is put into the viewer's language as it is drawn.
+function floatText(t) {
+  if (lang !== 'it') return t;
+  let m = /^\+(\d+) (copper|silver|gold)$/.exec(t);
+  if (m) return `+${m[1]} ${oreLabel(m[2]).toLowerCase()}`;
+  if ((m = /^\+(\d+) ore$/.exec(t))) return `+${m[1]} minerale`;
+  const metal = Object.keys(CONFIG.ore).find(k => t === CONFIG.ore[k].label + '!');
+  if (metal) return oreLabel(metal) + '!';
+  return { 'Ore!': 'Minerale!', 'SOLD!': 'VENDUTO!', 'Ore lost!': 'Minerale perso!' }[t] || t;
 }
 
 function renderBoard() {
@@ -1534,21 +1607,22 @@ function renderBoard() {
       state.players.forEach((p, i) => p.miners.forEach((m, k) => {
         if (m.r === r && m.c === c) {
           tokens += minerToken(i, m, k);
-          who.push(`${playerName(i)}'s ${minerName(i, k)} carrying ${carried(m) ? cargoWords(m) : 'nothing'}`);
+          who.push(tr(`${playerName(i)}'s ${minerName(i, k)} carrying ${carried(m) ? cargoWords(m) : 'nothing'}`,
+            `${minerName(i, k)} di ${playerName(i)}, che porta ${carried(m) ? cargoWords(m) : 'niente'}`));
         }
       }));
 
       const unknownVein = seenType(tile, r, c) === 'unknown';
-      let label = unknownVein ? 'a vein, metal unknown' : tileLabel(tile);
+      let label = unknownVein ? tr('a vein, metal unknown', 'una vena, metallo sconosciuto') : tileLabel(tile);
       if (who.length) label += `, ${who.join(', ')}`;
-      if (action === 'move') label += ', click to walk here (1 action)';
-      if (action === 'dig') label += tile.revealed ? ', click to break the stone (1 action)' : ', click to dig and explore (1 action)';
-      if (action === 'blast') label += aim ? ', click to aim here instead' : ', click to aim the dynamite here';
-      if (landAt[key]) label += ', a rival miner would land here';
-      else if (altAt[key]) label += ', click to throw a rival miner here instead';
-      if (spread) label += `, ${spread === 'unknown' ? 'a vein' : spread} spreads here at the end of the round`;
-      if (lampSees(viewer(), r, c)) label += ', your lamp shows ore here';
-      if (inRumour(r, c)) label += ', rumoured gold nearby';
+      if (action === 'move') label += tr(', click to walk here (1 action)', ', clicca per spostarti qui (1 azione)');
+      if (action === 'dig') label += tile.revealed ? tr(', click to break the stone (1 action)', ', clicca per spaccare la pietra (1 azione)') : tr(', click to dig and explore (1 action)', ', clicca per scavare ed esplorare (1 azione)');
+      if (action === 'blast') label += aim ? tr(', click to aim here instead', ', clicca per mirare qui') : tr(', click to aim the dynamite here', ', clicca per mirare la dinamite qui');
+      if (landAt[key]) label += tr(', a rival miner would land here', ', un minatore rivale atterrerebbe qui');
+      else if (altAt[key]) label += tr(', click to throw a rival miner here instead', ', clicca per lanciare qui un minatore rivale');
+      if (spread) label += tr(`, ${spread === 'unknown' ? 'a vein' : spread} spreads here at the end of the round`, `, ${spread === 'unknown' ? 'una vena' : oreLabel(spread).toLowerCase()} si estende qui a fine round`);
+      if (lampSees(viewer(), r, c)) label += tr(', your lamp shows ore here', ', la tua lampada mostra minerale qui');
+      if (inRumour(r, c)) label += tr(', rumoured gold nearby', ', si dice che ci sia oro qui vicino');
 
       const effect = state.fx.tiles[key];
       const deed = tile.type === 'town' ? state.deeds[tile.building] : null;
@@ -1600,7 +1674,7 @@ function renderBoard() {
   // A rival's find shows only as "ore": this player doesn't know the metal.
   const floats = state.fx.floats.map(f => {
     const hide = f.secret && f.secret.who !== viewer();
-    return `<span class="float float-${hide ? 'ore' : f.kind}" style="--r:${f.r}; --c:${f.c}">${hide ? f.secret.text : f.text}</span>`;
+    return `<span class="float float-${hide ? 'ore' : f.kind}" style="--r:${f.r}; --c:${f.c}">${floatText(hide ? f.secret.text : f.text)}</span>`;
   }).join('');
 
   document.getElementById('board-wrap').innerHTML = `
@@ -1631,19 +1705,19 @@ function minerRow(i, m, k, active) {
   const slots = [];
   for (const type of METALS) for (let n = 0; n < m.ore[type]; n++) slots.push(`<i style="background:${open ? CONFIG.ore[type].color : HIDDEN_ORE}"></i>`);
   while (slots.length < cap) slots.push('<i></i>');
-  const parts = !open ? (carried(m) ? [`<span class="ore-count"><i style="background:${HIDDEN_ORE}"></i>${carried(m)} ore</span>`] : [])
+  const parts = !open ? (carried(m) ? [`<span class="ore-count"><i style="background:${HIDDEN_ORE}"></i>${carried(m)} ${tr('ore', 'minerali')}</span>`] : [])
     : METALS.filter(t => m.ore[t] > 0)
-      .map(t => `<span class="ore-count"><i style="background:${CONFIG.ore[t].color}"></i>${m.ore[t]} ${t}</span>`);
-  const what = parts.length ? parts.join('') : '<span class="muted">empty</span>';
+      .map(t => `<span class="ore-count"><i style="background:${CONFIG.ore[t].color}"></i>${m.ore[t]} ${tr(t, oreLabel(t).toLowerCase())}</span>`);
+  const what = parts.length ? parts.join('') : `<span class="muted">${tr('empty', 'vuoto')}</span>`;
   const worth = carried(m) && open ? `<b class="worth">$${cargoValue(m)}</b>` : '';
   const ap = active
-    ? `<span class="ap" aria-label="${m.ap} actions left">${'●'.repeat(Math.max(0, m.ap))}${'○'.repeat(Math.max(0, actionsFor(i) - m.ap))}</span>` : '';
+    ? `<span class="ap" aria-label="${tr(`${m.ap} actions left`, `${m.ap} azioni rimaste`)}">${'●'.repeat(Math.max(0, m.ap))}${'○'.repeat(Math.max(0, actionsFor(i) - m.ap))}</span>` : '';
   const chosen = active && k === state.selected && myTurn();
   return `<div class="miner-row${chosen ? ' chosen' : ''}">
       <span class="portrait">${minerFigure(i, k)}</span>
       <div class="miner-info">
         <div class="miner-line"><b class="miner-name">${minerName(i, k)}</b>${ap}</div>
-        <div class="load-bar" aria-label="Carrying ${carried(m)} of ${cap}">${slots.join('')}</div>
+        <div class="load-bar" aria-label="${tr(`Carrying ${carried(m)} of ${cap}`, `Porta ${carried(m)} su ${cap}`)}">${slots.join('')}</div>
         <div class="miner-line small">${what}${worth}</div>
       </div>
     </div>`;
@@ -1660,22 +1734,22 @@ function renderPlayers() {
       <section class="card player-card${active ? ' active' : ''}" style="--pc:${info.color}">
         <div class="card-head">
           <h2 style="color:${info.color}">${playerName(i)}</h2>
-          ${!active ? '<span class="waiting">Waiting</span>'
-            : (i === 1 && settings.vsComputer && !net.role) ? '<span class="stamp">Its turn</span>'
-            : isMe(i) ? '<span class="stamp">Your turn</span>' : '<span class="stamp">Their turn</span>'}
+          ${!active ? `<span class="waiting">${tr('Waiting', 'In attesa')}</span>`
+            : (i === 1 && settings.vsComputer && !net.role) ? `<span class="stamp">${tr('Its turn', 'Suo turno')}</span>`
+            : isMe(i) ? `<span class="stamp">${tr('Your turn', 'Tuo turno')}</span>` : `<span class="stamp">${tr('Their turn', 'Suo turno')}</span>`}
         </div>
         <div class="money-row">
           <div class="cash${state.fx.cash === i ? ' fx-pop' : ''}">$${p.cash.toLocaleString()}</div>
-          <div class="deeds" aria-label="Owns ${owned.length} shops; ${CONFIG.deedsToWin} to win">
-            <span class="deeds-label">Shops</span>
+          <div class="deeds" aria-label="${tr(`Owns ${owned.length} shops; ${CONFIG.deedsToWin} to win`, `Possiede ${owned.length} negozi; ne servono ${CONFIG.deedsToWin} per vincere`)}">
+            <span class="deeds-label">${tr('Shops', 'Negozi')}</span>
             <span class="deed-marks">${marks}</span>
           </div>
         </div>
         ${owns(i, 'dynamite') ? `<div class="powder${p.recharge > 0 ? '' : ' ready'}" style="--hue:${CONFIG.buildings.dynamite.hue}">` +
           `<span class="powder-icon">${icon('dynamite', 'stroke="#FFF6EC" stroke-width="2.4"')}</span>` +
-          `${p.recharge > 0 ? `Blast in ${p.recharge}` : 'Blast ready'}</div>` : ''}
+          `${p.recharge > 0 ? tr(`Blast in ${p.recharge}`, `Esplosione tra ${p.recharge}`) : tr('Blast ready', 'Esplosione pronta')}</div>` : ''}
         <div class="miner-rows">${p.miners.map((m, k) => minerRow(i, m, k, active)).join('')}</div>
-        <p class="wages muted small">Wages −$${wages(p)}<span class="wide-only"> a round</span>${currentEvent().wageFactor ? '<span class="wide-only"> (strike!)</span>' : ''}</p>
+        <p class="wages muted small">${tr('Wages', 'Paghe')} −$${wages(p)}<span class="wide-only">${tr(' a round', ' per round')}</span>${currentEvent().wageFactor ? `<span class="wide-only">${tr(' (strike!)', ' (sciopero!)')}</span>` : ''}</p>
       </section>`;
   }).join('');
 }
@@ -1696,8 +1770,8 @@ function renderSide() {
   // Only a short line when it matters; the buttons and board say the rest.
   let hint = '';
   if (state.over) hint = '';
-  else if (locked) hint = `<span class="thinking" style="--pc:${info.color}">${playerName(state.current)}’s turn</span>`;
-  else if (state.mode === 'blast') hint = aimed() ? 'Tap a faint ring to throw them there instead.' : 'Tap a tile to aim.';
+  else if (locked) hint = `<span class="thinking" style="--pc:${info.color}">${tr(`${playerName(state.current)}’s turn`, `Turno di ${playerName(state.current)}`)}</span>`;
+  else if (state.mode === 'blast') hint = aimed() ? tr('Tap a faint ring to throw them there instead.', 'Tocca un cerchio tenue per lanciarli lì.') : tr('Tap a tile to aim.', 'Tocca una casella per mirare.');
   const tabs = p.miners.length > 1 ? `<div class="miner-tabs">${p.miners.map((x, k) =>
     `<button class="btn tab${k === state.selected ? ' on' : ''}" data-action="select" data-key="${k}" ${locked || state.over ? 'disabled' : ''}>${minerName(state.current, k)} <span class="ap">${'●'.repeat(Math.max(0, x.ap))}${'○'.repeat(Math.max(0, actionsFor(state.current) - x.ap))}</span></button>`).join('')}</div>` : '';
   const pips = Array.from({ length: actionsFor(state.current) }, (_, k) =>
@@ -1706,29 +1780,29 @@ function renderSide() {
   // The Buy button only appears while the miner stands on a shop he could buy.
   const onShop = !locked && !state.over && here.type === 'town' && deedCost(here.building) !== null;
   const deedLabel = deal
-    ? (state.deeds[deal.shop].owner === null ? `Buy ${CONFIG.buildings[deal.shop].label} $${deal.cost}` : `Buy out $${deal.cost}`)
-    : `Need $${onShop ? deedCost(here.building) : ''}`;
+    ? (state.deeds[deal.shop].owner === null ? tr(`Buy ${CONFIG.buildings[deal.shop].label} $${deal.cost}`, `Compra ${bLabel(deal.shop)} $${deal.cost}`) : tr(`Buy out $${deal.cost}`, `Rileva $${deal.cost}`))
+    : tr(`Need $${onShop ? deedCost(here.building) : ''}`, `Servono $${onShop ? deedCost(here.building) : ''}`);
   const buttons = [
-    `<button class="btn${amount ? ' ready' : ''}" data-action="mine" ${amount ? '' : 'disabled'}>${amount ? `Mine +${amount > 1 ? '1–2' : amount}` : 'Mine'}</button>`,
-    `<button class="btn${sellable ? ' ready' : ''}" data-action="sell" ${sellable ? '' : 'disabled'}>${sellable ? `Sell $${cargoValue(m)}` : 'Sell'}</button>`,
+    `<button class="btn${amount ? ' ready' : ''}" data-action="mine" ${amount ? '' : 'disabled'}>${amount ? tr(`Mine +${amount > 1 ? '1–2' : amount}`, `Estrai +${amount > 1 ? '1–2' : amount}`) : tr('Mine', 'Estrai')}</button>`,
+    `<button class="btn${sellable ? ' ready' : ''}" data-action="sell" ${sellable ? '' : 'disabled'}>${sellable ? tr(`Sell $${cargoValue(m)}`, `Vendi $${cargoValue(m)}`) : tr('Sell', 'Vendi')}</button>`,
     onShop
       ? `<button class="btn${deal ? ' ready' : ''}" data-action="deed" ${deal ? '' : 'disabled'}>${deedLabel}</button>`
       : '',
   ];
-  if (hasPowder) buttons.push(`<button class="btn${state.mode === 'blast' ? ' danger' : ''}" data-action="blast" ${canBlast || state.mode ? '' : 'disabled'}>${state.mode === 'blast' ? 'Cancel blast' : me().recharge > 0 ? `Blast in ${me().recharge}` : 'Blast'}</button>`);
+  if (hasPowder) buttons.push(`<button class="btn${state.mode === 'blast' ? ' danger' : ''}" data-action="blast" ${canBlast || state.mode ? '' : 'disabled'}>${state.mode === 'blast' ? tr('Cancel blast', 'Annulla') : me().recharge > 0 ? tr(`Blast in ${me().recharge}`, `Esplosione tra ${me().recharge}`) : tr('Blast', 'Esplosione')}</button>`);
   if (hasPowder && state.mode === 'blast' && !locked) {
-    if (aimed()) buttons.push(`<button class="btn danger detonate-btn" data-action="detonate">Detonate!</button>`);
+    if (aimed()) buttons.push(`<button class="btn danger detonate-btn" data-action="detonate">${tr('Detonate!', 'Detona!')}</button>`);
   }
-  buttons.push(`<button class="btn primary end-btn" data-action="end" ${state.over || locked ? 'disabled' : ''}>Abandon turn</button>`);
+  buttons.push(`<button class="btn primary end-btn" data-action="end" ${state.over || locked ? 'disabled' : ''}>${tr('Abandon turn', 'Passa il turno')}</button>`);
   // Surrender works on any turn (it is your own game to give up), after a second click.
   const sure = confirmFor.key === 'surrender';
-  buttons.push(`<button class="btn small-btn surrender-btn${sure ? ' danger' : ''}" data-action="surrender" ${state.over ? 'disabled' : ''}>${sure ? 'Sure? Click again' : 'Surrender'}</button>`);
+  buttons.push(`<button class="btn small-btn surrender-btn${sure ? ' danger' : ''}" data-action="surrender" ${state.over ? 'disabled' : ''}>${sure ? tr('Sure? Click again', 'Sicuro? Clicca ancora') : tr('Surrender', 'Arrenditi')}</button>`);
 
   document.getElementById('side').innerHTML = `
     <section class="card">
       <div class="card-head">
         <h2 style="color:${info.color}">${name}</h2>
-        <div class="pips" aria-label="${m.ap} actions left for this miner">${pips}</div>
+        <div class="pips" aria-label="${tr(`${m.ap} actions left for this miner`, `${m.ap} azioni rimaste a questo minatore`)}">${pips}</div>
       </div>
       ${tabs}
       ${hint ? `<p class="muted small">${hint}</p>` : ''}
@@ -1760,20 +1834,20 @@ function renderEventBanner() {
   const el = document.getElementById('event-banner');
   if (!el) return;
   if (state.over || (!state.event && !state.rumour)) { el.innerHTML = ''; return; }
-  const rounds = n => `${n}<span class="wide-only"> round${n === 1 ? '' : 's'}</span>`;
+  const rounds = n => `${n}<span class="wide-only"> ${tr(`round${n === 1 ? '' : 's'}`, 'round')}</span>`;
   let html = '';
   if (state.event) {
     const ev = currentEvent();
     html += `<div class="event-banner" style="--tint:${ev.tint}" role="status">
       <span class="event-banner-icon">${eventIcon(state.event)}</span>
-      <span class="event-banner-text"><b>${ev.title}</b> ${ev.text}</span>
+      <span class="event-banner-text"><b>${evTitle(state.event)}</b> ${evText(state.event)}</span>
       <span class="event-banner-left">${rounds(state.eventLeft)}</span>
     </div>`;
   }
   if (state.rumour) {
     html += `<div class="event-banner rumour-banner" style="--tint:#B8862B" role="status">
       <span class="event-banner-icon">${eventIcon('rumour')}</span>
-      <span class="event-banner-text"><b>Gold in ${state.rumour.where}?</b></span>
+      <span class="event-banner-text"><b>${tr(`Gold in ${state.rumour.where}?`, `Oro ${whereIn(state.rumour.where)}?`)}</b></span>
       <span class="event-banner-left">${rounds(state.rumour.left)}</span>
     </div>`;
   }
@@ -1787,12 +1861,12 @@ function renderPrices() {
     const now = salePrice(type);
     const dir = now === o.price ? '' : `<small class="${now < o.price ? 'down' : 'up'}">${now < o.price ? '▼' : '▲'}</small>`;
     return `<div class="price-row"><i class="nugget" style="background:${o.color}"></i>` +
-      `<span class="price-name">${o.label}</span><b class="price-now">$${now} ${dir}</b></div>`;
+      `<span class="price-name">${oreLabel(type)}</span><b class="price-now">$${now} ${dir}</b></div>`;
   }).join('');
   document.getElementById('prices').innerHTML = `
     <section class="card prices-card">
       <span class="pin" aria-hidden="true"></span>
-      <h2>Ore prices</h2>
+      <h2>${tr('Ore prices', 'Prezzi')}</h2>
       <div class="price-rows">${rows}</div>
     </section>`;
 }
@@ -1805,12 +1879,12 @@ function renderTown() {
       const d = state.deeds[key];
       const owner = d.owner === null ? null : CONFIG.players[d.owner];
       const status = owner
-        ? `<span class="owned" style="--pc:${owner.color}" aria-label="Owned by ${playerName(d.owner)}"></span><span class="muted small">$${buyoutPrice(d.price)}</span>`
+        ? `<span class="owned" style="--pc:${owner.color}" aria-label="${tr(`Owned by ${playerName(d.owner)}`, `Di ${playerName(d.owner)}`)}"></span><span class="muted small">$${buyoutPrice(d.price)}</span>`
         : `<span class="price">$${d.price}</span>`;
       const ink = inkOn(b.hue);
       return `<div data-shop="${key}" data-action="info" data-key="${key}" role="button" tabindex="0" class="shop-item${owner ? ` owned-${d.owner}` : ''}" style="--hue:${b.hue}; --on:${ink}">
         <span class="shop-swatch">${icon(key, `stroke="${ink}" stroke-width="2.4"`)}</span>
-        <div class="shop-text"><b>${b.label}</b></div>
+        <div class="shop-text"><b>${bLabel(key)}</b></div>
         <div class="shop-status">${status}</div>
       </div>`;
     }).join('');
@@ -1818,12 +1892,12 @@ function renderTown() {
 
 // What a shop (or the Assay Office) does: a card for this screen only, any time.
 // Who made the pictures, sounds and music (some licences ask for this credit).
-const CREDITS = [
-  ['Pictures', '<i>Worlds Without End</i> icon pack (Compact edition)'],
-  ['Sound effects', '<a href="https://shmank.itch.io/free-fantasy-strategy-sound-effects" target="_blank" rel="noopener"><i>Free Fantasy Strategy SFX</i></a> by Shmank; <a href="https://caseportman.itch.io/cute-cozy-ui-sfx-free-sample-pack" target="_blank" rel="noopener"><i>Cute &amp; Cozy UI SFX</i></a> by Case Portman Audio'],
-  ['Music', '<a href="https://soopurkul.itch.io/minstrels-tales-the-barren-lands" target="_blank" rel="noopener"><i>Minstrel\'s Tales: The Barren Lands</i></a> by soopurkul'],
-  ['Title and font', 'The <i>GoldRush</i> wordmark and font, made for this game'],
-  ['Textures', 'Dark rich soil, muddy trail and mineral stone textures; old paper card'],
+const CREDITS = () => [
+  [tr('Pictures', 'Immagini'), tr('<i>Worlds Without End</i> icon pack (Compact edition)', 'Pacchetto di icone <i>Worlds Without End</i> (edizione Compact)')],
+  [tr('Sound effects', 'Effetti sonori'), `<a href="https://shmank.itch.io/free-fantasy-strategy-sound-effects" target="_blank" rel="noopener"><i>Free Fantasy Strategy SFX</i></a> ${tr('by', 'di')} Shmank; <a href="https://caseportman.itch.io/cute-cozy-ui-sfx-free-sample-pack" target="_blank" rel="noopener"><i>Cute &amp; Cozy UI SFX</i></a> ${tr('by', 'di')} Case Portman Audio`],
+  [tr('Music', 'Musica'), `<a href="https://soopurkul.itch.io/minstrels-tales-the-barren-lands" target="_blank" rel="noopener"><i>Minstrel's Tales: The Barren Lands</i></a> ${tr('by', 'di')} soopurkul`],
+  [tr('Title and font', 'Titolo e carattere'), tr('The <i>GoldRush</i> wordmark and font, made for this game', 'Il logo e il carattere <i>GoldRush</i>, creati per questo gioco')],
+  [tr('Textures', 'Texture'), tr('Dark rich soil, muddy trail and mineral stone textures; old paper card', 'Texture di terra scura, sentiero fangoso e pietra minerale; vecchio cartoncino')],
 ];
 function showCredits() {
   if (ui.popup && ui.popup.kind === 'credits') return;
@@ -1868,8 +1942,8 @@ function renderPopup() {
   }
   const pop = ui.popup;
   if (!pop || state.over) { el.hidden = true; el.innerHTML = ''; el.dataset.pid = ''; return; }
-  if (el.dataset.pid === String(pop.id)) return;   // already showing: don't rebuild (it would pop in again)
-  el.dataset.pid = String(pop.id);
+  if (el.dataset.pid === pop.id + '|' + lang) return;   // already showing: don't rebuild (it would pop in again)
+  el.dataset.pid = pop.id + '|' + lang;
   if (popupTimer.id !== pop.id) {
     popupTimer.id = pop.id;
     clearTimeout(popupTimer.timer);
@@ -1883,7 +1957,7 @@ function renderPopup() {
       <div>
         <h2>${pop.title}</h2>
         <p>${pop.text}</p>
-        <button class="btn primary" data-action="closepopup">Got it</button>
+        <button class="btn primary" data-action="closepopup">${tr('Got it', 'Ho capito')}</button>
       </div>
     </div>`;
     return;
@@ -1892,11 +1966,11 @@ function renderPopup() {
     clearTimeout(popupTimer.timer);   // stays until closed
     el.hidden = false;
     el.innerHTML = `
-    <div class="popup-card credits-card" role="dialog" aria-label="Credits" style="--hue:#8A7560; --pc:#8A7560">
+    <div class="popup-card credits-card" role="dialog" aria-label="${tr('Credits', 'Riconoscimenti')}" style="--hue:#8A7560; --pc:#8A7560">
       <div>
-        <h2>Credits</h2>
-        <dl class="credits">${CREDITS.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
-        <button class="btn primary" data-action="closepopup">Close</button>
+        <h2>${tr('Credits', 'Riconoscimenti')}</h2>
+        <dl class="credits">${CREDITS().map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+        <button class="btn primary" data-action="closepopup">${tr('Close', 'Chiudi')}</button>
       </div>
     </div>`;
     return;
@@ -1907,8 +1981,8 @@ function renderPopup() {
     let status = '';
     if (d) {
       status = d.owner === null
-        ? `For sale · $${d.price}`
-        : `Owned by ${playerName(d.owner)} · buy out for $${buyoutPrice(d.price)}`;
+        ? tr(`For sale · $${d.price}`, `In vendita · $${d.price}`)
+        : tr(`Owned by ${playerName(d.owner)} · buy out for $${buyoutPrice(d.price)}`, `Di ${playerName(d.owner)} · rilevalo per $${buyoutPrice(d.price)}`);
     }
     el.hidden = false;
     el.innerHTML = `
@@ -1916,9 +1990,9 @@ function renderPopup() {
       <span class="popup-icon">${icon(pop.shop)}</span>
       <div>
         ${status ? `<p class="eyebrow">${status}</p>` : ''}
-        <h2>${b.label}</h2>
-        <p>${b.text}</p>
-        <button class="btn primary" data-action="closepopup">Got it</button>
+        <h2>${bLabel(pop.shop)}</h2>
+        <p>${bText(pop.shop)}</p>
+        <button class="btn primary" data-action="closepopup">${tr('Got it', 'Ho capito')}</button>
       </div>
     </div>`;
     return;
@@ -1929,10 +2003,10 @@ function renderPopup() {
     <div class="popup-card event-pop" role="status" style="--hue:#B8862B; --pc:#B8862B">
       <span class="popup-icon">${eventIcon('rumour')}</span>
       <div>
-        <p class="eyebrow">Rumour · marked for ${pop.rounds} rounds</p>
-        <h2>Gold struck in ${pop.where}!</h2>
-        <p>Word in camp is of gold under the marked ground. Dig it up before the talk dies down.</p>
-        <button class="btn primary" data-action="closepopup">Got it</button>
+        <p class="eyebrow">${tr(`Rumour · marked for ${pop.rounds} rounds`, `Voce · segnata per ${pop.rounds} round`)}</p>
+        <h2>${tr(`Gold struck in ${pop.where}!`, `Trovato oro ${whereIn(pop.where)}!`)}</h2>
+        <p>${tr('Word in camp is of gold under the marked ground. Dig it up before the talk dies down.', 'Al campo si dice che sotto il terreno segnato ci sia oro. Scavalo prima che le voci si spengano.')}</p>
+        <button class="btn primary" data-action="closepopup">${tr('Got it', 'Ho capito')}</button>
       </div>
     </div>`;
     return;
@@ -1944,10 +2018,10 @@ function renderPopup() {
     <div class="popup-card event-pop over" role="status" style="--hue:${ev.tint}; --pc:${ev.tint}">
       <span class="popup-icon">${eventIcon(pop.event)}</span>
       <div>
-        <p class="eyebrow">Event over</p>
-        <h2>${ev.title} is over</h2>
-        <p>${ev.wageFactor ? 'Wages are back to normal.' : 'Prices are back to normal.'}</p>
-        <button class="btn primary" data-action="closepopup">Got it</button>
+        <p class="eyebrow">${tr('Event over', 'Evento finito')}</p>
+        <h2>${tr(`${ev.title} is over`, `${evTitle(pop.event)}: finito`)}</h2>
+        <p>${ev.wageFactor ? tr('Wages are back to normal.', 'Le paghe tornano normali.') : tr('Prices are back to normal.', 'I prezzi tornano normali.')}</p>
+        <button class="btn primary" data-action="closepopup">${tr('Got it', 'Ho capito')}</button>
       </div>
     </div>`;
     return;
@@ -1959,28 +2033,31 @@ function renderPopup() {
     <div class="popup-card event-pop" role="status" style="--hue:${ev.tint}; --pc:${ev.tint}">
       <span class="popup-icon">${eventIcon(pop.event)}</span>
       <div>
-        <p class="eyebrow">Event · ${pop.rounds} rounds</p>
-        <h2>${ev.title}</h2>
-        <p>${ev.text}</p>
-        <button class="btn primary" data-action="closepopup">Got it</button>
+        <p class="eyebrow">${tr(`Event · ${pop.rounds} rounds`, `Evento · ${pop.rounds} round`)}</p>
+        <h2>${evTitle(pop.event)}</h2>
+        <p>${evText(pop.event)}</p>
+        <button class="btn primary" data-action="closepopup">${tr('Got it', 'Ho capito')}</button>
       </div>
     </div>`;
     return;
   }
   const b = CONFIG.buildings[pop.shop];
   const buyer = CONFIG.players[pop.buyer];
-  const title = (pop.from === null ? `${playerName(pop.buyer)} bought the ${b.label}!` : `${playerName(pop.buyer)} bought out the ${b.label}!`);
-  const lost = pop.from !== null ? `<p class="muted small">${playerName(pop.from)} loses it${pop.shop === 'miner' ? ', and their Crew leaves' : ''}.</p>` : '';
+  const title = pop.from === null
+    ? tr(`${playerName(pop.buyer)} bought the ${b.label}!`, `${playerName(pop.buyer)} ha comprato: ${bLabel(pop.shop)}!`)
+    : tr(`${playerName(pop.buyer)} bought out the ${b.label}!`, `${playerName(pop.buyer)} ha rilevato: ${bLabel(pop.shop)}!`);
+  const lost = pop.from !== null
+    ? `<p class="muted small">${tr(`${playerName(pop.from)} loses it${pop.shop === 'miner' ? ', and their Crew leaves' : ''}.`, `${playerName(pop.from)} lo perde${pop.shop === 'miner' ? ', e la sua Squadra se ne va' : ''}.`)}</p>` : '';
   el.hidden = false;
   el.innerHTML = `
     <div class="popup-card" role="status" style="--hue:${b.hue}; --pc:${buyer.color}">
       <span class="popup-icon">${icon(pop.shop)}</span>
       <div>
-        <p class="eyebrow" style="color:${buyer.color}">New ability · ${playerName(pop.buyer)}</p>
+        <p class="eyebrow" style="color:${buyer.color}">${tr('New ability', 'Nuova abilità')} · ${playerName(pop.buyer)}</p>
         <h2>${title}</h2>
-        <p>${b.text}</p>
+        <p>${bText(pop.shop)}</p>
         ${lost}
-        <button class="btn primary" data-action="closepopup">Got it</button>
+        <button class="btn primary" data-action="closepopup">${tr('Got it', 'Ho capito')}</button>
       </div>
     </div>`;
 }
@@ -1992,30 +2069,31 @@ function renderOverlay() {
     el.dataset.key = '';
     return;
   }
-  const { winner, reason } = state.over;
+  const { winner } = state.over;
+  const reason = tr(state.over.reason, state.over.reasonIt || state.over.reason);
   const color = winner === null ? 'var(--ink)' : CONFIG.players[winner].color;
-  const title = winner === null ? 'It’s a draw' : `${playerName(winner)} wins!`;
-  const key = `${state.turnNo}|${winner}|${net.role}`;
+  const title = winner === null ? tr('It’s a draw', 'Pareggio') : tr(`${playerName(winner)} wins!`, `Vince ${playerName(winner)}!`);
+  const key = `${state.turnNo}|${winner}|${net.role}|${lang}`;
   if (el.dataset.key === key && !el.hidden) return;   // already showing
   el.dataset.key = key;
   // One column per player: name, a winner's ribbon, shops owned (as colour blocks) and cash.
   const column = i => {
     const owned = SHOPS.filter(k => owns(i, k));
     return `<div class="score${winner === i ? ' won' : ''}" style="--pc:${CONFIG.players[i].color}">
-        ${winner === i ? '<span class="ribbon-won">Winner</span>' : ''}
+        ${winner === i ? `<span class="ribbon-won">${tr('Winner', 'Vincitore')}</span>` : ''}
         <b class="score-name">${playerName(i)}</b>
-        <div class="score-line"><span>Shops</span><b>${owned.length}</b></div>
-        <div class="score-shops">${owned.map(k => `<span class="mini-shop" style="--hue:${CONFIG.buildings[k].hue}">${icon(k, `stroke="${inkOn(CONFIG.buildings[k].hue)}" stroke-width="2.6"`)}</span>`).join('') || '<span class="muted small">none</span>'}</div>
-        <div class="score-line"><span>Cash</span><b>$${state.players[i].cash.toLocaleString()}</b></div>
+        <div class="score-line"><span>${tr('Shops', 'Negozi')}</span><b>${owned.length}</b></div>
+        <div class="score-shops">${owned.map(k => `<span class="mini-shop" style="--hue:${CONFIG.buildings[k].hue}">${icon(k, `stroke="${inkOn(CONFIG.buildings[k].hue)}" stroke-width="2.6"`)}</span>`).join('') || `<span class="muted small">${tr('none', 'nessuno')}</span>`}</div>
+        <div class="score-line"><span>${tr('Cash', 'Contanti')}</span><b>$${state.players[i].cash.toLocaleString()}</b></div>
       </div>`;
   };
   const buttons = net.role === 'guest'
-    ? `<p class="muted small">Waiting for ${playerName(0)} to start a rematch…</p><button class="btn" data-action="menu">Leave</button>`
-    : `<button class="btn primary" data-action="rematch">Play again</button><button class="btn" data-action="menu">Main menu</button>`;
+    ? `<p class="muted small">${tr(`Waiting for ${playerName(0)} to start a rematch…`, `In attesa che ${playerName(0)} avvii la rivincita…`)}</p><button class="btn" data-action="menu">${tr('Leave', 'Esci')}</button>`
+    : `<button class="btn primary" data-action="rematch">${tr('Play again', 'Gioca ancora')}</button><button class="btn" data-action="menu">${tr('Main menu', 'Menu principale')}</button>`;
   el.hidden = false;
   el.innerHTML = `
     <div class="dialog over-card" role="dialog" aria-modal="true" aria-labelledby="over-title">
-      <p class="eyebrow">Game over · round ${state.round}</p>
+      <p class="eyebrow">${tr(`Game over · round ${state.round}`, `Fine partita · round ${state.round}`)}</p>
       <h2 id="over-title" style="color:${color}">${title}</h2>
       <p class="over-reason">${reason}</p>
       <div class="scores">${column(0)}${column(1)}</div>
@@ -2088,6 +2166,7 @@ function render() {
   renderPopup();
   renderMute();
   renderMusic();
+  renderHeader();
   fitBoard();
   renderTutorial();
   renderLobby();
@@ -2112,11 +2191,32 @@ function renderAudioButton(id, what, on) {
   const btn = document.getElementById(id);
   if (!btn) return;
   btn.setAttribute('aria-pressed', String(on));
-  btn.setAttribute('aria-label', `${what} ${on ? 'on' : 'off'}`);
+  btn.setAttribute('aria-label', `${what} ${on ? tr('on', 'attiva') : tr('off', 'disattivata')}`);
   btn.classList.toggle('audio-off', !on);
-  btn.innerHTML = audioIcon(what === 'Music' ? NOTE_ICON : SPEAKER_ICON, on);
+  btn.innerHTML = audioIcon(id === 'music' ? NOTE_ICON : SPEAKER_ICON, on);
 }
-function renderMute() { renderAudioButton('mute', 'Sound effects', !sound.muted); }
+// The header buttons' words, and the language button (it names the other language).
+function renderHeader() {
+  const words = (id, wide, narrow, label) => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    const w = btn.querySelector('.wide-only'), n = btn.querySelector('.narrow-only');
+    if (w) w.textContent = wide;
+    if (n && narrow) n.textContent = narrow;
+    if (label) btn.setAttribute('aria-label', label);
+  };
+  words('tutorial-btn', 'Tutorial', null, 'Tutorial');
+  words('new-game', tr('New game', 'Nuova partita'), tr('New', 'Nuova'));
+  words('credits-btn', tr('Credits', 'Crediti'), null, tr('Credits', 'Crediti'));
+  document.documentElement.lang = lang;
+  const btn = document.getElementById('lang-btn');
+  if (btn) {
+    btn.textContent = lang === 'it' ? 'EN' : 'IT';
+    btn.setAttribute('aria-label', lang === 'it' ? 'English' : 'Italiano');
+  }
+}
+
+function renderMute() { renderAudioButton('mute', tr('Sound effects', 'Effetti sonori'), !sound.muted); }
 
 function toggleMute() {
   sound.setMuted(!sound.muted);
@@ -2214,7 +2314,7 @@ const music = {
   music.start();
 }, { capture: true }));
 
-function renderMusic() { renderAudioButton('music', 'Music', music.on); }
+function renderMusic() { renderAudioButton('music', tr('Music', 'Musica'), music.on); }
 const toggleMusic = () => music.toggle();
 
 // ---------------------------------------------------------------- input
@@ -2242,27 +2342,38 @@ function varyPaper() {
 const TUTORIAL_KEY = 'goldrush-tutorial-seen';
 const TUTORIAL = [
   { at: () => '#shop', title: 'How to win',
-    text: 'Own 4 of these 6 shops at the start of your turn. You buy them with money from selling ore. You also win if your rival runs out of cash.' },
+    text: 'Own 4 of these 6 shops at the start of your turn. You buy them with money from selling ore. You also win if your rival runs out of cash.',
+    it: ['Come si vince', 'Possiedi 4 di questi 6 negozi all\u2019inizio del tuo turno. Li compri con i soldi della vendita del minerale. Vinci anche se il rivale resta senza contanti.'] },
   { at: () => '#players .player-card.active', title: 'Your camp',
-    text: 'Your cash, the shops you own and your miners. The panel on the right takes the colour of whoever’s turn it is.' },
+    text: 'Your cash, the shops you own and your miners. The panel on the right takes the colour of whoever’s turn it is.',
+    it: ['Il tuo campo', 'I tuoi contanti, i negozi che possiedi e i tuoi minatori. Il pannello a destra prende il colore di chi sta giocando.'] },
   { at: () => { const m = selectedMiner(); return `.tile[data-r="${m.r}"][data-c="${m.c}"]`; }, title: 'Your turn',
-    text: 'Your miner has 3 actions a turn. Walking, digging, mining, selling and buying each cost 1. When they’re used up, the turn passes.' },
+    text: 'Your miner has 3 actions a turn. Walking, digging, mining, selling and buying each cost 1. When they’re used up, the turn passes.',
+    it: ['Il tuo turno', 'Il tuo minatore ha 3 azioni a turno. Camminare, scavare, estrarre, vendere e comprare costano 1 ciascuno. Finite le azioni, il turno passa.'] },
   { at: () => '.tile.t-move, .tile.t-dig', title: 'Walk and dig',
-    text: 'Click a marked tile next to your miner. Open ground: he walks there. A face-down tile: he digs it to see what’s under. Stone takes two digs.' },
+    text: 'Click a marked tile next to your miner. Open ground: he walks there. A face-down tile: he digs it to see what’s under. Stone takes two digs.',
+    it: ['Cammina e scava', 'Clicca una casella segnata accanto al tuo minatore. Terreno aperto: ci cammina. Una casella coperta: la scava per vedere cosa c\u2019è sotto. La pietra richiede due scavi.'] },
   { at: () => '#side .actions', title: 'Mine',
-    text: 'Find a copper, silver or gold vein, stand on it and press Mine to take 1 ore. A miner carries 4 at most. Veins near the camps run dry fast.' },
+    text: 'Find a copper, silver or gold vein, stand on it and press Mine to take 1 ore. A miner carries 4 at most. Veins near the camps run dry fast.',
+    it: ['Estrai', 'Trova una vena di rame, argento o oro, mettiti sopra e premi Estrai per prendere 1 minerale. Un minatore ne porta al massimo 4. Le vene vicino ai campi si esauriscono in fretta.'] },
   { at: () => { const a = state.places.assay; return `.tile[data-r="${a.r}"][data-c="${a.c}"]`; }, title: 'Sell',
-    text: 'Bring the ore to the Assay Office in the middle and press Sell to turn it into cash. It’s blast-proof: dynamite can’t touch a miner here.' },
+    text: 'Bring the ore to the Assay Office in the middle and press Sell to turn it into cash. It’s blast-proof: dynamite can’t touch a miner here.',
+    it: ['Vendi', 'Porta il minerale all\u2019Ufficio del Saggio al centro e premi Vendi per trasformarlo in contanti. È a prova di esplosione: la dinamite non può colpire un minatore qui.'] },
   { at: () => '#prices', title: 'Prices',
-    text: 'Gold pays most, copper least. Every sale lowers that metal’s price for both players. Events and rumours shake things up for a while: a banner at the top shows them.' },
+    text: 'Gold pays most, copper least. Every sale lowers that metal’s price for both players. Events and rumours shake things up for a while: a banner at the top shows them.',
+    it: ['Prezzi', 'L\u2019oro paga di più, il rame di meno. Ogni vendita abbassa il prezzo di quel metallo per entrambi. Eventi e voci cambiano le cose per un po\u2019: li mostra un riquadro in alto.'] },
   { at: () => '#shop [data-shop="pick"]', title: 'Buy shops',
-    text: 'Walk onto a shop on the board and press Buy ($350): its upgrade is yours. A shop your rival owns costs double, paid to them. Tap any shop to see what it does.' },
+    text: 'Walk onto a shop on the board and press Buy ($350): its upgrade is yours. A shop your rival owns costs double, paid to them. Tap any shop to see what it does.',
+    it: ['Compra i negozi', 'Cammina su un negozio sul tabellone e premi Compra ($350): il suo potenziamento è tuo. Un negozio del rivale costa il doppio, pagato a lui. Tocca un negozio per vedere cosa fa.'] },
   { at: () => '#shop [data-shop="dynamite"]', title: 'Dynamite',
-    text: 'Its owner can blast every 5th turn: tap a tile to aim, choose where rival miners land (3 tiles away), then Detonate. They drop their ore.' },
+    text: 'Its owner can blast every 5th turn: tap a tile to aim, choose where rival miners land (3 tiles away), then Detonate. They drop their ore.',
+    it: ['Dinamite', 'Chi la possiede può far esplodere ogni 5 turni: tocca una casella per mirare, scegli dove atterrano i minatori rivali (a 3 caselle), poi Detona. Perdono il loro minerale.'] },
   { at: () => '#players .wages', title: 'Wages',
-    text: 'Paid every round: $5 for your miner, $20 more with a second one. If you can’t pay, you lose.' },
+    text: 'Paid every round: $5 for your miner, $20 more with a second one. If you can’t pay, you lose.',
+    it: ['Paghe', 'Si pagano ogni round: $5 per il tuo minatore, $20 in più con un secondo. Se non puoi pagare, perdi.'] },
   { at: () => '#side .end-btn', title: 'Ending early',
-    text: 'Abandon turn ends your turn before your actions run out. Surrender gives the game to your rival. Good luck!' },
+    text: 'Abandon turn ends your turn before your actions run out. Surrender gives the game to your rival. Good luck!',
+    it: ['Finire prima', 'Passa il turno chiude il tuo turno prima che finiscano le azioni. Arrenditi dà la partita al rivale. Buona fortuna!'] },
 ];
 const tutorial = { step: -1, offer: false, shownFor: null };
 try { tutorial.offer = !localStorage.getItem(TUTORIAL_KEY); } catch (e) { /* storage blocked: no offer */ }
@@ -2336,16 +2447,16 @@ function buildTutorial() {
   if (state.over || lobby.open || (!tutorial.offer && tutorial.step < 0)) { el.hidden = true; el.innerHTML = ''; el.dataset.key = ''; return; }
   el.hidden = false;
   if (tutorial.step >= 0) document.querySelectorAll(TUTORIAL[tutorial.step].at()).forEach(t => t.classList.add('tut-focus'));
-  const key = String(tutorial.step);
+  const key = tutorial.step + '|' + lang;
   if (el.dataset.key === key) return;   // same card: keep it (rebuilding would replay its entrance)
   el.dataset.key = key;
   if (tutorial.step < 0) {   // first visit: offer it, once
     el.innerHTML = `
-      <div class="tutorial-card" role="dialog" aria-label="Tutorial">
-        <h2>New to GoldRush?</h2>
+      <div class="tutorial-card" role="dialog" aria-label="${tr('Tutorial', 'Tutorial')}">
+        <h2>${tr('New to GoldRush?', 'Prima volta a GoldRush?')}</h2>
         <div class="tutorial-buttons">
-          <button class="btn primary" data-action="tutorial">Show me how</button>
-          <button class="btn" data-action="tutskip">No thanks</button>
+          <button class="btn primary" data-action="tutorial">${tr('Show me how', 'Mostrami come')}</button>
+          <button class="btn" data-action="tutskip">${tr('No thanks', 'No, grazie')}</button>
         </div>
       </div>`;
     return;
@@ -2355,11 +2466,11 @@ function buildTutorial() {
   el.innerHTML = `
     <div class="tutorial-card" role="dialog" aria-label="Tutorial">
       <p class="eyebrow">${tutorial.step + 1} / ${TUTORIAL.length}</p>
-      <h2>${s.title}</h2>
-      <p>${s.text}</p>
+      <h2>${tr(s.title, s.it[0])}</h2>
+      <p>${tr(s.text, s.it[1])}</p>
       <div class="tutorial-buttons">
-        <button class="btn primary" data-action="tutnext">${last ? 'Play' : 'Next'}</button>
-        ${last ? '' : '<button class="btn" data-action="tutskip">Skip</button>'}
+        <button class="btn primary" data-action="tutnext">${last ? tr('Play', 'Gioca') : tr('Next', 'Avanti')}</button>
+        ${last ? '' : `<button class="btn" data-action="tutskip">${tr('Skip', 'Salta')}</button>`}
       </div>
     </div>`;
 }
@@ -2409,7 +2520,7 @@ function renderLobby() {
   }
   if (!lobby.open) { el.hidden = true; el.innerHTML = ''; lobby.key = ''; return; }
   // Rebuild only when something shown changes, so typing in a box is never interrupted.
-  const key = [lobby.mode, net.role, net.status, net.note, net.code, !!net.conn, lobby.played, readyLinks(net.bus)].join('|');
+  const key = [lang, lobby.mode, net.role, net.status, net.note, net.code, !!net.conn, lobby.played, readyLinks(net.bus)].join('|');
   if (lobby.key === key) return;
   lobby.key = key;
   el.hidden = false;
@@ -2417,40 +2528,64 @@ function renderLobby() {
     `<button class="btn seg${lobby.mode === mode ? ' on' : ''}" data-action="lobbymode" data-key="${mode}" aria-pressed="${lobby.mode === mode}">${label}</button>`;
   let body = '';
   if (lobby.mode === 'local') {
-    body = `<label class="field">Player 2’s name<input id="name-2" maxlength="16" autocomplete="off" value="${settings.name2}" placeholder="Player 2"></label>`;
+    body = `<label class="field">${tr('Player 2’s name', 'Nome del Giocatore 2')}<input id="name-2" maxlength="16" autocomplete="off" value="${settings.name2}" placeholder="${tr('Player 2', 'Giocatore 2')}"></label>`;
   } else if (lobby.mode === 'online') {
     if (!net.role) {
       body = `<div class="online-choice">
-          <button class="btn primary" data-action="host">Host a game</button>
-          <span class="muted small">or join one:</span>
-          <div class="join-row"><input id="join-code" maxlength="5" autocomplete="off" placeholder="CODE" value="${settings.joinCode}"><button class="btn" data-action="join">Join</button></div>
+          <button class="btn primary" data-action="host">${tr('Host a game', 'Crea una partita')}</button>
+          <span class="muted small">${tr('or join one:', 'o unisciti a una:')}</span>
+          <div class="join-row"><input id="join-code" maxlength="5" autocomplete="off" placeholder="${tr('CODE', 'CODICE')}" value="${settings.joinCode}"><button class="btn" data-action="join">${tr('Join', 'Entra')}</button></div>
         </div>`;
     } else if (net.conn && lobby.played) {
-      body = `<p class="muted">Playing online against ${playerName(1 - net.seat)}.</p><button class="btn" data-action="leave">Leave the game</button>`;
+      body = `<p class="muted">${tr('Playing online against', 'Giochi online contro')} ${playerName(1 - net.seat)}.</p><button class="btn" data-action="leave">${tr('Leave the game', 'Lascia la partita')}</button>`;
     } else if (net.role === 'host') {
       body = net.code && net.status === 'waiting'
-        ? `<p class="code-label">Your game code</p><p class="code">${net.code}</p><p class="muted small">Send it to your friend, and keep this screen open: the game starts as soon as they join.</p><p class="muted small relays">Online via ${readyLinks(net.bus)} relay${readyLinks(net.bus) === 1 ? '' : 's'}</p>`
-        : `<p class="muted">Setting up…</p>`;
-      body += `<button class="btn" data-action="leave">Cancel</button>`;
+        ? `<p class="code-label">${tr('Your game code', 'Il codice della partita')}</p><p class="code">${net.code}</p><p class="muted small">${tr('Send it to your friend, and keep this screen open: the game starts as soon as they join.', 'Mandalo al tuo amico e tieni aperta questa schermata: la partita inizia appena entra.')}</p><p class="muted small relays">${relayText(readyLinks(net.bus), false)}</p>`
+        : `<p class="muted">${tr('Setting up…', 'Preparazione…')}</p>`;
+      body += `<button class="btn" data-action="leave">${tr('Cancel', 'Annulla')}</button>`;
     } else {
-      body = `<p class="muted">${net.conn ? 'Connected. Waiting for the game…' : net.note || `Joining game ${net.code}…`}</p>${net.bus ? `<p class="muted small relays">${readyLinks(net.bus)} relay${readyLinks(net.bus) === 1 ? '' : 's'} connected</p>` : ''}<button class="btn" data-action="leave">Cancel</button>`;
+      body = `<p class="muted">${net.conn ? tr('Connected. Waiting for the game…', 'Connesso. In attesa della partita…') : netText(net.note) || tr(`Joining game ${net.code}…`, `Ingresso nella partita ${net.code}…`)}</p>${net.bus ? `<p class="muted small relays">${relayText(readyLinks(net.bus), true)}</p>` : ''}<button class="btn" data-action="leave">${tr('Cancel', 'Annulla')}</button>`;
     }
   }
-  if (net.status && !['waiting', 'playing', ''].includes(net.status)) body += `<p class="net-error">${net.status}</p>`;
-  const start = lobby.mode === 'online' ? '' : `<button class="btn primary big" data-action="start">Start</button>`;
+  if (net.status && !['waiting', 'playing', ''].includes(net.status)) body += `<p class="net-error">${netText(net.status)}</p>`;
+  const start = lobby.mode === 'online' ? '' : `<button class="btn primary big" data-action="start">${tr('Start', 'Inizia')}</button>`;
   el.innerHTML = `
     <div class="dialog lobby-card" role="dialog" aria-modal="true" aria-labelledby="lobby-title">
       <img class="lobby-sticker" src="art/title-sticker.png" alt="">
       <h2 id="lobby-title" class="lobby-title visually-hidden">GoldRush</h2>
-      <p class="lobby-sub">A gold-rush race for 2 players</p>
-      <label class="field">Your name<input id="name-1" maxlength="16" autocomplete="off" value="${settings.name}" placeholder="Your name"></label>
-      <p class="field-label">Play against</p>
-      <div class="segs">${opt('computer', 'The computer')}${opt('local', 'A friend here')}${opt('online', 'A friend online')}</div>
+      <p class="lobby-sub">${tr('A gold-rush race for 2 players', 'Una corsa all\u2019oro per 2 giocatori')}</p>
+      <label class="field">${tr('Your name', 'Il tuo nome')}<input id="name-1" maxlength="16" autocomplete="off" value="${settings.name}" placeholder="${tr('Your name', 'Il tuo nome')}"></label>
+      <p class="field-label">${tr('Play against', 'Gioca contro')}</p>
+      <div class="segs">${opt('computer', tr('The computer', 'Il computer'))}${opt('local', tr('A friend here', 'Un amico qui'))}${opt('online', tr('A friend online', 'Un amico online'))}</div>
       <div class="lobby-body">${body}</div>
-      <div class="lobby-buttons">${start}${lobby.played && (!net.role || net.conn) ? '<button class="btn" data-action="back">Back to game</button>' : ''}</div>
+      <div class="lobby-buttons">${start}${lobby.played && (!net.role || net.conn) ? `<button class="btn" data-action="back">${tr('Back to game', 'Torna alla partita')}</button>` : ''}</div>
     </div>`;
   const name = document.getElementById('name-1');
   if (name && !settings.name) name.focus();   // first visit: ask for a name straight away
+}
+
+// "Online via 3 relays" / "3 relays connected", in the chosen language.
+function relayText(n, connected) {
+  if (lang === 'it') return connected ? `${n} relay connessi` : `Online tramite ${n} relay`;
+  const s = `${n} relay${n === 1 ? '' : 's'}`;
+  return connected ? `${s} connected` : `Online via ${s}`;
+}
+
+// Online messages are kept in English (the code compares some of them) and shown translated.
+function netText(s) {
+  if (!s || lang !== 'it') return s;
+  const fixed = {
+    [NO_SERVICE]: 'Impossibile raggiungere il servizio online. Controlla la connessione a internet e riprova.',
+    'Enter the 5-letter code from your friend.': 'Inserisci il codice di 5 lettere del tuo amico.',
+    'Connecting…': 'Connessione…',
+    'Looking for the game…': 'Ricerca della partita…',
+    'That game already has two players.': 'Quella partita ha già due giocatori.',
+    'The connection to the host was lost.': 'La connessione con chi ospita è stata persa.',
+  };
+  if (fixed[s]) return fixed[s];
+  const m = /^No game with the code (\w+)\./.exec(s);
+  if (m) return `Nessuna partita con il codice ${m[1]}. Controlla il codice e che il tuo amico abbia ancora la partita aperta.`;
+  return s;
 }
 
 // Leave an online game (or stop hosting / joining) and stay on the start screen.
@@ -2751,14 +2886,14 @@ function onGuestMessage(d) {
 function onHostData(conn, d) {
   if (conn !== net.conn || !d || typeof d !== 'object') return;
   if (d.t === 'hello') {
-    const guest = cleanName(d.name) || 'Player 2';
+    const guest = cleanName(d.name);
     sound.play('join');
     store('goldrush-name', settings.name);
     settings.vsComputer = false;
     lobby.open = false;
     lobby.played = true;
     net.status = 'playing';
-    if (!net.started) { net.started = true; newGame([settings.name || 'Player 1', guest]); }
+    if (!net.started) { net.started = true; newGame([settings.name, guest]); }
     else { state.names[1] = guest; render(); }   // the same friend coming back: carry on
     return;
   }
@@ -2812,7 +2947,7 @@ function onNetClosed(conn) {
   } else {
     // The host keeps the game; the friend can join again with the same code.
     net.status = 'waiting';
-    if (lobby.played) showPopup({ kind: 'net', title: 'Your friend left', text: `They can rejoin with the code ${net.code}.` }, false);
+    if (lobby.played) showPopup({ kind: 'net', title: tr('Your friend left', 'Il tuo amico è uscito'), text: tr(`They can rejoin with the code ${net.code}.`, `Può rientrare con il codice ${net.code}.`) }, false);
   }
   render();
 }
@@ -2846,7 +2981,7 @@ function sendState(again = false) {
 
 const ACTIONS = {
   mine, sell, deed: buyDeed, blast: toggleBlast, detonate, info: showInfo, select: selectMiner, end: endTurn,
-  surrender: askSurrender, closepopup: closePopup, new: openLobby, mute: toggleMute, music: toggleMusic,
+  surrender: askSurrender, closepopup: closePopup, new: openLobby, mute: toggleMute, music: toggleMusic, lang: toggleLang,
   tutorial: startTutorial, credits: showCredits, tutnext: nextTutorial, tutskip: skipTutorial,
   lobbymode: setLobbyMode, start: startLocal, host: hostGame, join: joinGame, leave: leaveGame, back: backToGame,
   rematch, menu: toMenu,

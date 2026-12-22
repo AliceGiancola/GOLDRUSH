@@ -127,6 +127,7 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 - **Backing music:** two tracks play one after the other, for ever, each fading into the next. The **♪** button at the top turns the music on and off; the speaker button turns the sound effects on and off. The two buttons work and look the same: the icon when on, faded with a slash when off. Both are remembered for next time. The music starts on your first click (browsers don't allow sound before that).
 - **Sound effects:** digging, hitting stone and mining ore use recorded sounds from the Free Fantasy Strategy SFX pack (by Shmank); selling and buying a shop use the Sell and Purchase sounds from the Cute & Cozy UI Audio sample by **Case Portman Audio**. The other sounds are made by the game.
 - **Credits:** the **Credits** button at the top (© on a phone) lists who made the pictures, sounds, music and textures.
+- **Language:** the **IT** button at the top switches the whole game to Italian (and then reads **EN**, to switch back). The choice is remembered for next time. Online, each player picks their own language.
 
 ## Ending the game
 
