@@ -247,16 +247,17 @@ button { font-family: inherit; cursor: pointer; }
 .tile.town.owned-1::before { box-shadow: inset 0 0 0 3px var(--p2); }
 .miner-fig.tired { filter: grayscale(.7) brightness(.8) drop-shadow(0 2px 2px rgba(0, 0, 0, .7)); }
 .tile:hover .t-icon { opacity: .95; }
-/* Shop tag: the owner's colour, or the price, drawn above every outline. */
+/* Shop tag: the price (for sale), or the buyout price in the owner's colour. Always on top,
+   even over a miner standing in the shop, and sized to fit inside the smallest tiles. */
 .owner-tag {
-  position: absolute; bottom: 3px; left: 50%; transform: translateX(-50%); z-index: 3;
-  font-family: var(--display); font-size: clamp(9px, calc(var(--tile) * .19), 16px); line-height: 1; white-space: nowrap;
-  color: #FFF6DD; background: var(--pc); padding: 2px 4px 1px; border-radius: 3px;
-  border: 1.5px solid #FFF6DD; box-shadow: 0 1px 3px rgba(0, 0, 0, .7);
+  position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); z-index: 6;
+  max-width: calc(100% - 2px); overflow: hidden;
+  font-family: var(--display); font-size: clamp(7px, calc(var(--tile) * .21), 16px); line-height: 1; white-space: nowrap; letter-spacing: -.2px;
+  color: #FFF6DD; background: var(--pc); padding: 1px 3px 0; border-radius: 3px;
+  border: 1px solid #FFF6DD; box-shadow: 0 1px 3px rgba(0, 0, 0, .7);
   pointer-events: none;
 }
 .owner-tag.for-sale { color: var(--ink); background: var(--paper); border-color: var(--ink); }
-.owner-tag.owned-bar { width: 46%; height: max(6px, calc(var(--tile) * .13)); padding: 0; box-sizing: border-box; }
 .tile.t-blast { cursor: crosshair; }
 .tile.t-blast::after { box-shadow: inset 0 0 0 2px var(--danger); }
 .tile.in-blast::after, .tile.aimed::after { box-shadow: inset 0 0 0 3px var(--danger); background: rgba(226, 85, 47, .38); }
@@ -272,29 +273,24 @@ button { font-family: inherit; cursor: pointer; }
 .glint { transform-origin: 30px 30px; animation: glint 1.6s ease-in-out infinite; }
 @keyframes glint { 50% { transform: scale(.6) rotate(20deg); opacity: .65; } }
 @media (prefers-reduced-motion: reduce) { .land, .glint { animation: none; } }
-/* A rumour's ground: one soft golden glow over its 3×3 patch, with drifting sparkles and
-   engraved gold corners. It lets the tiles show through. */
+/* A rumour's ground: a plain engraved frame around its 3×3 patch (a gold double rule edged in
+   ink, like a box on an old map), with the rumour's map scroll pinned to its top edge. No glow:
+   the tiles inside look exactly as they are. */
 .rumour-zone {
   position: absolute; z-index: 4; pointer-events: none;
   left: calc(var(--pad) + var(--c) * (var(--tile) + var(--gap)) - 4px);
   top: calc(var(--pad) + var(--r) * (var(--tile) + var(--gap)) - 4px);
   width: calc(3 * var(--tile) + 2 * var(--gap) + 8px); height: calc(3 * var(--tile) + 2 * var(--gap) + 8px);
-  border-radius: 10px;
-  background: radial-gradient(closest-side, rgba(255, 214, 110, .22), rgba(255, 214, 110, .06) 70%, transparent);
-  box-shadow: inset 0 0 calc(var(--tile) * .4) rgba(255, 205, 90, .35);
+  border: 5px double #E9C46A; border-radius: 4px;
+  box-shadow: 0 0 0 1.5px #1A120B, inset 0 0 0 1.5px #1A120B;
 }
-.rumour-zone::before {
-  content: ''; position: absolute; inset: 0;
-  background: url("art/fx-rumour.png") center / 70% no-repeat, url("art/fx-rumour.png") 15% 20% / 38% no-repeat, url("art/fx-rumour.png") 85% 80% / 42% no-repeat;
-  mix-blend-mode: screen; opacity: .9; animation: rumour-drift 3.2s ease-in-out infinite alternate;
+.rumour-tab {
+  position: absolute; left: 50%; top: 0; transform: translate(-50%, -62%);
+  width: max(20px, calc(var(--tile) * .62)); height: max(20px, calc(var(--tile) * .62));
+  display: grid; place-items: center; border-radius: 50%;
+  background: #F1E3C3; border: 1.5px solid #1A120B; box-shadow: 0 0 0 2px #E9C46A, 0 2px 4px rgba(0, 0, 0, .6);
 }
-.rumour-zone i { position: absolute; width: 18%; height: 18%; border: 3px solid #F2C14E; filter: drop-shadow(0 0 3px rgba(255, 210, 100, .9)) drop-shadow(0 1px 1px #000); }
-.rumour-zone i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; border-top-left-radius: 10px; }
-.rumour-zone i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; border-top-right-radius: 10px; }
-.rumour-zone i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; border-bottom-left-radius: 10px; }
-.rumour-zone i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; border-bottom-right-radius: 10px; }
-@keyframes rumour-drift { from { opacity: .55; transform: translateY(2px); } to { opacity: 1; transform: translateY(-3px); } }
-@media (prefers-reduced-motion: reduce) { .rumour-zone::before { animation: none; } }
+.rumour-tab img { width: 78%; height: 78%; object-fit: contain; display: block; }
 .tile:focus-visible { outline: 3px solid #FFF6DD; outline-offset: 2px; }
 
 .miners { position: absolute; right: 1px; bottom: 2px; display: flex; gap: 2px; z-index: 4; pointer-events: none; }
@@ -342,9 +338,9 @@ button { font-family: inherit; cursor: pointer; }
 /* Animated miners: a sheet of six frames (0-1 idle, 2-3 walking, 4-5 swinging the pick). The
    frames are drawn a little small to leave room for leaning, so the sprite is a little bigger. */
 .sprite { position: absolute; left: -8%; right: -8%; top: -12%; bottom: 0; display: block; background-repeat: no-repeat; background-size: 600% 100%; background-position: 0 0; }
-.miner-fig .sprite { animation: miner-idle 2.8s steps(1) infinite; animation-delay: var(--idle-delay, 0s); }
-.miner-fig.act-walk .sprite { animation: miner-walk .28s steps(1) 2, miner-idle 2.8s steps(1) .56s infinite; }
-.miner-fig.act-dig .sprite { animation: miner-dig .28s steps(1) 3, miner-idle 2.8s steps(1) .84s infinite; }
+.miner-fig .sprite { animation: miner-idle 4s steps(1) infinite; animation-delay: var(--idle-delay, 0s); }
+.miner-fig.act-walk .sprite { animation: miner-walk .28s steps(1) 2, miner-idle 4s steps(1) .56s infinite; }
+.miner-fig.act-dig .sprite { animation: miner-dig .28s steps(1) 3, miner-idle 4s steps(1) .84s infinite; }
 .miner-fig.p0 .sprite { filter: drop-shadow(0 0 1.2px #E8573C) drop-shadow(0 0 1px #E8573C); }
 .miner-fig.p1 .sprite { filter: drop-shadow(0 0 1.2px #5C9BD6) drop-shadow(0 0 1px #5C9BD6); }
 @keyframes miner-idle { 0% { background-position: 0% 0; } 50% { background-position: 20% 0; } }
@@ -421,8 +417,10 @@ button { font-family: inherit; cursor: pointer; }
 .col-right { container-type: inline-size; }
 @container (max-width: 340px) { .shop { grid-template-columns: 1fr; } }
 .town-title { grid-column: 1 / -1; margin: 0; font-family: var(--label); font-weight: 400; font-size: 15px; color: var(--on-table-muted); letter-spacing: .5px; }
-.shop-item.owned-0 { outline: 3px solid var(--p1); outline-offset: 1px; }
-.shop-item.owned-1 { outline: 3px solid var(--p2); outline-offset: 1px; }
+/* Owned shops: a thick border in the owner's colour, inside the card, edged in cream. */
+.shop-item.owned-0 { box-shadow: inset 0 0 0 6px var(--p1), inset 0 0 0 8px #FFF6EC, 0 3px 6px rgba(0, 0, 0, .45); }
+.shop-item.owned-1 { box-shadow: inset 0 0 0 6px var(--p2), inset 0 0 0 8px #FFF6EC, 0 3px 6px rgba(0, 0, 0, .45); }
+.shop-item.owned-0, .shop-item.owned-1 { padding-left: 14px; padding-right: 14px; }
 .shop-status { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; }
 .shop-status .price { font-family: var(--display); font-size: 15px; }
 .shop-item .shop-status .muted { color: inherit; opacity: .8; }
@@ -815,7 +813,9 @@ button { font-family: inherit; cursor: pointer; }
   .shop-status .price { font-size: 11px; }
   .shop-status .small { display: none; }
   .owned { width: 16px; height: 9px; border-width: 1px; }
-  .shop-item.owned-0, .shop-item.owned-1 { outline-width: 2px; }
+  .shop-item.owned-0 { box-shadow: inset 0 0 0 4px var(--p1), inset 0 0 0 5px #FFF6EC; }
+  .shop-item.owned-1 { box-shadow: inset 0 0 0 4px var(--p2), inset 0 0 0 5px #FFF6EC; }
+  .shop-item.owned-0, .shop-item.owned-1 { padding-left: 2px; padding-right: 2px; }
 
   /* ore prices on one line */
   .prices-card { transform: none; padding: 4px 9px; flex-direction: row; align-items: center; gap: 8px; }

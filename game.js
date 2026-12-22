@@ -61,7 +61,7 @@ const CONFIG = {
     pick:     { label: 'Pick',         price: 350, hue: '#25533F', short: 'Mine 2 ore per action', text: 'Mine 2 ore per action.' },
     cart:     { label: 'Mine Cart',    price: 350, hue: '#C9D763', short: 'Carry 10 ore',          text: 'Each miner carries 10 ore.' },
     dynamite: { label: 'Dynamite',     price: 350, hue: '#D9534F', short: 'Blast every 5th turn',  text: 'Every 5th turn, blast a 3×3 area near a miner. Rivals caught in it are knocked back 1 to 3 tiles and drop their ore.' },
-    lamp:     { label: 'Prospector’s Lamp', price: 350, hue: '#FADD8B', short: 'See hidden ore nearby', text: 'Your miners see a glint on unexplored ground that hides ore, up to 2 tiles away.' },
+    lamp:     { label: 'Prospector’s Lamp', price: 350, hue: '#FADD8B', short: 'See hidden ore nearby', text: 'Your miners see a glint on unexplored ground that hides ore, up to 2 tiles away: not which metal, just that something is there.' },
     miner:    { label: 'Extra Miner',  price: 350, hue: '#E9B0C8', short: 'Hire a crew',           text: 'A second miner, the Crew, joins you at camp. He’s pricey: $20 a round in wages.' },
     action:   { label: 'Extra Action', price: 350, hue: '#A0B3F5', short: '4 actions per miner',   text: '4 actions per miner each turn.' },  },
 
@@ -453,6 +453,7 @@ function dig(r, c) {
     fx.sound('clank');
     addLog(`${who} hit stone. Dig again to clear it.`);
   } else if (isOre(tile.type)) {
+    fx.sound('dig');
     fx.sound('strike');
     fx.float(r, c, `${CONFIG.ore[tile.type].label}!`, tile.type, { who: state.current, text: 'Ore!' });
     addLog(`${who} struck ${tile.type}!`);
@@ -1119,7 +1120,28 @@ function scheduleBot() {
 
 // ---------------------------------------------------------------- sound
 
-// Every sound is synthesized with the Web Audio API, so there are no files to load.
+// Most sounds are synthesized with the Web Audio API. Digging, breaking stone, mining ore,
+// selling and buying a shop use recorded sound effects (sfx/), played as audio elements so
+// they work when the game is opened as a file too.
+const SAMPLES = {
+  dig: { file: 'sfx/dig.wav', vol: 0.8 },        // Free Fantasy Strategy SFX: tile_move_rock
+  clank: { file: 'sfx/stone.wav', vol: 0.8 },    // tile_turn_rock
+  mine: { file: 'sfx/mine-ore.wav', vol: 0.8 },  // tile_move_metal
+  sell: { file: 'sfx/sell.wav', vol: 0.7 },      // Cute & Cozy UI Audio: Sell
+  deed: { file: 'sfx/purchase.wav', vol: 0.7 },  // Cute & Cozy UI Audio: Purchase
+};
+const sampleCache = {};
+function playSample(name) {
+  const s = SAMPLES[name];
+  const base = sampleCache[name] || (sampleCache[name] = Object.assign(new Audio(s.file), { preload: 'auto' }));
+  const a = base.paused ? base : base.cloneNode();   // the same sound twice at once: a second copy
+  a.volume = s.vol;
+  a.currentTime = 0;
+  a.play().catch(() => {});
+}
+// Load them early, so the first one plays without a delay.
+setTimeout(() => Object.keys(SAMPLES).forEach(n => { sampleCache[n] = Object.assign(new Audio(SAMPLES[n].file), { preload: 'auto' }); }), 500);
+
 const sound = {
   ctx: null,
   muted: (() => { try { return localStorage.getItem('calaveras-muted') === '1'; } catch (e) { return false; } })(),
@@ -1172,7 +1194,9 @@ const sound = {
   },
 
   play(name) {
-    if (this.muted || !this.context()) return;
+    if (this.muted) return;
+    if (SAMPLES[name]) { playSample(name); return; }
+    if (!this.context()) return;
     switch (name) {
       case 'step':   this.noise(0, 0.05, { vol: 0.12, freq: 1500 }); break;
       case 'dig':    this.noise(0, 0.16, { vol: 0.5, freq: 900, to: 200 }); this.tone(120, 0, 0.14, { type: 'triangle', vol: 0.25, to: 60 }); break;
@@ -1288,9 +1312,9 @@ function tileArt(tile, bare = false) {
   }
 }
 
-// The Prospector's Lamp's glint: a four-pointed sparkle in the colour of the hidden ore.
-function glintArt(type) {
-  const col = CONFIG.ore[type].color;
+// The Prospector's Lamp's glint: a four-pointed sparkle. It shows that ore is there, not which metal.
+function glintArt() {
+  const col = '#FFF1C8';
   return `<path d="M30 14 L33 27 L46 30 L33 33 L30 46 L27 33 L14 30 L27 27 Z" fill="${col}" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round" class="glint"/>` +
     '<circle cx="30" cy="30" r="2.2" fill="#FFF8E6"/>';
 }
@@ -1489,7 +1513,7 @@ function renderBoard() {
       if (landAt[key]) label += ', a rival miner would land here';
       else if (altAt[key]) label += ', click to throw a rival miner here instead';
       if (spread) label += `, ${spread === 'unknown' ? 'a vein' : spread} spreads here at the end of the round`;
-      if (lampSees(viewer(), r, c)) label += `, your lamp shows ${tile.type} here`;
+      if (lampSees(viewer(), r, c)) label += ', your lamp shows ore here';
       if (inRumour(r, c)) label += ', rumoured gold nearby';
 
       const effect = state.fx.tiles[key];
@@ -1500,7 +1524,7 @@ function renderBoard() {
         ? `<span class="uses">${tile.uses}/${veinCapacity(r, c)}</span>` : '';
       const extras = (spread
         ? `<rect x="3" y="3" width="54" height="54" rx="5" fill="none" stroke="${spread === 'unknown' ? '#E8DFCC' : CONFIG.ore[spread].color}" stroke-width="2.5" stroke-dasharray="5 4"/>`
-        : '') + (lampSees(viewer(), r, c) ? glintArt(tile.type) : '');
+        : '') + (lampSees(viewer(), r, c) ? glintArt() : '');
 
       // A vein this player hasn't been to is drawn as a grey vein with a question mark.
       const shown = unknownVein ? { ...tile, type: 'copper' } : tile;
@@ -1525,7 +1549,7 @@ function renderBoard() {
       // Shops carry a tag on top, above any outline: the owner, or the price if for sale.
       const tag = deed
         ? (deed.owner !== null
-          ? `<span class="owner-tag owned-bar" style="--pc:${CONFIG.players[deed.owner].color}"></span>`
+          ? `<span class="owner-tag owned-price" style="--pc:${CONFIG.players[deed.owner].color}">$${buyoutPrice(deed.price)}</span>`
           : `<span class="owner-tag for-sale">$${deed.price}</span>`)
         : '';
       const count = who.length;
@@ -1548,7 +1572,7 @@ function renderBoard() {
   document.getElementById('board-wrap').innerHTML = `
     <div class="board-frame${state.fx.shake ? ' fx-shake' : ''}">
       <div id="board" class="board${state.mode === 'blast' ? ' blasting' : ''}">${tiles}</div>
-      ${state.rumour ? `<div class="rumour-zone" style="--r:${state.rumour.r - 1}; --c:${state.rumour.c - 1}" aria-hidden="true"><i></i><i></i><i></i><i></i></div>` : ''}
+      ${state.rumour ? `<div class="rumour-zone" style="--r:${state.rumour.r - 1}; --c:${state.rumour.c - 1}" aria-hidden="true"><b class="rumour-tab">${eventIcon('rumour')}</b></div>` : ''}
       <div class="floats" aria-hidden="true">${floats}</div>
     </div>`;
 }

@@ -32,7 +32,7 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 | Extra Miner | $350 | A second miner, the **Crew**. He's expensive to keep: **$20 a round** in wages (your first miner costs $5). He turns up at your camp and starts work next turn. This is the only way to get a second miner: nobody ever has more than 2. |
 | Pick | $350 | Mine 2 ore per action instead of 1. |
 | Mine Cart | $350 | Each miner carries 10 ore instead of 4. If you lose it, each miner keeps 4 random ore of what he carries. |
-| Prospector's Lamp | $350 | Your miners see a **glint** on face-down tiles that hide ore, up to 2 tiles away (see The Prospector's Lamp). |
+| Prospector's Lamp | $350 | Your miners see a **glint** on face-down tiles that hide ore (not which metal), up to 2 tiles away (see The Prospector's Lamp). |
 | Dynamite | $350 | A blast every 5th turn that throws rival miners 3 tiles, wherever you choose, and makes them drop their ore (see Dynamite). |
 
 - **Buying a shop:** you can only buy a shop with a miner **standing on its tile**. He uses **1 action** to buy it, for the price in the table: every shop starts at $350.
@@ -58,8 +58,8 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 | **Buy shop** | 1 | On a shop's tile: buy it (see above). |
 | **Blast** | 1 | Use Dynamite (Dynamite owner only): aim, then Detonate. |
 
-- On the board, a small **dot** marks a tile you can walk to, a small **ring** a tile you can dig, and a ring with an arrow over his head marks the miner you have selected. Your first miner is the **Miner**; your second is the **Crew**. The Crew wears a different outfit: a miner's helmet with a lamp, cream shirt and overalls in the camp colour, with a shovel. The player cards on the left show each miner's load as a bar with one slot per ore he can carry, coloured by metal, and what it would sell for now. The panel on the right turns red or blue for whoever's turn it is. Shops show their price, or once bought, a bar in the owner's colour.
-- The miners are animated: they breathe while they wait, rock along when they walk, and swing the pick when they dig or mine.
+- On the board, a small **dot** marks a tile you can walk to, a small **ring** a tile you can dig, and a ring with an arrow over his head marks the miner you have selected. Your first miner is the **Miner**; your second is the **Crew**. The Crew wears a different outfit: a miner's helmet with a lamp, cream shirt and overalls in the camp colour, with a shovel. The player cards on the left show each miner's load as a bar with one slot per ore he can carry, coloured by metal, and what it would sell for now. The panel on the right turns red or blue for whoever's turn it is. Every shop tile always shows its price: what it costs, or once bought, its buyout price on a tag in the owner's colour. In the shop list on the right, an owned shop has a thick border in its owner's colour.
+- The miners are animated: they breathe gently while they wait, rock slightly when they walk, and lean into a swing when they dig or mine.
 - A miner carries **4 ore**, or **10** with the Minecart. Ore is only money once it's sold at the Assay Office. Camps don't buy ore.
 
 ## The shared market
@@ -71,7 +71,7 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 
 ## The Prospector's Lamp
 
-- The Lamp's owner sees a **glint** on every face-down tile that hides ore and is **within 2 steps** of one of their miners. The glint is in the ore's colour: copper, silver or gold. The tile stays face-down until it is dug.
+- The Lamp's owner sees a **glint** on every face-down tile that hides ore and is **within 2 steps** of one of their miners. The glint only says **there is ore**: every glint looks the same, so you can't tell copper from gold until you dig. The tile stays face-down until it is dug.
 - Only the owner sees the glints. Online, each player sees only their own. Against the computer you never see its glints. On a shared screen they show only on the owner's turn.
 - If the Lamp changes hands, so do the glints.
 
@@ -111,8 +111,8 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 
 - Every **4 to 8 rounds** (the first after 4 to 8 rounds too), word spreads of a gold strike somewhere on the mountain: a **random 3×3 patch** with at least **3 face-down tiles**. The popup and banner name roughly where it is (for example "the north-east" or "the middle").
 - The rumour is true, **while it lasts**: up to **2 face-down dirt or stone tiles** in the patch hide **gold**. Nobody is told which tiles: dig to find them, or use the Prospector's Lamp.
-- A popup announces it, a **banner** at the top shows it for **4 rounds**, and the patch **glows gold**, with sparkles and gold corners, on the board.
-- When the rumour fades, the glow goes. Gold that was dug up stays. Gold still face-down **goes back to the dirt or stone it was**, so the ground there is ordinary again.
+- A popup announces it, a **banner** at the top shows it for **4 rounds**, and the patch is framed on the board with a **gold double rule**, like a box on an old map, with the rumour's map scroll pinned to its top edge.
+- When the rumour fades, the frame goes. Gold that was dug up stays. Gold still face-down **goes back to the dirt or stone it was**, so the ground there is ordinary again.
 - A rumour can run at the same time as an event.
 
 ## Tutorial
@@ -124,6 +124,7 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 - **Everything fits on one screen, with no scrolling**, on a computer or a phone. On a wide screen the board fills the height between the two side columns; if a side column is too tall for the window, it's shrunk to fit. On a phone the game is one compact column: the two players side by side, the board, the turn's buttons, a row of shop pictures and the ore prices on one line.
 - Events show a picture in the banner (on a phone, just the picture and the rounds left).
 - **Backing music:** two tracks play one after the other, for ever, each fading into the next. The **♪** button at the top turns the music on and off; the speaker button turns the sound effects on and off. Both are remembered for next time. The music starts on your first click (browsers don't allow sound before that).
+- **Sound effects:** digging, hitting stone and mining ore use recorded sounds from the Free Fantasy Strategy SFX pack (by Shmank); selling and buying a shop use the Sell and Purchase sounds from the Cute & Cozy UI Audio sample by **Case Portman Audio**. The other sounds are made by the game.
 
 ## Ending the game
 
