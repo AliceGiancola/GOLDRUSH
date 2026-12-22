@@ -1,5 +1,6 @@
 /* The display font: GoldRush, made from the team's GOLDRUSH wordmark (fonts/). */
 @font-face { font-family: "GoldRush"; src: url("fonts/GoldRush-Regular.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "Vempera"; src: url("fonts/Vempera-Bold.ttf") format("truetype"); font-weight: 400 700; font-display: swap; }
 
 /* GoldRush - printed ephemera on a walnut table, with a lantern-lit mine for a board. */
 
@@ -41,7 +42,7 @@
   --n: 11;
   --tile: clamp(36px, min(calc((100vh - 185px) / var(--n) - 4px), calc((100vw - 720px) / var(--n))), 100px);
   --display: 'GoldRush', Georgia, serif;
-  --label: 'IM Fell English SC', Georgia, serif;
+  --label: 'Vempera', 'IM Fell English SC', Georgia, serif;   /* IM Fell fills in letters Vempera lacks (à è ì ò ù) */
   --body: 'Libre Caslon Text', Georgia, serif;
 
   /* paper grain */
