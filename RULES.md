@@ -9,7 +9,7 @@ rival can't pay their wages.
 ## The board
 
 - **11×11 grid.** Red Camp (the first player) is in the top-left corner and Blue Camp (the second) in the bottom-right.
-- The **Assay Office** stands in the centre. Everyone sells ore there; nobody can own it. It is a **blast-free zone**: its tile carries a crossed-out dynamite sign, and while you aim a blast it and both camps are marked **SAFE**.
+- The **Assay Office** stands in the centre. Everyone sells ore there; nobody can own it. It is a **blast-free zone**: while you aim a blast it and both camps are marked **SAFE**.
 - The **six shops** are scattered across the mountain, in different places every game, at least 4 steps from either camp and never next to another building. They come in three pairs (Extra Action and Extra Miner, Pick and Stakes, Mine Cart and Dynamite), and each pair stands on two spots mirrored through the centre: if one is nearer your camp, its partner is just as near your rival's.
 - Each shop is a **block of its own colour** with its icon and name, standing on the dirt, so you can tell them apart at a glance.
 - Buildings are always face-up. Every other tile starts face-down: dirt, stone, cave-ins and copper, silver and gold veins. The layout is random but mirrored, so both players get the same mountain.
@@ -101,7 +101,7 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 
 ## Tutorial
 
-- The first time the game opens it offers a short tutorial. **Tutorial** at the top of the screen runs it again at any time. Each step lights up the part of the screen it talks about: your camp, your miner, walking and digging, mining, selling, prices and events, shops, dynamite, wages and surrendering.
+- The first time the game opens it offers a short tutorial. **Tutorial** at the top of the screen runs it again at any time. A big arrow points at the part of the screen each step talks about: your camp, your miner, walking and digging, mining, selling, prices and events, shops, dynamite, wages and surrendering.
 
 ## Ending the game
 

@@ -548,10 +548,16 @@ button { font-family: inherit; cursor: pointer; }
 .tutorial-card .eyebrow { margin: 0; color: var(--ink-soft); font-size: 12px; }
 .tutorial-buttons { display: flex; gap: 8px; justify-content: center; margin-top: 6px; }
 .tutorial-buttons .btn { min-height: 34px; padding: 0 18px; }
-.tut-focus { position: relative; z-index: 6; outline: 3px solid #FFE27A !important; outline-offset: 2px; animation: tut-glow 1.2s ease-in-out infinite; }
-.tile.tut-focus { outline-offset: -3px; }
-@keyframes tut-glow { 50% { outline-color: #FFF6DD; filter: brightness(1.12); } }
-@media (prefers-reduced-motion: reduce) { .tut-focus, .tutorial-card { animation: none; } }
+/* A big arrow points at what the tutorial card is talking about (no outline boxes). */
+.tut-arrow { position: fixed; z-index: 96; width: 64px; height: 64px; pointer-events: none; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .7)); animation: tut-poke .9s ease-in-out infinite; }
+.tut-arrow[hidden] { display: none; }
+.tut-arrow svg { width: 100%; height: 100%; display: block; transform: rotate(var(--rot)); }
+.tut-arrow[data-dir="right"] { --rot: 0deg;   --dx: 1;  --dy: 0; }
+.tut-arrow[data-dir="left"]  { --rot: 180deg; --dx: -1; --dy: 0; }
+.tut-arrow[data-dir="down"]  { --rot: 90deg;  --dx: 0;  --dy: 1; }
+.tut-arrow[data-dir="up"]    { --rot: -90deg; --dx: 0;  --dy: -1; }
+@keyframes tut-poke { 50% { translate: calc(var(--dx) * -10px) calc(var(--dy) * -10px); } }
+@media (prefers-reduced-motion: reduce) { .tut-arrow, .tutorial-card { animation: none; } }
 
 /* Unexplored ground sits a shade darker than dug dirt. */
 .tile.hid .tile-img { filter: brightness(.72) saturate(.85); }

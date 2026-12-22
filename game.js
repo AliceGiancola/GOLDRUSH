@@ -249,6 +249,7 @@ function newGame(names = localNames()) {
   if (bot.timer) { clearTimeout(bot.timer); bot.timer = null; }
   chooseSpreads();
   addLog(`Round 1. ${playerName(0)} goes first.`);
+  fx.sound('start');
   render();
 }
 
@@ -624,6 +625,7 @@ function blast(r, c) {
       sentHome++;
     }
   }
+  if (sentHome) fx.sound('knock');
   bomber.ap--;
   me().recharge = CONFIG.dynamiteRecharge;   // the fuse needs time to come back
   state.mode = null;
@@ -726,6 +728,7 @@ function endRound() {
 
   if (state.event && --state.eventLeft <= 0) {
     showPopup({ kind: 'eventEnd', event: state.event });
+    fx.sound('over');
     addLog(`${currentEvent().title} is over.`);
     state.event = null;
     state.eventGap = between(CONFIG.eventBreak);   // a quiet spell before the next
@@ -986,11 +989,11 @@ function scheduleBot() {
 // Every sound is synthesized with the Web Audio API, so there are no files to load.
 const sound = {
   ctx: null,
-  muted: (() => { try { return localStorage.getItem('goldrush-muted') === '1'; } catch (e) { return false; } })(),
+  muted: (() => { try { return localStorage.getItem('calaveras-muted') === '1'; } catch (e) { return false; } })(),
 
   setMuted(value) {
     this.muted = value;
-    try { localStorage.setItem('goldrush-muted', value ? '1' : '0'); } catch (e) { /* private mode */ }
+    try { localStorage.setItem('calaveras-muted', value ? '1' : '0'); } catch (e) { /* private mode */ }
   },
 
   context() {
@@ -1050,10 +1053,20 @@ const sound = {
       case 'cave':   this.noise(0, 1.0, { vol: 0.7, freq: 400, to: 60 }); this.tone(55, 0, 0.8, { type: 'triangle', vol: 0.4, to: 35 }); break;
       case 'event':  this.tone(880, 0, 1.0, { vol: 0.12 }); this.tone(1760, 0, 0.6, { vol: 0.05 }); break;
       case 'turn':   this.tone(660, 0, 0.12, { vol: 0.07 }); break;
+      case 'over':   this.tone(1319, 0, 0.25, { vol: 0.1 }); this.tone(988, 0.12, 0.3, { vol: 0.1 }); this.tone(659, 0.24, 0.6, { vol: 0.1 }); break;
+      case 'knock':  this.tone(160, 0.25, 0.35, { type: 'triangle', vol: 0.45, to: 50 }); this.noise(0.25, 0.3, { vol: 0.4, freq: 600, to: 100 }); break;
+      case 'start':  [392, 523, 659].forEach((f, i) => this.tone(f, i * 0.09, 0.3, { type: 'triangle', vol: 0.14 })); break;
+      case 'join':   this.tone(784, 0, 0.15, { type: 'triangle', vol: 0.14 }); this.tone(1175, 0.1, 0.35, { type: 'triangle', vol: 0.14 }); break;
+      case 'lose':   [523, 440, 349, 262].forEach((f, i) => this.tone(f, i * 0.18, i === 3 ? 0.9 : 0.3, { type: 'triangle', vol: 0.16 })); break;
       case 'win':    [523, 659, 784, 1047].forEach((f, i) => this.tone(f, i * 0.16, i === 3 ? 1.0 : 0.3, { type: 'triangle', vol: 0.18 })); break;
     }
   },
 };
+
+// Browsers only let a page make sound after a click or key press. Wake the sound up on the
+// first one, so sounds that come later from a timer (the computer's moves) or from the
+// other computer (online) are heard too.
+['pointerdown', 'keydown'].forEach(type => document.addEventListener(type, () => { if (!sound.muted) sound.context(); }, { capture: true }));
 
 // ---------------------------------------------------------------- drawing
 
@@ -1075,13 +1088,6 @@ const ICON_BODIES = {
 const icon = (key, attrs = '') =>
   `<svg viewBox="0 0 40 40" ${attrs} aria-hidden="true" fill="none" stroke="${INK}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON_BODIES[key]}</svg>`;
 
-// "No blasting" sign on the Assay Office: a stick of dynamite, crossed out in a red ring.
-const NO_BLAST = '<g transform="translate(30 46)">' +
-  '<circle r="9" fill="#FFF6EC" stroke="#B3261E" stroke-width="2.2"/>' +
-  '<rect x="-2" y="-6" width="4" height="10" rx="1" fill="#D9534F" stroke="#2B1D12" stroke-width=".8"/>' +
-  '<path d="M0 -6 Q1 -8.5 3.5 -8" stroke="#2B1D12" stroke-width="1" fill="none"/>' +
-  '<path d="M-6.4 -6.4 L6.4 6.4" stroke="#B3261E" stroke-width="2.4" stroke-linecap="round"/></g>';
-
 // Dark ink on light colours, cream on dark ones.
 function inkOn(hex) {
   const v = parseInt(hex.slice(1), 16);
@@ -1100,7 +1106,7 @@ function townArt(tile, bare = false) {
   return base +
     `<rect x="3" y="3" width="54" height="54" rx="5" fill="${hue}"/>` +
     (key === 'assay'
-      ? `<svg x="14" y="3" width="32" height="32" viewBox="0 0 40 40" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${ICON_BODIES[key]}</svg>` + NO_BLAST
+      ? `<svg x="8" y="8" width="44" height="44" viewBox="0 0 40 40" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${ICON_BODIES[key]}</svg>`
       : `<svg x="11" y="4" width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${ICON_BODIES[key]}</svg>`);
 }
 
@@ -1806,7 +1812,7 @@ const TUTORIAL = [
   { at: () => '#side .actions', title: 'Mine',
     text: 'Stand on a vein and press Mine. Copper, silver, gold: gold pays most.' },
   { at: () => { const a = state.places.assay; return `.tile[data-r="${a.r}"][data-c="${a.c}"]`; }, title: 'Sell',
-    text: 'Sell your ore at the Assay Office in the middle. No dynamite there.' },
+    text: 'Sell your ore at the Assay Office in the middle. It’s blast-proof: dynamite can’t touch a miner here.' },
   { at: () => '#prices', title: 'Prices',
     text: 'Selling lowers a price for both players. Events push prices up or down for a few rounds: a banner at the top shows them.' },
   { at: () => '#shop', title: 'Shops',
@@ -1829,7 +1835,42 @@ const startTutorial = () => { tutorialSeen(); tutorial.step = 0; };
 const skipTutorial = () => { tutorialSeen(); tutorial.step = -1; };
 const nextTutorial = () => { tutorial.step = tutorial.step + 1 < TUTORIAL.length ? tutorial.step + 1 : -1; };
 
+// The tutorial card, and a big arrow pointing at whatever the card is talking about.
 function renderTutorial() {
+  buildTutorial();
+  pointTutorial();
+}
+
+const TUT_ARROW = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M4 23 H34 V8 L60 32 L34 56 V41 H4 Z" fill="#F2C14E" stroke="#2B1D12" stroke-width="4" stroke-linejoin="round"/></svg>';
+// Puts the arrow beside the step's target, pointing at it: from the board side for the
+// side columns, from above (or below, near the top) for things in the middle.
+function pointTutorial() {
+  let arrow = document.getElementById('tut-arrow');
+  if (!arrow) {
+    arrow = document.createElement('div');
+    arrow.id = 'tut-arrow';
+    arrow.className = 'tut-arrow';
+    arrow.innerHTML = TUT_ARROW;
+    document.body.appendChild(arrow);
+  }
+  const target = tutorial.step >= 0 && !state.over && !lobby.open && document.querySelector('.tut-focus');
+  if (!target) { arrow.hidden = true; return; }
+  const r = target.getBoundingClientRect();
+  const W = window.innerWidth, H = window.innerHeight, size = 64, gap = 4;
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  let dir, x, y;
+  if (cx < W * 0.3) { dir = 'left'; x = r.right + gap; y = cy - size / 2; }
+  else if (cx > W * 0.7) { dir = 'right'; x = r.left - gap - size; y = cy - size / 2; }
+  else if (r.top > size + gap) { dir = 'down'; x = cx - size / 2; y = r.top - gap - size; }
+  else { dir = 'up'; x = cx - size / 2; y = r.bottom + gap; }
+  arrow.hidden = false;
+  arrow.dataset.dir = dir;
+  arrow.style.left = Math.max(0, Math.min(W - size, x)) + 'px';
+  arrow.style.top = Math.max(0, Math.min(H - size, y)) + 'px';
+}
+window.addEventListener('resize', pointTutorial);
+
+function buildTutorial() {
   document.querySelectorAll('.tut-focus').forEach(el => el.classList.remove('tut-focus'));
   let el = document.getElementById('tutorial');
   if (!el) {
@@ -2047,6 +2088,7 @@ async function joinGame() {
     conn.on('open', () => {
       net.conn = conn;
       conn.send({ t: 'hello', name: settings.name });
+      sound.play('join');
       store('calaveras-name', settings.name);
       render();
     });
@@ -2065,6 +2107,7 @@ function onHostData(conn, d) {
   if (conn !== net.conn || !d || typeof d !== 'object') return;
   if (d.t === 'hello') {
     const guest = cleanName(d.name) || 'Player 2';
+    sound.play('join');
     store('calaveras-name', settings.name);
     settings.vsComputer = false;
     lobby.open = false;
