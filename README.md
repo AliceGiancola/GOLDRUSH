@@ -1,4 +1,4 @@
-# Calaveras County
+# Troves: 1849
 
 A two-player mining game for the browser: dig for ore, sell it at the Assay Office,
 and use the money to buy up the shops dotted around the mountain. Own 4 of the 6 shops to win, or bankrupt

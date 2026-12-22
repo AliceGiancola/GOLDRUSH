@@ -1,4 +1,4 @@
-// Calaveras County: game rules, state and drawing.
+// Troves: 1849 - game rules, state and drawing.
 // Every number here comes from RULES.md. Change it in both places.
 
 const CONFIG = {
@@ -1888,7 +1888,7 @@ function buildTutorial() {
   if (tutorial.step < 0) {   // first visit: offer it, once
     el.innerHTML = `
       <div class="tutorial-card" role="dialog" aria-label="Tutorial">
-        <h2>New to Calaveras County?</h2>
+        <h2>New to Troves: 1849?</h2>
         <div class="tutorial-buttons">
           <button class="btn primary" data-action="tutorial">Show me how</button>
           <button class="btn" data-action="tutskip">No thanks</button>
@@ -1986,7 +1986,7 @@ function renderLobby() {
   const start = lobby.mode === 'online' ? '' : `<button class="btn primary big" data-action="start">Start</button>`;
   el.innerHTML = `
     <div class="dialog lobby-card" role="dialog" aria-modal="true" aria-labelledby="lobby-title">
-      <h2 id="lobby-title" class="lobby-title">Calaveras County</h2>
+      <h2 id="lobby-title" class="lobby-title">Troves: 1849</h2>
       <label class="field">Your name<input id="name-1" maxlength="16" autocomplete="off" value="${settings.name}" placeholder="Your name"></label>
       <p class="field-label">Play against</p>
       <div class="segs">${opt('computer', 'The computer')}${opt('local', 'A friend here')}${opt('online', 'A friend online')}</div>
@@ -2019,7 +2019,7 @@ document.addEventListener('input', e => {
 // them, then they talk directly. The host's game is the real one: the guest sends its
 // clicks to the host, and the host sends the whole game back after every change.
 const PEERJS_URL = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
-const CODE_PREFIX = 'calaveras-county-';
+const CODE_PREFIX = 'troves-1849-';
 // What a guest may ask the host to do (and only on the guest's own turn, except surrender).
 const GUEST_ACTIONS = new Set(['mine', 'sell', 'deed', 'pull', 'blast', 'push', 'select', 'end', 'surrender']);
 

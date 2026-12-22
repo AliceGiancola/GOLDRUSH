@@ -1,4 +1,4 @@
-# Artwork for Calaveras County
+# Artwork for Troves: 1849
 
 Put picture files in this folder and the game uses them on its own. A file that
 is missing keeps the game's built-in drawing, so you can add them one at a time.
