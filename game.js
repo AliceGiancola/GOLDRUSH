@@ -1759,7 +1759,7 @@ function renderPlayers() {
           `<span class="powder-icon">${icon('dynamite', 'stroke="#FFF6EC" stroke-width="2.4"')}</span>` +
           `${p.recharge > 0 ? tr(`Blast in ${p.recharge}`, `Esplosione tra ${p.recharge}`) : tr('Blast ready', 'Esplosione pronta')}</div>` : ''}
         <div class="miner-rows">${p.miners.map((m, k) => minerRow(i, m, k, active)).join('')}</div>
-        <p class="wages muted small">${tr('Wages', 'Paghe')} −$${wages(p)}<span class="wide-only">${tr(' a round', ' per round')}</span>${currentEvent().wageFactor ? `<span class="wide-only">${tr(' (strike!)', ' (sciopero!)')}</span>` : ''}</p>
+        <p class="wages muted small">${tr('Wages', 'Paghe')} −$${wages(p)}</p>
       </section>`;
   }).join('');
 }
