@@ -61,12 +61,12 @@ const CONFIG = {
     // price: what the shop costs at first: every shop starts at $350.
     // hue: the shop's own colour, from the palette in the team's GR2 folder (Forest, Limeade,
     // a softer red for Dynamite, Lemon Curd, Bubblegum, Periwinkle).
-    pick:     { label: 'Pick',         price: 350, hue: '#7FB088', short: 'Half the time, mine 2', text: 'Each time you mine, a 50% chance of 2 ore instead of 1.' },
-    cart:     { label: 'Mine Cart',    price: 350, hue: '#C9D763', short: 'Carry 10 ore',          text: 'Each miner carries 10 ore.' },
-    dynamite: { label: 'Dynamite',     price: 350, hue: '#F6967C', short: 'Blast every 5th turn',  text: 'Every 5th turn, blast a 3×3 area near a miner. Rivals caught in it are thrown 3 tiles, wherever you choose, and drop half their ore.' },
-    lamp:     { label: 'Prospector’s Lamp', price: 350, hue: '#FADD8B', short: 'See hidden ore nearby', text: 'Your miners see a glint on unexplored ground that hides ore, up to 2 tiles away: not which metal, just that something is there.' },
-    miner:    { label: 'Extra Miner',  price: 350, hue: '#A65587', short: 'Hire a crew',           text: 'A second miner, the Crew, joins you at camp. He’s pricey: $20 a round in wages.' },
-    action:   { label: 'Extra Action', price: 350, hue: '#5B93DE', short: '4 actions per miner',   text: '4 actions per miner each turn.' },  },
+    pick:     { label: 'Pick',         price: 350, hue: '#79AE84', short: 'Half the time, mine 2', text: 'Each time you mine, a 50% chance of 2 ore instead of 1.' },
+    cart:     { label: 'Mine Cart',    price: 350, hue: '#D9E37E', short: 'Carry 10 ore',          text: 'Each miner carries 10 ore.' },
+    dynamite: { label: 'Dynamite',     price: 350, hue: '#F79A80', short: 'Blast every 5th turn',  text: 'Every 5th turn, blast a 3×3 area near a miner. Rivals caught in it are thrown 3 tiles, wherever you choose, and drop half their ore.' },
+    lamp:     { label: 'Prospector’s Lamp', price: 350, hue: '#FBE3A0', short: 'See hidden ore nearby', text: 'Your miners see a glint on unexplored ground that hides ore, up to 2 tiles away: not which metal, just that something is there.' },
+    miner:    { label: 'Extra Miner',  price: 350, hue: '#E8AED0', short: 'Hire a crew',           text: 'A second miner, the Crew, joins you at camp. He’s pricey: $20 a round in wages.' },
+    action:   { label: 'Extra Action', price: 350, hue: '#7EB0EE', short: '4 actions per miner',   text: '4 actions per miner each turn.' },  },
 
   // Events pop up at the start of a round and last 10 to 14 rounds (eventLength).
   // The deck is shuffled, and reshuffled once every card has been drawn.

@@ -1,6 +1,5 @@
 /* The display font: GoldRush, made from the team's GOLDRUSH wordmark (fonts/). */
 @font-face { font-family: "GoldRush"; src: url("fonts/GoldRush-Regular.ttf") format("truetype"); font-display: swap; }
-@font-face { font-family: "Kolgu"; src: url("fonts/Kolgu-Demo.otf") format("opentype"); font-display: swap; }
 
 /* GoldRush - printed ephemera on a walnut table, with a lantern-lit mine for a board. */
 
@@ -42,9 +41,9 @@
   --n: 11;
   --tile: clamp(36px, min(calc((100vh - 185px) / var(--n) - 4px), calc((100vw - 720px) / var(--n))), 100px);
   --display: 'GoldRush', Georgia, serif;
-  --heading: 'Kolgu', 'Lato', sans-serif;   /* headings only; Lato fills in what Kolgu lacks: digits, $, accents */
-  --label: 'Lato', sans-serif;               /* buttons, labels, shop names: the plain text */
-  --body: 'Lato', sans-serif;
+  --heading: 'GoldRush', Georgia, serif;   /* the accent: headings, names, titles */
+  --label: 'Bitter', Georgia, serif;      /* one font for all the text */
+  --body: 'Bitter', Georgia, serif;
 
   /* paper grain */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .24 0 0 0 0 .1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -379,7 +378,7 @@ button { font-family: inherit; cursor: pointer; }
   color: var(--ink);
   font-family: var(--label);
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: .2px;
   box-shadow: 0 2px 0 var(--ink);
 }
@@ -446,7 +445,7 @@ button { font-family: inherit; cursor: pointer; }
 .shop-swatch { flex: none; display: grid; place-items: center; width: 30px; height: 30px; }
 .shop-swatch svg { width: 28px; height: 28px; }
 .shop-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
-.shop-text b { font-family: var(--label); font-weight: 700; font-size: 15px; line-height: 1.1; }
+.shop-text b { font-family: var(--label); font-weight: 600; font-size: 15px; line-height: 1.1; }
 .owned { display: inline-block; width: 22px; height: 14px; background: var(--pc); border: 1.5px solid #FFF6EC; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); }
 .shop-item .buy { min-height: 34px; min-width: 64px; font-size: 16px; padding: 0 10px; }
 
