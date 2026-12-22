@@ -111,7 +111,7 @@ button { font-family: inherit; cursor: pointer; }
     3px 4px 0 #120B06;
 }
 /* The logo: the Gold Rush sticker, the same as on the welcome card. */
-.brand h1 .logo { display: block; height: 80px; width: auto; margin: -19px 0 -17px -6px; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .55)); }
+.brand h1 .logo { display: block; height: 50px; width: auto; margin: -5px 0 -5px 0; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .55)); }
 .ribbon {
   margin: 0 0 6px;
   padding: 3px 18px;
@@ -713,7 +713,7 @@ button { font-family: inherit; cursor: pointer; }
 .lobby-card { width: min(480px, 100%); gap: 10px; text-align: left; }
 .lobby-title { text-align: center; color: #B0381F; margin-bottom: 0; }
 /* The GOLD RUSH sticker, stuck on slightly askew over the top of the welcome card. */
-.lobby-sticker { display: block; width: 104%; max-height: 22vh; object-fit: contain; margin: -64px -2% -6px; transform: rotate(-2.5deg); filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .45)); pointer-events: none; }
+.lobby-sticker { display: block; width: 100%; max-height: 22vh; object-fit: contain; margin: -48px 0 6px; transform: rotate(-2.5deg); filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .45)); pointer-events: none; }
 .lobby-sub { text-align: center; margin: 0 0 10px; color: var(--ink-soft); font-style: italic; }
 .field { display: flex; flex-direction: column; gap: 4px; font-family: var(--label); font-size: 16px; }
 .field-label { font-family: var(--label); font-size: 16px; margin-top: 4px !important; }
@@ -745,7 +745,7 @@ button { font-family: inherit; cursor: pointer; }
 @media (max-width: 960px) {
   .app { padding: 4px 6px 6px; gap: 5px; }
   .topbar { min-height: 0; gap: 6px; padding-bottom: 3px; border-bottom-width: 2px; }
-  .brand h1 .logo { height: 48px; margin: -11px 0 -10px -3px; }
+  .brand h1 .logo { height: 30px; margin: -2px 0 -3px 0; }
   .brand h1 { font-size: 19px; letter-spacing: 0; text-shadow: -1px -1px 0 var(--on-table), 1px -1px 0 var(--on-table), -1px 1px 0 var(--on-table), 1px 1px 0 var(--on-table), 2px 2px 0 #120B06; }
   .toggles { gap: 4px; }
   .btn.small-btn { min-height: 28px; font-size: 12px; padding: 0 6px; }
