@@ -30,7 +30,7 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 |---|---|---|
 | Extra Action | $350 | Each miner gets 4 actions a turn instead of 3. |
 | Extra Miner | $350 | A second miner, the **Crew**. He's expensive to keep: **$20 a round** in wages (your first miner costs $5). He turns up at your camp and starts work next turn. This is the only way to get a second miner: nobody ever has more than 2. |
-| Pick | $350 | Mine 2 ore per action instead of 1. |
+| Pick | $350 | Each Mine has a **50% chance** of bringing up 2 ore instead of 1. |
 | Mine Cart | $350 | Each miner carries 10 ore instead of 4. If you lose it, each miner keeps 4 random ore of what he carries. |
 | Prospector's Lamp | $350 | Your miners see a **glint** on face-down tiles that hide ore (not which metal), up to 2 tiles away (see The Prospector's Lamp). |
 | Dynamite | $350 | A blast every 5th turn that throws rival miners 3 tiles, wherever you choose, and makes them drop their ore (see Dynamite). |
@@ -53,7 +53,7 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 |---|---|---|
 | **Move** | 1 | Step to a neighbouring face-up tile that isn't stone and has nobody on it. You can't enter your rival's camp. |
 | **Dig** | 1 | Flip a face-down neighbouring tile. Stone needs a second dig. |
-| **Mine** | 1 | Take 1 ore (2 with the Pick) from the vein the miner stands on, if he has room. |
+| **Mine** | 1 | Take 1 ore (with the Pick, half the time 2) from the vein the miner stands on, if he has room. |
 | **Sell** | 1 | In the Assay Office: sell everything the miner carries. |
 | **Buy shop** | 1 | On a shop's tile: buy it (see above). |
 | **Blast** | 1 | Use Dynamite (Dynamite owner only): aim, then Detonate. |
@@ -96,7 +96,7 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 
 ## Events
 
-- Events start at the beginning of a round and last a random **6 to 10 rounds**. After one ends there is a random break of **10 to 15 rounds** before the next (the first comes after 10 to 15 rounds too). Their effects are moderate, so they nudge plans rather than wreck them. It pops up on screen when it starts, a **banner at the top** of the screen shows it and the rounds it has left for as long as it runs, and another popup says when it is over. The **Ore prices** card always shows the price with the event included. Only one event runs at a time.
+- Events start at the beginning of a round and last a random **10 to 14 rounds**. After one ends there is a random break of **18 to 26 rounds** before the next (the first comes after 18 to 26 rounds too). Their effects are moderate, so they nudge plans rather than wreck them. It pops up on screen when it starts, a **banner at the top** of the screen shows it and the rounds it has left for as long as it runs, and another popup says when it is over. The **Ore prices** card always shows the price with the event included. Only one event runs at a time.
 
 | Event | Effect |
 |---|---|
@@ -109,9 +109,9 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 
 ## Rumours
 
-- Every **4 to 8 rounds** (the first after 4 to 8 rounds too), word spreads of a gold strike somewhere on the mountain: a **random 3×3 patch** with at least **3 face-down tiles**. The popup and banner name roughly where it is (for example "the north-east" or "the middle").
+- Every **14 to 20 rounds** (the first after 14 to 20 rounds too), word spreads of a gold strike somewhere on the mountain: a **random 3×3 patch** with at least **3 face-down tiles**. The popup and banner name roughly where it is (for example "the north-east" or "the middle").
 - The rumour is true, **while it lasts**: up to **2 face-down dirt or stone tiles** in the patch hide **gold**. Nobody is told which tiles: dig to find them, or use the Prospector's Lamp.
-- A popup announces it, a **banner** at the top shows it for **4 rounds**, and the patch is framed on the board with a **gold double rule**, like a box on an old map, with the rumour's map scroll pinned to its top edge.
+- A popup announces it, a **banner** at the top shows it for **7 rounds**, and the patch is outlined on the board with a **thin gold line**.
 - When the rumour fades, the frame goes. Gold that was dug up stays. Gold still face-down **goes back to the dirt or stone it was**, so the ground there is ordinary again.
 - A rumour can run at the same time as an event.
 
@@ -125,6 +125,7 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 - Events show a picture in the banner (on a phone, just the picture and the rounds left).
 - **Backing music:** two tracks play one after the other, for ever, each fading into the next. The **♪** button at the top turns the music on and off; the speaker button turns the sound effects on and off. Both are remembered for next time. The music starts on your first click (browsers don't allow sound before that).
 - **Sound effects:** digging, hitting stone and mining ore use recorded sounds from the Free Fantasy Strategy SFX pack (by Shmank); selling and buying a shop use the Sell and Purchase sounds from the Cute & Cozy UI Audio sample by **Case Portman Audio**. The other sounds are made by the game.
+- **Credits:** the **Credits** button at the top (© on a phone) lists who made the pictures, sounds, music and textures.
 
 ## Ending the game
 

@@ -273,24 +273,16 @@ button { font-family: inherit; cursor: pointer; }
 .glint { transform-origin: 30px 30px; animation: glint 1.6s ease-in-out infinite; }
 @keyframes glint { 50% { transform: scale(.6) rotate(20deg); opacity: .65; } }
 @media (prefers-reduced-motion: reduce) { .land, .glint { animation: none; } }
-/* A rumour's ground: a plain engraved frame around its 3×3 patch (a gold double rule edged in
-   ink, like a box on an old map), with the rumour's map scroll pinned to its top edge. No glow:
-   the tiles inside look exactly as they are. */
+/* A rumour's ground: one thin gold line with rounded corners around its 3×3 patch, and the
+   faintest gold wash over the tiles inside. Nothing else. */
 .rumour-zone {
   position: absolute; z-index: 4; pointer-events: none;
-  left: calc(var(--pad) + var(--c) * (var(--tile) + var(--gap)) - 4px);
-  top: calc(var(--pad) + var(--r) * (var(--tile) + var(--gap)) - 4px);
-  width: calc(3 * var(--tile) + 2 * var(--gap) + 8px); height: calc(3 * var(--tile) + 2 * var(--gap) + 8px);
-  border: 5px double #E9C46A; border-radius: 4px;
-  box-shadow: 0 0 0 1.5px #1A120B, inset 0 0 0 1.5px #1A120B;
+  left: calc(var(--pad) + var(--c) * (var(--tile) + var(--gap)) - 3px);
+  top: calc(var(--pad) + var(--r) * (var(--tile) + var(--gap)) - 3px);
+  width: calc(3 * var(--tile) + 2 * var(--gap) + 6px); height: calc(3 * var(--tile) + 2 * var(--gap) + 6px);
+  border: 1.5px solid rgba(240, 204, 120, .85); border-radius: 10px;
+  background: rgba(240, 204, 120, .07);
 }
-.rumour-tab {
-  position: absolute; left: 50%; top: 0; transform: translate(-50%, -62%);
-  width: max(20px, calc(var(--tile) * .62)); height: max(20px, calc(var(--tile) * .62));
-  display: grid; place-items: center; border-radius: 50%;
-  background: #F1E3C3; border: 1.5px solid #1A120B; box-shadow: 0 0 0 2px #E9C46A, 0 2px 4px rgba(0, 0, 0, .6);
-}
-.rumour-tab img { width: 78%; height: 78%; object-fit: contain; display: block; }
 .tile:focus-visible { outline: 3px solid #FFF6DD; outline-offset: 2px; }
 
 .miners { position: absolute; right: 1px; bottom: 2px; display: flex; gap: 2px; z-index: 4; pointer-events: none; }
@@ -366,7 +358,8 @@ button { font-family: inherit; cursor: pointer; }
 
 .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .actions .btn { min-height: 36px; font-size: 15px; }
-.actions .end-btn { grid-column: 1 / -1; }
+/* Abandon turn and Surrender: two small buttons side by side under the turn buttons. */
+.actions .end-btn { grid-column: 1; justify-self: start; min-height: 28px; font-size: 13px; padding: 0 12px; }
 .miner-tabs { display: flex; gap: 6px; }
 .btn.tab { flex: 1; min-height: 30px; font-size: 14px; }
 .btn.tab.on { background: var(--ochre); border-color: #6E4F10; }
@@ -682,7 +675,7 @@ button { font-family: inherit; cursor: pointer; }
 }
 
 /* ---------- surrender: small, out of the way, under the turn buttons */
-.actions .surrender-btn { grid-column: 1 / -1; justify-self: end; min-height: 28px; font-size: 13px; opacity: .85; }
+.actions .surrender-btn { grid-column: 2; justify-self: end; min-height: 28px; font-size: 13px; opacity: .85; }
 .actions .surrender-btn.danger { opacity: 1; }
 
 /* ---------- game over card: one column per player */
@@ -801,8 +794,8 @@ button { font-family: inherit; cursor: pointer; }
   .btn.tab { min-height: 26px; font-size: 12px; }
   .actions { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
   .actions .btn { min-height: 30px; font-size: 13px; padding: 0 2px; }
-  .actions .end-btn { grid-column: span 3; }
-  .actions .surrender-btn { grid-column: span 1; justify-self: stretch; min-height: 30px; font-size: 11px; }
+  .actions .end-btn { grid-column: 1 / span 2; justify-self: start; min-height: 26px; font-size: 11px; }
+  .actions .surrender-btn { grid-column: 3 / span 2; justify-self: end; min-height: 26px; font-size: 11px; }
 
   /* the shops: one row of pictures, with the price or the owner's colour under each */
   .shop { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; gap: 4px; }
@@ -847,3 +840,9 @@ button { font-family: inherit; cursor: pointer; }
   .miner-info .load-bar { flex: 1; }
   .miner-row .ap { font-size: 9px; letter-spacing: 0; }
 }
+
+/* ---------- credits: a small list in a popup */
+.credits { margin: 6px 0 4px; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; line-height: 1.3; text-align: left; }
+.credits dt { font-family: var(--label); font-size: 12px; letter-spacing: 1px; color: var(--ink-soft); padding-top: 2px; }
+.credits dd { margin: 0; }
+@media (max-width: 960px) { .credits { font-size: 12px; gap: 3px 8px; } .credits dt { font-size: 10px; } }

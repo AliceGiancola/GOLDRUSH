@@ -10,6 +10,7 @@ const CONFIG = {
   crewWage: 20,           // the Crew from the Extra Miner shop costs far more
   carry: { base: 4, withCart: 10 },
   veinUses: 10,
+  pickDouble: 0.5,   // with the Pick, the chance a Mine brings up 2 ore instead of 1
   veinUsesNearCamp: 5,    // ...but veins this close to a camp (nearCamp steps) run dry sooner,
   nearCamp: 5,            // so the rich ground is further out
   lampRange: 2,           // the Prospector's Lamp shows hidden ore this many steps from its owner's miners
@@ -31,8 +32,8 @@ const CONFIG = {
 
   // Events last a random number of rounds in eventLength (inclusive), then there is a
   // random break of eventBreak rounds (also before the first) until the next one starts.
-  eventLength: [6, 10],
-  eventBreak: [10, 15],
+  eventLength: [10, 14],
+  eventBreak: [18, 26],
 
   // Hidden tile counts for the whole board (mirrored, so each half gets half).
   // Ore is scarce, and the dearer the metal the scarcer: 7 copper to 3 silver to 1 gold.
@@ -58,14 +59,14 @@ const CONFIG = {
     // price: what the shop costs at first: every shop starts at $350.
     // hue: the shop's own colour, from the palette in the team's GR2 folder (Forest, Limeade,
     // a softer red for Dynamite, Lemon Curd, Bubblegum, Periwinkle).
-    pick:     { label: 'Pick',         price: 350, hue: '#25533F', short: 'Mine 2 ore per action', text: 'Mine 2 ore per action.' },
+    pick:     { label: 'Pick',         price: 350, hue: '#25533F', short: 'Half the time, mine 2', text: 'Each time you mine, a 50% chance of 2 ore instead of 1.' },
     cart:     { label: 'Mine Cart',    price: 350, hue: '#C9D763', short: 'Carry 10 ore',          text: 'Each miner carries 10 ore.' },
     dynamite: { label: 'Dynamite',     price: 350, hue: '#D9534F', short: 'Blast every 5th turn',  text: 'Every 5th turn, blast a 3×3 area near a miner. Rivals caught in it are knocked back 1 to 3 tiles and drop their ore.' },
     lamp:     { label: 'Prospector’s Lamp', price: 350, hue: '#FADD8B', short: 'See hidden ore nearby', text: 'Your miners see a glint on unexplored ground that hides ore, up to 2 tiles away: not which metal, just that something is there.' },
     miner:    { label: 'Extra Miner',  price: 350, hue: '#E9B0C8', short: 'Hire a crew',           text: 'A second miner, the Crew, joins you at camp. He’s pricey: $20 a round in wages.' },
     action:   { label: 'Extra Action', price: 350, hue: '#A0B3F5', short: '4 actions per miner',   text: '4 actions per miner each turn.' },  },
 
-  // Events pop up at the start of a round and last 6 to 10 rounds (eventLength).
+  // Events pop up at the start of a round and last 10 to 14 rounds (eventLength).
   // The deck is shuffled, and reshuffled once every card has been drawn.
   events: {
     fever:  { title: 'Gold Fever',     tint: '#C9962B', mult: { gold: 1.5 },    text: 'Gold sells for 50% more.' },
@@ -79,7 +80,7 @@ const CONFIG = {
   // Rumours: every few rounds word spreads of gold somewhere on the board: a random 3×3 patch
   // with at least minHidden face-down tiles. It's true: while the rumour lasts, a couple of
   // face-down tiles there hide gold. Whatever nobody dug up by the end goes back to what it was.
-  rumour: { gap: [4, 8], length: 4, golds: 2, minHidden: 3 },
+  rumour: { gap: [14, 20], length: 7, golds: 2, minHidden: 3 },
 
   players: [
     { name: 'Player 1', camp: 'Red Camp',  art: 'red',  color: '#A8321E', tent: '#E9B9A6', chip: '#F0CDBF', start: { r: 0, c: 0 }, miners: ['Miner', 'Crew'] },
@@ -307,7 +308,7 @@ const deedsOwned = i => SHOPS.filter(k => owns(i, k)).length;
 const currentEvent = () => CONFIG.events[state.event] || {};
 
 const capacity = i => owns(i, 'cart') ? CONFIG.carry.withCart : CONFIG.carry.base;
-const perMine = i => owns(i, 'pick') ? 2 : 1;
+const perMine = i => owns(i, 'pick') ? 2 : 1;   // the most one Mine can bring up (the Pick's 2 comes only half the time)
 const actionsFor = i => owns(i, 'action') ? CONFIG.extraActions : CONFIG.actions;
 const carried = miner => miner.ore.copper + miner.ore.silver + miner.ore.gold;
 const wages = player => player.miners.reduce((sum, m) => sum + (m.extra ? CONFIG.crewWage : CONFIG.wagePerMiner), 0) * (currentEvent().wageFactor || 1);
@@ -463,7 +464,7 @@ function dig(r, c) {
 }
 
 function mine() {
-  const amount = mineAmount();
+  const amount = mineAmount() > 1 && Math.random() >= CONFIG.pickDouble ? 1 : mineAmount();   // the Pick: 2 only half the time
   if (!amount) return;
   const m = selectedMiner();
   const tile = tileAt(m);
@@ -1125,14 +1126,18 @@ function scheduleBot() {
 // they work when the game is opened as a file too.
 const SAMPLES = {
   dig: { file: 'sfx/dig.wav', vol: 0.8 },        // Free Fantasy Strategy SFX: tile_move_rock
-  clank: { file: 'sfx/stone.wav', vol: 0.8 },    // tile_turn_rock
+  clank: { file: 'sfx/stone.wav', vol: 0.8 },    // tile_move_neutral
   mine: { file: 'sfx/mine-ore.wav', vol: 0.8 },  // tile_move_metal
   sell: { file: 'sfx/sell.wav', vol: 0.7 },      // Cute & Cozy UI Audio: Sell
   deed: { file: 'sfx/purchase.wav', vol: 0.7 },  // Cute & Cozy UI Audio: Purchase
 };
 const sampleCache = {};
+const sampleLast = {};
 function playSample(name) {
   const s = SAMPLES[name];
+  const now = performance.now();
+  if (now - (sampleLast[name] || -1e9) < 250) return;   // never the same clip twice at once
+  sampleLast[name] = now;
   const base = sampleCache[name] || (sampleCache[name] = Object.assign(new Audio(s.file), { preload: 'auto' }));
   const a = base.paused ? base : base.cloneNode();   // the same sound twice at once: a second copy
   a.volume = s.vol;
@@ -1572,7 +1577,7 @@ function renderBoard() {
   document.getElementById('board-wrap').innerHTML = `
     <div class="board-frame${state.fx.shake ? ' fx-shake' : ''}">
       <div id="board" class="board${state.mode === 'blast' ? ' blasting' : ''}">${tiles}</div>
-      ${state.rumour ? `<div class="rumour-zone" style="--r:${state.rumour.r - 1}; --c:${state.rumour.c - 1}" aria-hidden="true"><b class="rumour-tab">${eventIcon('rumour')}</b></div>` : ''}
+      ${state.rumour ? `<div class="rumour-zone" style="--r:${state.rumour.r - 1}; --c:${state.rumour.c - 1}" aria-hidden="true"></div>` : ''}
       <div class="floats" aria-hidden="true">${floats}</div>
     </div>`;
 }
@@ -1675,7 +1680,7 @@ function renderSide() {
     ? (state.deeds[deal.shop].owner === null ? `Buy ${CONFIG.buildings[deal.shop].label} $${deal.cost}` : `Buy out $${deal.cost}`)
     : `Need $${onShop ? deedCost(here.building) : ''}`;
   const buttons = [
-    `<button class="btn${amount ? ' ready' : ''}" data-action="mine" ${amount ? '' : 'disabled'}>${amount ? `Mine +${amount}` : 'Mine'}</button>`,
+    `<button class="btn${amount ? ' ready' : ''}" data-action="mine" ${amount ? '' : 'disabled'}>${amount ? `Mine +${amount > 1 ? '1–2' : amount}` : 'Mine'}</button>`,
     `<button class="btn${sellable ? ' ready' : ''}" data-action="sell" ${sellable ? '' : 'disabled'}>${sellable ? `Sell $${cargoValue(m)}` : 'Sell'}</button>`,
     onShop
       ? `<button class="btn${deal ? ' ready' : ''}" data-action="deed" ${deal ? '' : 'disabled'}>${deedLabel}</button>`
@@ -1783,6 +1788,18 @@ function renderTown() {
 }
 
 // What a shop (or the Assay Office) does: a card for this screen only, any time.
+// Who made the pictures, sounds and music (some licences ask for this credit).
+const CREDITS = [
+  ['Pictures', '<i>Worlds Without End</i> icon pack (Compact edition)'],
+  ['Sound effects', '<i>Free Fantasy Strategy SFX</i> by Shmank; <i>Cute &amp; Cozy UI Audio</i> by Case Portman Audio'],
+  ['Music', '<i>A Town that Says Y\'all</i> and <i>Song 2</i>'],
+  ['Textures', 'Dark rich soil, muddy trail and mineral stone textures; old paper card'],
+];
+function showCredits() {
+  if (ui.popup && ui.popup.kind === 'credits') return;
+  showPopup({ kind: 'credits' }, false);
+}
+
 function showInfo(key) {
   if (!CONFIG.buildings[key]) return;
   if (ui.popup && ui.popup.kind === 'info') closePopup();   // tapping another shop swaps the card
@@ -1837,6 +1854,19 @@ function renderPopup() {
         <h2>${pop.title}</h2>
         <p>${pop.text}</p>
         <button class="btn primary" data-action="closepopup">Got it</button>
+      </div>
+    </div>`;
+    return;
+  }
+  if (pop.kind === 'credits') {
+    clearTimeout(popupTimer.timer);   // stays until closed
+    el.hidden = false;
+    el.innerHTML = `
+    <div class="popup-card credits-card" role="dialog" aria-label="Credits" style="--hue:#8A7560; --pc:#8A7560">
+      <div>
+        <h2>Credits</h2>
+        <dl class="credits">${CREDITS.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+        <button class="btn primary" data-action="closepopup">Close</button>
       </div>
     </div>`;
     return;
@@ -2036,7 +2066,7 @@ function render() {
   // Online, the host sends the game (with this change's sounds and popups) to the guest.
   sendState();
   // Play this action's sounds once, then clear its effects so they don't replay.
-  state.fx.sounds.forEach(name => sound.play(name));
+  [...new Set(state.fx.sounds)].forEach(name => sound.play(name));   // each sound at most once per action
   state.fx = freshFx();
 
   // If it's now the computer's turn, queue its next action.
@@ -2071,7 +2101,7 @@ function toggleMute() {
 // phones too); opened as a file, it uses the player's own volume.
 const music = {
   on: stored('troves-music') !== 'off',
-  files: ['music/a-town-that-says-yall.mp3', 'music/tumbleweeden.mp3'],
+  files: ['music/a-town-that-says-yall.mp3', 'music/song-2.mp3'],
   volume: 0.32,
   fade: 5,          // seconds the two tracks overlap
   decks: [],        // { audio, gain, level, target }
@@ -2187,26 +2217,28 @@ function varyPaper() {
 // screen it talks about. First-time visitors are asked once whether they want it.
 const TUTORIAL_KEY = 'calaveras-tutorial-seen';
 const TUTORIAL = [
+  { at: () => '#shop', title: 'How to win',
+    text: 'Own 4 of these 6 shops at the start of your turn. You buy them with money from selling ore. You also win if your rival runs out of cash.' },
   { at: () => '#players .player-card.active', title: 'Your camp',
-    text: 'Your cash, shops and miners. The right-hand panel turns red or blue for whoever’s turn it is.' },
-  { at: () => { const m = selectedMiner(); return `.tile[data-r="${m.r}"][data-c="${m.c}"]`; }, title: 'Your miner',
-    text: '3 actions a turn. When they’re used up, the turn passes on its own.' },
+    text: 'Your cash, the shops you own and your miners. The panel on the right takes the colour of whoever’s turn it is.' },
+  { at: () => { const m = selectedMiner(); return `.tile[data-r="${m.r}"][data-c="${m.c}"]`; }, title: 'Your turn',
+    text: 'Your miner has 3 actions a turn. Walking, digging, mining, selling and buying each cost 1. When they’re used up, the turn passes.' },
   { at: () => '.tile.t-move, .tile.t-dig', title: 'Walk and dig',
-    text: 'Click a marked tile: walk onto open ground, or dig into the unknown.' },
+    text: 'Click a marked tile next to your miner. Open ground: he walks there. A face-down tile: he digs it to see what’s under. Stone takes two digs.' },
   { at: () => '#side .actions', title: 'Mine',
-    text: 'Stand on a vein and press Mine. Gold pays most. Veins near the camps run dry fast: the rich ground is further out.' },
+    text: 'Find a copper, silver or gold vein, stand on it and press Mine to take 1 ore. A miner carries 4 at most. Veins near the camps run dry fast.' },
   { at: () => { const a = state.places.assay; return `.tile[data-r="${a.r}"][data-c="${a.c}"]`; }, title: 'Sell',
-    text: 'Sell your ore at the Assay Office in the middle. It’s blast-proof: dynamite can’t touch a miner here.' },
+    text: 'Bring the ore to the Assay Office in the middle and press Sell to turn it into cash. It’s blast-proof: dynamite can’t touch a miner here.' },
   { at: () => '#prices', title: 'Prices',
-    text: 'Selling lowers a price for both players. Events push prices up or down for a few rounds: a banner at the top shows them.' },
-  { at: () => '#shop', title: 'Shops',
-    text: 'Walk onto a shop to buy it. Tap any shop to see what it does. Own 4 at the start of your turn to win.' },
+    text: 'Gold pays most, copper least. Every sale lowers that metal’s price for both players. Events and rumours shake things up for a while: a banner at the top shows them.' },
+  { at: () => '#shop [data-shop="pick"]', title: 'Buy shops',
+    text: 'Walk onto a shop on the board and press Buy ($350): its upgrade is yours. A shop your rival owns costs double, paid to them. Tap any shop to see what it does.' },
   { at: () => '#shop [data-shop="dynamite"]', title: 'Dynamite',
-    text: 'Every 5th turn: tap a tile to aim, see where rivals land, then Detonate. They’re knocked back and drop their ore.' },
+    text: 'Its owner can blast every 5th turn: tap a tile to aim, choose where rival miners land (3 tiles away), then Detonate. They drop their ore.' },
   { at: () => '#players .wages', title: 'Wages',
-    text: 'Paid every round: $5 for your miner, $20 more with a Crew. Run out of cash and you lose.' },
-  { at: () => '#side .surrender-btn', title: 'Surrender',
-    text: 'Gives the game to your rival. That’s all: good luck!' },
+    text: 'Paid every round: $5 for your miner, $20 more with a second one. If you can’t pay, you lose.' },
+  { at: () => '#side .end-btn', title: 'Ending early',
+    text: 'Abandon turn ends your turn before your actions run out. Surrender gives the game to your rival. Good luck!' },
 ];
 const tutorial = { step: -1, offer: false, shownFor: null };
 try { tutorial.offer = !localStorage.getItem(TUTORIAL_KEY); } catch (e) { /* storage blocked: no offer */ }
@@ -2790,7 +2822,7 @@ function sendState(again = false) {
 const ACTIONS = {
   mine, sell, deed: buyDeed, blast: toggleBlast, detonate, info: showInfo, select: selectMiner, end: endTurn,
   surrender: askSurrender, closepopup: closePopup, new: openLobby, mute: toggleMute, music: toggleMusic,
-  tutorial: startTutorial, tutnext: nextTutorial, tutskip: skipTutorial,
+  tutorial: startTutorial, credits: showCredits, tutnext: nextTutorial, tutskip: skipTutorial,
   lobbymode: setLobbyMode, start: startLocal, host: hostGame, join: joinGame, leave: leaveGame, back: backToGame,
   rematch, menu: toMenu,
 };
