@@ -1528,6 +1528,7 @@ const ART_FILES = [
   'miner-red-sheet', 'miner-blue-sheet', 'miner-red-2-sheet', 'miner-blue-2-sheet',
   ...['fever', 'crash', 'silver', 'boom', 'glut', 'strike', 'rumour'].map(k => `event-${k}`),
   ...['pick', 'cart', 'dynamite', 'lamp', 'miner', 'action', 'assay'].map(k => `icon-${k}`),
+  'lobby-computer', 'lobby-local', 'lobby-online',
   'town-assay', 'shop-pick', 'shop-cart', 'shop-dynamite', 'shop-lamp', 'shop-miner', 'shop-action',
 ];
 const ART = new Set();                 // names of the files that loaded
@@ -2562,12 +2563,12 @@ function renderLobby() {
   }
   if (!lobby.open) { el.hidden = true; el.innerHTML = ''; lobby.key = ''; return; }
   // Rebuild only when something shown changes, so typing in a box is never interrupted.
-  const key = [lang, lobby.mode, net.role, net.status, net.note, net.code, !!net.conn, lobby.played].join('|');
+  const key = [lang, ART.size, lobby.mode, net.role, net.status, net.note, net.code, !!net.conn, lobby.played].join('|');
   if (lobby.key === key) return;
   lobby.key = key;
   el.hidden = false;
   const opt = (mode, label) =>
-    `<button class="btn seg${lobby.mode === mode ? ' on' : ''}" data-action="lobbymode" data-key="${mode}" aria-pressed="${lobby.mode === mode}"><svg class="seg-icon" viewBox="0 0 32 24" aria-hidden="true">${LOBBY_ICONS[mode]}</svg><span>${label}</span></button>`;
+    `<button class="btn seg${lobby.mode === mode ? ' on' : ''}" data-action="lobbymode" data-key="${mode}" aria-pressed="${lobby.mode === mode}">${ART.has(`lobby-${mode}`) ? `<img class="seg-img" src="${artUrl(`lobby-${mode}`)}" alt="">` : `<svg class="seg-icon" viewBox="0 0 32 24" aria-hidden="true">${LOBBY_ICONS[mode]}</svg>`}<span>${label}</span></button>`;
   let body = '';
   if (lobby.mode === 'local') {
     body = `<label class="field">${tr('Player 2’s name', 'Nome del Giocatore 2')}<input id="name-2" maxlength="16" autocomplete="off" value="${settings.name2}" placeholder="${tr('Player 2', 'Giocatore 2')}"></label>`;
