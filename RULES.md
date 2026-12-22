@@ -34,11 +34,12 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 | Pick | $350 | Each Mine has a **50% chance** of bringing up 2 ore instead of 1. |
 | Mine Cart | $350 | Each miner carries 10 ore instead of 4. If you lose it, each miner keeps 4 random ore of what he carries. |
 | Prospector's Lamp | $350 | Your miners see a **glint** on face-down tiles that hide ore (not which metal), up to 2 tiles away (see The Prospector's Lamp). |
-| Dynamite | $350 | A blast every 5th turn that throws rival miners 2 tiles, wherever you choose, and makes them drop half their ore (see Dynamite). |
+| Dynamite | $350 | A blast every 5th turn that throws rival miners 3 tiles, wherever you choose, and makes them drop half their ore (see Dynamite). |
 
 - **Buying a shop:** you can only buy a shop with a miner **standing on its tile**. He uses **1 action** to buy it, for the price in the table: every shop starts at $350.
 - When a shop is bought, a **popup** says what the new owner can now do.
-- **Tap any shop** (in the list on the right, or on the board) to see what it does, its price and its owner. The Assay Office works the same way. This works at any time, on either player's turn.
+- **Tap a shop in the list on the right** to see what it does, its price and its owner. This works at any time, on either player's turn. Clicking a shop on the board doesn't show it: the board is only for playing.
+- **The shop list works like a row of switches.** A shop nobody owns fills its whole row. Once bought, it slides into its owner's half: the left half for Player 1, the right half for Player 2, showing the buy-out price. When it's bought out, it slides across.
 - **Hostile buyout:** if your rival owns it, you can still buy it for **double its price**. The money goes **to your rival**, and the shop's price becomes what you paid, so buying back and forth gets dearer every time.
 - **You win** if you own 4 shops **at the start of your turn**. Your rival always gets one full turn to buy one back, and a **warning** pops up the moment you buy your 4th shop, telling them so. It stays until they close it.
 - Losing a shop loses its upgrade at once. If you lose the Extra Miner shop, your second miner leaves at once, with whatever he carries.
@@ -79,8 +80,8 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 ## Dynamite
 
 - The Dynamite owner may blast **once every 5 turns**: after a blast, the button counts down "Blast in 4", "Blast in 3", "Blast in 2", "Blast in 1", and it is ready again on your fifth turn. Both player cards show the countdown too ("Blast in 4" … "Blast ready"). To blast, click **Blast**, then **tap a tile** up to 2 steps from the selected miner to aim. Nothing blows yet: the 3×3 area is marked, and a **solid ring** shows where each rival miner would land (dots mark the way). Tap another tile to aim again, then press **Detonate!**, or **Cancel blast**. The 3×3 area is flipped face-up and stone is cleared.
-- Rival miners caught in the blast are **always thrown exactly 2 tiles** and **drop a random half of the ore they carry** (rounded up, so a miner with 1 ore loses it). **You choose where they land:** they can go in any of the 8 directions (sides and corners), and **faint rings** show every other spot 2 tiles away they could land on. Tap one to throw them there instead. At first the solid ring is straight away from the blast's centre (away from your miner if they stood on the centre).
-- **Face-down ground doesn't stop them:** they tumble across it and uncover it, smashing any stone hidden there. The board's edge, face-up stone, your camp and other miners do: a direction that is blocked before 2 tiles can't be chosen. Only if every direction is blocked early are they thrown as far as they can go.
+- Rival miners caught in the blast are **always thrown exactly 3 tiles** and **drop a random half of the ore they carry** (rounded up, so a miner with 1 ore loses it). **You choose where they land:** they can go in any of the 8 directions (sides and corners), and **faint rings** show every other spot 3 tiles away they could land on. Tap one to throw them there instead. At first the solid ring is straight away from the blast's centre (away from your miner if they stood on the centre).
+- **Face-down ground doesn't stop them:** they tumble across it and uncover it, smashing any stone hidden there. The board's edge, face-up stone, your camp and other miners do: a direction that is blocked before 3 tiles can't be chosen. Only if every direction is blocked early are they thrown as far as they can go.
 - A thrown miner sees the ground he lands on (see What you know); the blaster doesn't.
 - **Buildings and camps are never damaged**, but miners standing on a shop are caught in the blast. Miners at the Assay Office or in a camp are safe.
 
@@ -156,7 +157,7 @@ Names are remembered for next time. **New game** at the top of the screen opens 
 The computer plays by the same rules and sees the same board. It:
 - mines the nearest vein and sells at the Assay Office when its load is full, or when the sale would let it buy a shop;
 - heads for the cheapest shop it doesn't own as soon as it can afford it with some cash to spare for wages, including buyouts (it only takes on the Crew with 8 rounds of his wages saved);
-- blasts your miner when he's carrying 3 or more ore in range, if it owns the Dynamite (throwing him 2 tiles straight away from the blast);
+- blasts your miner when he's carrying 3 or more ore in range, if it owns the Dynamite (throwing him 3 tiles straight away from the blast);
 - digs towards ore its Prospector's Lamp shows, if it owns the Lamp;
 - follows a rumour when it has no vein close by.
 

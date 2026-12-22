@@ -24,7 +24,7 @@ const CONFIG = {
 
   autoEndDelay: 0,        // ms after a player's last action before the turn ends on its own (0 = at once)
   blastRange: 2,
-  blastPush: 2,           // a blast throws rival miners this many tiles; the blaster picks which way
+  blastPush: 3,           // a blast throws rival miners this many tiles; the blaster picks which way
   dynamiteRecharge: 5,    // after a blast, the owner's turns until the next one (5: every fifth turn)
   goldMinDistance: 5,     // gold is never closer than this many steps to a camp
 
@@ -63,7 +63,7 @@ const CONFIG = {
     // a softer red for Dynamite, Lemon Curd, Bubblegum, Periwinkle).
     pick:     { label: 'Pick',         price: 350, hue: '#25533F', short: 'Half the time, mine 2', text: 'Each time you mine, a 50% chance of 2 ore instead of 1.' },
     cart:     { label: 'Mine Cart',    price: 350, hue: '#C9D763', short: 'Carry 10 ore',          text: 'Each miner carries 10 ore.' },
-    dynamite: { label: 'Dynamite',     price: 350, hue: '#F6967C', short: 'Blast every 5th turn',  text: 'Every 5th turn, blast a 3×3 area near a miner. Rivals caught in it are thrown 2 tiles, wherever you choose, and drop half their ore.' },
+    dynamite: { label: 'Dynamite',     price: 350, hue: '#F6967C', short: 'Blast every 5th turn',  text: 'Every 5th turn, blast a 3×3 area near a miner. Rivals caught in it are thrown 3 tiles, wherever you choose, and drop half their ore.' },
     lamp:     { label: 'Prospector’s Lamp', price: 350, hue: '#FADD8B', short: 'See hidden ore nearby', text: 'Your miners see a glint on unexplored ground that hides ore, up to 2 tiles away: not which metal, just that something is there.' },
     miner:    { label: 'Extra Miner',  price: 350, hue: '#E9B0C8', short: 'Hire a crew',           text: 'A second miner, the Crew, joins you at camp. He’s pricey: $20 a round in wages.' },
     action:   { label: 'Extra Action', price: 350, hue: '#A0B3F5', short: '4 actions per miner',   text: '4 actions per miner each turn.' },  },
@@ -108,7 +108,7 @@ const IT = {
     assay:    { label: 'Ufficio del Saggio', text: 'Qui si vende il minerale. Ogni vendita abbassa il prezzo di quel metallo per entrambi. È a prova di esplosione: la dinamite non può colpire un minatore qui.' },
     pick:     { label: 'Piccone', short: 'Metà delle volte, scavi 2', text: 'Ogni volta che estrai, 50% di probabilità di ottenere 2 minerali invece di 1.' },
     cart:     { label: 'Carrello', short: 'Trasporta 10 minerali', text: 'Ogni minatore trasporta 10 minerali.' },
-    dynamite: { label: 'Dinamite', short: 'Esplosione ogni 5 turni', text: 'Ogni 5 turni, fai esplodere un\u2019area 3×3 vicino a un minatore. I rivali presi nell\u2019esplosione vengono lanciati a 2 caselle, dove scegli tu, e perdono metà del loro minerale.' },
+    dynamite: { label: 'Dinamite', short: 'Esplosione ogni 5 turni', text: 'Ogni 5 turni, fai esplodere un\u2019area 3×3 vicino a un minatore. I rivali presi nell\u2019esplosione vengono lanciati a 3 caselle, dove scegli tu, e perdono metà del loro minerale.' },
     lamp:     { label: 'Lampada del Cercatore', short: 'Vedi il minerale nascosto', text: 'I tuoi minatori vedono un luccichio sul terreno inesplorato che nasconde minerale, fino a 2 caselle di distanza: non quale metallo, solo che c\u2019è qualcosa.' },
     miner:    { label: 'Minatore Extra', short: 'Assumi una squadra', text: 'Un secondo minatore, la Squadra, ti raggiunge al campo. Costa caro: $20 di paga per round.' },
     action:   { label: 'Azione Extra', short: '4 azioni per minatore', text: '4 azioni per minatore a ogni turno.' },
@@ -1037,12 +1037,8 @@ function endTurn() {
   }
 }
 
+// Clicking the board only plays: what a shop does is shown from the list on the right.
 function onTileClick(r, c) {
-  // A shop or the Assay Office that isn't somewhere to walk or blast right now: what it is.
-  const tile = state.board[r][c];
-  const key = r + ',' + c;
-  const live = myTurn() && !state.over && (state.mode === 'blast' ? blastCentres()[key] || landingChoice(r, c) : targets()[key]);
-  if (tile.type === 'town' && !live) { showInfo(tile.building); render(); return; }
   if (!myTurn()) return;
   if (net.role === 'guest') { net.conn.send({ t: 'tile', r, c }); return; }
   playTile(r, c);
@@ -1581,13 +1577,13 @@ function floatText(t) {
 function renderBoard() {
   const N = CONFIG.boardSize;
   const tgt = myTurn() ? targets() : {};
-  const centres = state.mode === 'blast' ? blastCentres() : {};
+  const centres = state.mode === 'blast' && myTurn() ? blastCentres() : {};   // aiming shows only to the blaster
   const spreadAt = {};
   // A vein about to spread: in its metal's colour if this player knows the metal.
   state.spreads.forEach(s => { spreadAt[s.r + ',' + s.c] = knows(viewer(), s.from.r, s.from.c) ? s.type : 'unknown'; });
   const sel = selectedMiner();
   // Aiming: the area that would blow, and where each rival miner would land.
-  const aim = aimed();
+  const aim = myTurn() ? aimed() : null;
   const inAim = {}, landAt = {}, pathAt = {}, altAt = {};
   if (aim) {
     blastArea(aim.r, aim.c).forEach(a => { if (!safeGround(state.board[a.r][a.c])) inAim[a.r + ',' + a.c] = true; });
@@ -1686,7 +1682,7 @@ function renderBoard() {
 
   document.getElementById('board-wrap').innerHTML = `
     <div class="board-frame${state.fx.shake ? ' fx-shake' : ''}">
-      <div id="board" class="board${state.mode === 'blast' ? ' blasting' : ''}">${tiles}</div>
+      <div id="board" class="board${state.mode === 'blast' && myTurn() ? ' blasting' : ''}">${tiles}</div>
       ${state.rumour ? `<div class="rumour-zone" style="--r:${state.rumour.r - 1}; --c:${state.rumour.c - 1}" aria-hidden="true"></div>` : ''}
       <div class="floats" aria-hidden="true">${floats}</div>
     </div>`;
@@ -1878,23 +1874,35 @@ function renderPrices() {
     </section>`;
 }
 
-// The shops: what each gives, and who owns it or what it costs.
+// The shops: what each gives, and who owns it or what it costs. Each sits in a groove like
+// a switch: unowned it fills the groove; bought, it slides into the owner's half (Player 1
+// left, Player 2 right). The rows are kept between renders so the slide animates.
 function renderTown() {
-  document.getElementById('shop').innerHTML = '' +
-    SHOPS.map(key => {
-      const b = CONFIG.buildings[key];
-      const d = state.deeds[key];
-      const owner = d.owner === null ? null : CONFIG.players[d.owner];
-      const status = owner
-        ? `<span class="owned" style="--pc:${owner.color}" aria-label="${tr(`Owned by ${playerName(d.owner)}`, `Di ${playerName(d.owner)}`)}"></span><span class="muted small">$${buyoutPrice(d.price)}</span>`
-        : `<span class="price">$${d.price}</span>`;
-      const ink = inkOn(b.hue);
-      return `<div data-shop="${key}" data-action="info" data-key="${key}" role="button" tabindex="0" class="shop-item${owner ? ` owned-${d.owner}` : ''}" style="--hue:${b.hue}; --on:${ink}">
-        <span class="shop-swatch">${icon(key, `stroke="${ink}" stroke-width="2.4"`)}</span>
-        <div class="shop-text"><b>${bLabel(key)}</b></div>
-        <div class="shop-status">${status}</div>
-      </div>`;
+  const el = document.getElementById('shop');
+  const key = lang + '|' + state.names + '|' + ART.size;   // rebuilt when the pictures arrive
+  if (el.dataset.key !== key || el.children.length !== SHOPS.length) {
+    el.dataset.key = key;
+    el.innerHTML = SHOPS.map(shop => {
+      const b = CONFIG.buildings[shop], ink = inkOn(b.hue);
+      return `<div class="shop-slot"><div data-shop="${shop}" data-action="info" data-key="${shop}" role="button" tabindex="0" class="shop-item" style="--hue:${b.hue}; --on:${ink}">
+        <span class="shop-swatch">${icon(shop, `stroke="${ink}" stroke-width="2.4"`)}</span>
+        <div class="shop-text"><b>${bLabel(shop)}</b></div>
+        <div class="shop-status"></div>
+      </div></div>`;
     }).join('');
+  }
+  SHOPS.forEach((shop, k) => {
+    const slot = el.children[k], item = slot.firstElementChild, d = state.deeds[shop];
+    const cls = 'shop-slot' + (d.owner === null ? '' : ` owned-${d.owner}`);
+    if (slot.className !== cls) slot.className = cls;
+    item.classList.toggle('owned-0', d.owner === 0);
+    item.classList.toggle('owned-1', d.owner === 1);
+    const status = d.owner === null
+      ? `<span class="price">$${d.price}</span>`
+      : `<span class="price" aria-label="${tr(`Owned by ${playerName(d.owner)}; buy it out for $${buyoutPrice(d.price)}`, `Di ${playerName(d.owner)}; rilevalo per $${buyoutPrice(d.price)}`)}">$${buyoutPrice(d.price)}</span>`;
+    const box = item.querySelector('.shop-status');
+    if (box.innerHTML !== status) box.innerHTML = status;
+  });
 }
 
 // What a shop (or the Assay Office) does: a card for this screen only, any time.
@@ -1903,7 +1911,6 @@ const CREDITS = () => [
   [tr('Pictures', 'Immagini'), tr('<i>Worlds Without End</i> icon pack (Compact edition)', 'Pacchetto di icone <i>Worlds Without End</i> (edizione Compact)')],
   [tr('Sound effects', 'Effetti sonori'), `<a href="https://shmank.itch.io/free-fantasy-strategy-sound-effects" target="_blank" rel="noopener"><i>Free Fantasy Strategy SFX</i></a> ${tr('by', 'di')} Shmank; <a href="https://caseportman.itch.io/cute-cozy-ui-sfx-free-sample-pack" target="_blank" rel="noopener"><i>Cute &amp; Cozy UI SFX</i></a> ${tr('by', 'di')} Case Portman Audio`],
   [tr('Music', 'Musica'), `<a href="https://soopurkul.itch.io/minstrels-tales-the-barren-lands" target="_blank" rel="noopener"><i>Minstrel's Tales: The Barren Lands</i></a> ${tr('by', 'di')} soopurkul`],
-  [tr('Title and font', 'Titolo e carattere'), tr('The <i>GoldRush</i> wordmark and font, made for this game', 'Il logo e il carattere <i>GoldRush</i>, creati per questo gioco')],
   [tr('Textures', 'Texture'), tr('Dark rich soil, muddy trail and mineral stone textures; old paper card', 'Texture di terra scura, sentiero fangoso e pietra minerale; vecchio cartoncino')],
 ];
 function showCredits() {
@@ -2390,11 +2397,11 @@ const TUTORIAL = [
     text: 'Gold pays most, copper least. Every sale lowers that metal’s price for both players. Events and rumours shake things up for a while: a banner at the top shows them.',
     it: ['Prezzi', 'L\u2019oro paga di più, il rame di meno. Ogni vendita abbassa il prezzo di quel metallo per entrambi. Eventi e voci cambiano le cose per un po\u2019: li mostra un riquadro in alto.'] },
   { at: () => '#shop [data-shop="pick"]', title: 'Buy shops',
-    text: 'Walk onto a shop on the board and press Buy ($350): its upgrade is yours. A shop your rival owns costs double, paid to them. Tap any shop to see what it does.',
-    it: ['Compra i negozi', 'Cammina su un negozio sul tabellone e premi Compra ($350): il suo potenziamento è tuo. Un negozio del rivale costa il doppio, pagato a lui. Tocca un negozio per vedere cosa fa.'] },
+    text: 'Walk onto a shop on the board and press Buy ($350): its upgrade is yours. A shop your rival owns costs double, paid to them. Tap a shop in the list on the right to see what it does.',
+    it: ['Compra i negozi', 'Cammina su un negozio sul tabellone e premi Compra ($350): il suo potenziamento è tuo. Un negozio del rivale costa il doppio, pagato a lui. Tocca un negozio nella lista a destra per vedere cosa fa.'] },
   { at: () => '#shop [data-shop="dynamite"]', title: 'Dynamite',
-    text: 'Its owner can blast every 5th turn: tap a tile to aim, choose where rival miners land (2 tiles away), then Detonate. They drop half their ore.',
-    it: ['Dinamite', 'Chi la possiede può far esplodere ogni 5 turni: tocca una casella per mirare, scegli dove atterrano i minatori rivali (a 2 caselle), poi Detona. Perdono metà del loro minerale.'] },
+    text: 'Its owner can blast every 5th turn: tap a tile to aim, choose where rival miners land (3 tiles away), then Detonate. They drop half their ore.',
+    it: ['Dinamite', 'Chi la possiede può far esplodere ogni 5 turni: tocca una casella per mirare, scegli dove atterrano i minatori rivali (a 3 caselle), poi Detona. Perdono metà del loro minerale.'] },
   { at: () => '#players .wages', title: 'Wages',
     text: 'Paid every round: $5 for your miner, $20 more with a second one. If you can’t pay, you lose.',
     it: ['Paghe', 'Si pagano ogni round: $5 per il tuo minatore, $20 in più con un secondo. Se non puoi pagare, perdi.'] },
@@ -2547,12 +2554,12 @@ function renderLobby() {
   }
   if (!lobby.open) { el.hidden = true; el.innerHTML = ''; lobby.key = ''; return; }
   // Rebuild only when something shown changes, so typing in a box is never interrupted.
-  const key = [lang, lobby.mode, net.role, net.status, net.note, net.code, !!net.conn, lobby.played, readyLinks(net.bus)].join('|');
+  const key = [lang, lobby.mode, net.role, net.status, net.note, net.code, !!net.conn, lobby.played].join('|');
   if (lobby.key === key) return;
   lobby.key = key;
   el.hidden = false;
   const opt = (mode, label) =>
-    `<button class="btn seg${lobby.mode === mode ? ' on' : ''}" data-action="lobbymode" data-key="${mode}" aria-pressed="${lobby.mode === mode}">${label}</button>`;
+    `<button class="btn seg${lobby.mode === mode ? ' on' : ''}" data-action="lobbymode" data-key="${mode}" aria-pressed="${lobby.mode === mode}"><svg class="seg-icon" viewBox="0 0 32 24" aria-hidden="true">${LOBBY_ICONS[mode]}</svg><span>${label}</span></button>`;
   let body = '';
   if (lobby.mode === 'local') {
     body = `<label class="field">${tr('Player 2’s name', 'Nome del Giocatore 2')}<input id="name-2" maxlength="16" autocomplete="off" value="${settings.name2}" placeholder="${tr('Player 2', 'Giocatore 2')}"></label>`;
@@ -2567,11 +2574,11 @@ function renderLobby() {
       body = `<p class="muted">${tr('Playing online against', 'Giochi online contro')} ${playerName(1 - net.seat)}.</p><button class="btn" data-action="leave">${tr('Leave the game', 'Lascia la partita')}</button>`;
     } else if (net.role === 'host') {
       body = net.code && net.status === 'waiting'
-        ? `<p class="code-label">${tr('Your game code', 'Il codice della partita')}</p><p class="code">${net.code}</p><p class="muted small">${tr('Send it to your friend, and keep this screen open: the game starts as soon as they join.', 'Mandalo al tuo amico e tieni aperta questa schermata: la partita inizia appena entra.')}</p><p class="muted small relays">${relayText(readyLinks(net.bus), false)}</p>`
+        ? `<p class="code-label">${tr('Your game code', 'Il codice della partita')}</p><p class="code">${net.code}</p>`
         : `<p class="muted">${tr('Setting up…', 'Preparazione…')}</p>`;
       body += `<button class="btn" data-action="leave">${tr('Cancel', 'Annulla')}</button>`;
     } else {
-      body = `<p class="muted">${net.conn ? tr('Connected. Waiting for the game…', 'Connesso. In attesa della partita…') : netText(net.note) || tr(`Joining game ${net.code}…`, `Ingresso nella partita ${net.code}…`)}</p>${net.bus ? `<p class="muted small relays">${relayText(readyLinks(net.bus), true)}</p>` : ''}<button class="btn" data-action="leave">${tr('Cancel', 'Annulla')}</button>`;
+      body = `<p class="muted">${net.conn ? tr('Connected. Waiting for the game…', 'Connesso. In attesa della partita…') : netText(net.note) || tr(`Joining game ${net.code}…`, `Ingresso nella partita ${net.code}…`)}</p><button class="btn" data-action="leave">${tr('Cancel', 'Annulla')}</button>`;
     }
   }
   if (net.status && !['waiting', 'playing', ''].includes(net.status)) body += `<p class="net-error">${netText(net.status)}</p>`;
@@ -2580,7 +2587,7 @@ function renderLobby() {
     <div class="dialog lobby-card" role="dialog" aria-modal="true" aria-labelledby="lobby-title">
       <img class="lobby-sticker" src="art/title-sticker.png" alt="">
       <h2 id="lobby-title" class="lobby-title visually-hidden">GoldRush</h2>
-      <p class="lobby-sub">${tr('A gold-rush race for 2 players', 'Una corsa all\u2019oro per 2 giocatori')}</p>
+      <p class="lobby-sub"><span class="orn" aria-hidden="true"></span>${tr('A gold-rush race for 2 players', 'Una corsa all\u2019oro per 2 giocatori')}<span class="orn" aria-hidden="true"></span></p>
       <label class="field">${tr('Your name', 'Il tuo nome')}<input id="name-1" maxlength="16" autocomplete="off" value="${settings.name}" placeholder="${tr('Your name', 'Il tuo nome')}"></label>
       <p class="field-label">${tr('Play against', 'Gioca contro')}</p>
       <div class="segs">${opt('computer', tr('The computer', 'Il computer'))}${opt('local', tr('A friend here', 'Un amico qui'))}${opt('online', tr('A friend online', 'Un amico online'))}</div>
@@ -2589,13 +2596,6 @@ function renderLobby() {
     </div>`;
   const name = document.getElementById('name-1');
   if (name && !settings.name) name.focus();   // first visit: ask for a name straight away
-}
-
-// "Online via 3 relays" / "3 relays connected", in the chosen language.
-function relayText(n, connected) {
-  if (lang === 'it') return connected ? `${n} relay connessi` : `Online tramite ${n} relay`;
-  const s = `${n} relay${n === 1 ? '' : 's'}`;
-  return connected ? `${s} connected` : `Online via ${s}`;
 }
 
 // Online messages are kept in English (the code compares some of them) and shown translated.
@@ -2614,6 +2614,13 @@ function netText(s) {
   if (m) return `Nessuna partita con il codice ${m[1]}. Controlla il codice e che il tuo amico abbia ancora la partita aperta.`;
   return s;
 }
+
+// Little line drawings on the start screen's "Play against" choices.
+const LOBBY_ICONS = {
+  computer: '<rect x="6" y="3" width="20" height="13" rx="2"/><path d="M12 20h8M16 16v4"/><path d="M11 9.5h2M19 9.5h2"/>',
+  local: '<circle cx="10" cy="7" r="3.5"/><circle cx="22" cy="7" r="3.5"/><path d="M3 21c0-4 3-7 7-7s7 3 7 7M15 21c0-4 3-7 7-7s7 3 7 7"/>',
+  online: '<circle cx="16" cy="12" r="9"/><path d="M7 12h18M16 3c3 3 4 6 4 9s-1 6-4 9c-3-3-4-6-4-9s1-6 4-9z"/>',
+};
 
 // Leave an online game (or stop hosting / joining) and stay on the start screen.
 function leaveGame() {

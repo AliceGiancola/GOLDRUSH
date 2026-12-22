@@ -415,10 +415,18 @@ button { font-family: inherit; cursor: pointer; }
 .col-right { container-type: inline-size; }
 @container (max-width: 340px) { .shop { grid-template-columns: 1fr; } }
 .town-title { grid-column: 1 / -1; margin: 0; font-family: var(--label); font-weight: 400; font-size: 15px; color: var(--on-table-muted); letter-spacing: .5px; }
-/* Owned shops: a thick border in the owner's colour, inside the card, edged in cream. */
-.shop-item.owned-0 { box-shadow: inset 0 0 0 6px var(--p1), inset 0 0 0 8px #FFF6EC, 0 3px 6px rgba(0, 0, 0, .45); }
-.shop-item.owned-1 { box-shadow: inset 0 0 0 6px var(--p2), inset 0 0 0 8px #FFF6EC, 0 3px 6px rgba(0, 0, 0, .45); }
-.shop-item.owned-0, .shop-item.owned-1 { padding-left: 14px; padding-right: 14px; }
+/* Owned shops work like a switch: each shop sits in a groove (Player 1's half on the left,
+   Player 2's on the right) and, once bought, slides into its owner's half. */
+.shop-slot { position: relative; min-width: 0; display: flex; border-radius: 7px; padding: 2px;
+  background: linear-gradient(90deg, rgba(168, 50, 30, .38) 50%, rgba(47, 95, 138, .42) 50%), rgba(10, 6, 3, .55);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, .7), 0 1px 0 rgba(255, 246, 236, .08); }
+.shop-slot .shop-item { flex: none; width: 100%; margin-left: 0; min-width: 0;
+  transition: width .5s cubic-bezier(.3, 1.25, .5, 1), margin-left .5s cubic-bezier(.3, 1.25, .5, 1); }
+.shop-slot.owned-0 .shop-item { width: 50%; margin-left: 0; }
+.shop-slot.owned-1 .shop-item { width: 50%; margin-left: 50%; }
+.shop-slot.owned-0 .shop-item, .shop-slot.owned-1 .shop-item { gap: 5px; padding-left: 6px; padding-right: 7px; }
+.shop-slot.owned-0 .shop-text b, .shop-slot.owned-1 .shop-text b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .shop-slot .shop-item { transition: none; } }
 .shop-status { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; }
 .shop-status .price { font-family: var(--display); font-size: 15px; }
 .shop-item .shop-status .muted { color: inherit; opacity: .8; }
@@ -816,9 +824,9 @@ button { font-family: inherit; cursor: pointer; }
   .shop-status .price { font-size: 11px; }
   .shop-status .small { display: none; }
   .owned { width: 16px; height: 9px; border-width: 1px; }
-  .shop-item.owned-0 { box-shadow: inset 0 0 0 4px var(--p1), inset 0 0 0 5px #FFF6EC; }
-  .shop-item.owned-1 { box-shadow: inset 0 0 0 4px var(--p2), inset 0 0 0 5px #FFF6EC; }
-  .shop-item.owned-0, .shop-item.owned-1 { padding-left: 2px; padding-right: 2px; }
+  .shop-slot { padding: 1px; border-radius: 6px; }
+  .shop-slot.owned-0 .shop-item, .shop-slot.owned-1 .shop-item { padding: 3px 0 2px; }
+  .shop-slot.owned-0 .shop-status, .shop-slot.owned-1 .shop-status { display: none; }
 
   /* ore prices on one line */
   .prices-card { transform: none; padding: 4px 9px; flex-direction: row; align-items: center; gap: 8px; }
@@ -868,3 +876,20 @@ button { font-family: inherit; cursor: pointer; }
   .btn.small-btn { padding: 0 5px; }
   .btn.icon-btn { width: 28px; }
 }
+
+/* ---------- start screen polish */
+.lobby-card { position: relative; padding-bottom: 22px; }
+.lobby-card::after { content: ''; position: absolute; inset: 8px; border: 1.5px solid rgba(176, 131, 36, .55); outline: 1px solid rgba(176, 131, 36, .3); outline-offset: 3px; border-radius: 4px; pointer-events: none; }
+.lobby-sticker { position: relative; z-index: 1; }
+.lobby-sub { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.lobby-sub .orn { flex: 1; max-width: 70px; height: 1px; background: linear-gradient(90deg, transparent, #B08324); position: relative; }
+.lobby-sub .orn:last-child { background: linear-gradient(270deg, transparent, #B08324); }
+.lobby-sub .orn::after { content: ''; position: absolute; top: -3px; width: 6px; height: 6px; background: #B08324; transform: rotate(45deg); }
+.lobby-sub .orn:first-child::after { right: -3px; }
+.lobby-sub .orn:last-child::after { left: -3px; }
+.lobby-card .field, .lobby-card .field-label { font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink-soft); }
+.lobby-card .field input { text-align: center; font-size: 19px; }
+.lobby .segs .btn.seg { min-height: 66px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 6px 4px; line-height: 1.1; }
+.seg-icon { width: 30px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.lobby-buttons .btn.big { flex: 1; max-width: 260px; min-height: 50px; font-size: 20px; letter-spacing: 1px; }
+.lobby-buttons { margin-top: 6px; }
