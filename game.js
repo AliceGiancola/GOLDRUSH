@@ -1745,7 +1745,7 @@ function renderPlayers() {
     return `
       <section class="card player-card${active ? ' active' : ''}" style="--pc:${info.color}">
         <div class="card-head">
-          <h2 style="color:${info.color}">${playerName(i)}</h2>
+          <h2 style="color:${info.color}">${nameTag(i)}</h2>
           ${!active ? `<span class="waiting">${tr('Waiting', 'In attesa')}</span>`
             : (i === 1 && settings.vsComputer && !net.role) ? `<span class="stamp">${tr('Its turn', 'Suo turno')}</span>`
             : isMe(i) ? `<span class="stamp">${tr('Your turn', 'Tuo turno')}</span>` : `<span class="stamp">${tr('Their turn', 'Suo turno')}</span>`}
