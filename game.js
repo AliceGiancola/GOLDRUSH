@@ -17,7 +17,8 @@ const CONFIG = {
 
   autoEndDelay: 0,        // ms after a player's last action before the turn ends on its own (0 = at once)
   blastRange: 2,
-  dynamiteRecharge: 4,    // after a blast, the owner's turns until the next one (4: every fourth turn)
+  blastPush: [1, 3],      // a blast knocks rival miners back this many tiles (the blaster picks; 2 to start)
+  dynamiteRecharge: 5,    // after a blast, the owner's turns until the next one (5: every fifth turn)
   goldMinDistance: 5,     // gold is never closer than this many steps to a camp
 
   // Only the board's original veins spread, each at most once per game, with this
@@ -26,7 +27,7 @@ const CONFIG = {
 
   // Events last a random number of rounds in eventLength (inclusive), then there is a
   // random break of eventBreak rounds (also before the first) until the next one starts.
-  eventLength: [2, 4],
+  eventLength: [4, 7],
   eventBreak: [5, 9],
 
   // Hidden tile counts for the whole board (mirrored, so each half gets half).
@@ -37,35 +38,37 @@ const CONFIG = {
   // steps at the end of each round.
   ore: {
     // color: the ore drawn on dark tiles. ink: the ore's name printed on paper.
-    copper: { label: 'Copper', price: 30, step: 3, color: '#E08A4F', ink: '#9A4318' },
-    silver: { label: 'Silver', price: 60, step: 4, color: '#D3DAE0', ink: '#4F5B66' },
-    gold:   { label: 'Gold',   price: 105, step: 7, color: '#F2C14E', ink: '#8A5F0C' },
+    copper: { label: 'Copper', price: 30, step: 5, color: '#E08A4F', ink: '#9A4318' },
+    silver: { label: 'Silver', price: 60, step: 8, color: '#D3DAE0', ink: '#4F5B66' },
+    gold:   { label: 'Gold',   price: 105, step: 14, color: '#F2C14E', ink: '#8A5F0C' },
   },
   priceFloor: 0.4,
-  recoverySteps: 2,
+  recoverySteps: 1,
 
   // The Assay Office stands in the centre of the board. The six shops are dotted
   // along the diagonal between the other two corners, where every tile is the
   // same distance from both camps; which shop goes where changes every game.
   buildings: {
     assay:    { label: 'Assay Office', text: 'Sell ore here. Every ore sold lowers its price for both players.' },
-    // price: what the shop costs at first. Two tiers: the strongest shops $350, the rest $200.
+    // price: what the shop costs at first: every shop starts at $350.
     // hue: the shop's own colour, from the palette in the team's GR2 folder (Forest, Limeade,
-    // Carrot, Lemon Curd, Bubblegum, Periwinkle).
+    // a softer red for Dynamite, Lemon Curd, Bubblegum, Periwinkle).
     pick:     { label: 'Pick',         price: 350, hue: '#25533F', short: 'Mine 2 ore per action', text: 'Mine 2 ore per action.' },
-    cart:     { label: 'Mine Cart',    price: 200, hue: '#C9D763', short: 'Carry 10 ore',          text: 'Each miner carries 10 ore.' },
-    dynamite: { label: 'Dynamite',     price: 200, hue: '#E3262E', short: 'Blast every 4th turn',  text: 'Every 4th turn, blast a 3×3 area near a miner. Rivals caught in it go home empty.' },
+    cart:     { label: 'Mine Cart',    price: 350, hue: '#C9D763', short: 'Carry 10 ore',          text: 'Each miner carries 10 ore.' },
+    dynamite: { label: 'Dynamite',     price: 350, hue: '#D9534F', short: 'Blast every 5th turn',  text: 'Every 5th turn, blast a 3×3 area near a miner. Rivals caught in it are knocked back 1 to 3 tiles and drop their ore.' },
     stakes:   { label: 'Stakes',       price: 350, hue: '#FADD8B', short: 'Auto-claim veins',      text: 'Every vein your miners stand on is staked. Only you can mine it.' },
     miner:    { label: 'Extra Miner',  price: 350, hue: '#E9B0C8', short: 'Hire a crew',           text: 'A second miner, the Crew, joins you at camp.' },
     action:   { label: 'Extra Action', price: 350, hue: '#A0B3F5', short: '4 actions per miner',   text: '4 actions per miner each turn.' },  },
 
-  // Events pop up at the start of a round and last 2 to 4 rounds (eventLength).
+  // Events pop up at the start of a round and last 4 to 7 rounds (eventLength).
   // The deck is shuffled, and reshuffled once every card has been drawn.
   events: {
-    fever:  { title: 'Gold Fever',     tint: '#C9962B', mult: { gold: 1.5 },   text: 'Gold sells for 50% more.' },
-    silver: { title: 'Silver Rush',    tint: '#7D8A96', mult: { silver: 1.5 }, text: 'Silver sells for 50% more.' },
-    glut:   { title: 'Copper Glut',    tint: '#B0582A', mult: { copper: 0.5 }, text: 'Copper sells for half price.' },
-    strike: { title: 'Miners’ Strike', tint: '#A8321E', wageFactor: 2,         text: 'Wages are doubled.' },
+    fever:  { title: 'Gold Fever',     tint: '#C9962B', mult: { gold: 1.5 },    text: 'Gold sells for 50% more.' },
+    crash:  { title: 'Gold Crash',     tint: '#6B5A2E', mult: { gold: 0.6 },    text: 'Gold sells for 40% less.' },
+    silver: { title: 'Silver Rush',    tint: '#7D8A96', mult: { silver: 1.5 },  text: 'Silver sells for 50% more.' },
+    boom:   { title: 'Copper Boom',    tint: '#D0793F', mult: { copper: 1.75 }, text: 'Copper sells for 75% more.' },
+    glut:   { title: 'Copper Glut',    tint: '#8E4A26', mult: { copper: 0.6 },  text: 'Copper sells for 40% less.' },
+    strike: { title: 'Miners’ Strike', tint: '#A8321E', wageFactor: 2,          text: 'Wages are doubled.' },
   },
 
   players: [
@@ -101,9 +104,12 @@ const state = {
   fx: null,       // animations and sounds for the next redraw (see freshFx)
 };
 
+// Online play: who this screen is, and the connection to the other computer.
+const net = { role: null, seat: 0, peer: null, conn: null, code: '', status: '', started: false };
+
 // Effects collected by the rules and played once by render().
 function freshFx() {
-  return { tiles: {}, floats: [], sounds: [], shake: false, cash: null };
+  return { tiles: {}, floats: [], sounds: [], popups: [], shake: false, cash: null };
 }
 state.fx = freshFx();
 const fx = {
@@ -216,7 +222,11 @@ function generateBoard() {
 
 const newMiner = (start, ap) => ({ r: start.r, c: start.c, ore: emptyLoad(), ap });
 
-function newGame() {
+// The names for a new game on this computer: yours, and the computer's or Player 2's.
+const localNames = () => [settings.name || 'Player 1', settings.vsComputer ? 'Computer' : (settings.name2 || 'Player 2')];
+
+function newGame(names = localNames()) {
+  state.names = names.map(cleanName);
   state.places = placeBuildings();
   state.board = generateBoard();
   state.players = CONFIG.players.map(p => ({ cash: CONFIG.startCash, recharge: 0, miners: [newMiner(p.start, CONFIG.actions)] }));
@@ -226,8 +236,8 @@ function newGame() {
   state.log = [];
   state.over = null;
   state.mode = null;
-  state.popup = null;
-  state.popupQueue = [];
+  ui.popup = null;
+  ui.popupQueue = [];
   state.turnNo = (state.turnNo || 0) + 1;   // stops any pending automatic turn end
   state.event = null;
   state.eventLeft = 0;
@@ -238,7 +248,7 @@ function newGame() {
   state.fx = freshFx();
   if (bot.timer) { clearTimeout(bot.timer); bot.timer = null; }
   chooseSpreads();
-  addLog('Round 1. Player 1 goes first.');
+  addLog(`Round 1. ${playerName(0)} goes first.`);
   render();
 }
 
@@ -252,13 +262,28 @@ function addLog(text) {
 const me = () => state.players[state.current];
 const selectedMiner = () => me().miners[state.selected] || me().miners[0];
 // Settings that last between games and visits.
+const stored = key => { try { return localStorage.getItem(key) || ''; } catch (e) { return ''; } };
+const store = (key, value) => { try { localStorage.setItem(key, value); } catch (e) { /* private mode */ } };
+
+// Names are letters, numbers, spaces and a little punctuation, at most 16 characters,
+// so a name can never carry markup (names also arrive from the other computer online).
+const cleanName = s => String(s || '').replace(/[^\p{L}\p{N} .'_-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16);
+
 const settings = {
-  vsComputer: (() => { try { return localStorage.getItem('goldrush-vs') === 'computer'; } catch (e) { return false; } })(),
+  vsComputer: stored('goldrush-vs') === 'computer',
+  name: cleanName(stored('calaveras-name')),     // the person at this computer
+  name2: cleanName(stored('calaveras-name2')),   // Player 2 on the same computer
+  joinCode: '',
 };
 
 const minerName = (i, k) => CONFIG.players[i].miners[k] || `Miner ${k + 1}`;
-const playerName = i => (i === 1 && settings.vsComputer) ? 'Computer' : CONFIG.players[i].name;
-const isBotTurn = () => settings.vsComputer && state.current === 1 && !state.over;
+const playerName = i => (state.names && state.names[i]) || ((i === 1 && settings.vsComputer) ? 'Computer' : CONFIG.players[i].name);
+const isBotTurn = () => settings.vsComputer && !net.role && state.current === 1 && !state.over;
+// Whether the person at this screen may play right now (always, on a shared screen, except
+// while the computer plays; online, only on their own turn).
+const myTurn = () => !state.over && !isBotTurn() && (!net.role || (!!net.conn && state.current === net.seat));
+// Whether player i is the person at this screen.
+const isMe = i => net.role ? i === net.seat : !(settings.vsComputer && i === 1);
 
 const owns = (i, shop) => state.deeds[shop] && state.deeds[shop].owner === i;
 const deedsOwned = i => SHOPS.filter(k => owns(i, k)).length;
@@ -589,23 +614,56 @@ function blast(r, c) {
     tile.staked = false;
     if (tile.type === 'stone' || tile.type === 'cavein') tile.type = 'dirt';
   }
-  const camp = CONFIG.players[rival].start;
+  const push = blastPush();
+  const bomber = selectedMiner();
   for (const m of state.players[rival].miners) {
     if (area.some(a => a.r === m.r && a.c === m.c)) {
-      m.r = camp.r;
-      m.c = camp.c;
+      knockBack(m, r, c, bomber, push);
+      if (carried(m)) fx.float(m.r, m.c, 'Ore lost!', 'boom');
       m.ore = emptyLoad();
       sentHome++;
     }
   }
-  selectedMiner().ap--;
+  bomber.ap--;
   me().recharge = CONFIG.dynamiteRecharge;   // the fuse needs time to come back
   state.mode = null;
   state.fx.shake = true;
   fx.sound('blast');
   fx.float(r, c, 'BOOM!', 'boom');
   addLog(`BOOM! ${playerName(state.current)} set off dynamite.` +
-    (sentHome ? ` ${playerName(rival)}'s miner was sent home and lost his load.` : ''));
+    (sentHome ? ` ${playerName(rival)}'s miner was knocked back and dropped his ore.` : ''));
+}
+
+// How far the next blast knocks miners back: the blaster's choice, 1 to 3 tiles.
+const blastPush = () => {
+  const [lo, hi] = CONFIG.blastPush;
+  const n = Number(state.push);
+  return Number.isInteger(n) && n >= lo && n <= hi ? n : 2;
+};
+function setPush(n) {
+  const [lo, hi] = CONFIG.blastPush;
+  n = Number(n);
+  if (Number.isInteger(n) && n >= lo && n <= hi) state.push = n;
+}
+
+// A miner caught in a blast is thrown straight away from its centre (away from the
+// blaster when he stood on it), up to `steps` tiles. He stops early at the board's edge,
+// at ground he couldn't walk on (face-down, stone, the other camp) or at another miner.
+function knockBack(m, r, c, bomber, steps) {
+  const sign = v => Math.sign(v);
+  let dr = sign(m.r - r), dc = sign(m.c - c);
+  if (!dr && !dc) { dr = sign(r - bomber.r); dc = sign(c - bomber.c); }
+  if (!dr && !dc) dr = 1;
+  const N = CONFIG.boardSize;
+  const owner = state.players.findIndex(p => p.miners.includes(m));
+  for (let i = 0; i < steps; i++) {
+    const y = m.r + dr, x = m.c + dc;
+    if (y < 0 || x < 0 || y >= N || x >= N) break;
+    const t = state.board[y][x];
+    if (!t.revealed || t.type === 'stone' || (t.type === 'camp' && t.owner !== owner) || blocked(y, x)) break;
+    m.r = y;
+    m.c = x;
+  }
 }
 
 function toggleBlast() {
@@ -667,6 +725,8 @@ function endRound() {
   });
 
   if (state.event && --state.eventLeft <= 0) {
+    showPopup({ kind: 'eventEnd', event: state.event });
+    addLog(`${currentEvent().title} is over.`);
     state.event = null;
     state.eventGap = between(CONFIG.eventBreak);   // a quiet spell before the next
   }
@@ -699,8 +759,7 @@ function callGame() {
   }
 }
 
-// "New game" and "End game" ask for a second click while a game is running,
-// so one stray click can't throw a game away.
+// Surrender asks for a second click, so one stray click can't throw a game away.
 const confirmFor = { key: null, timer: null };
 function confirmed(key) {
   if (state.over || confirmFor.key === key) {
@@ -712,8 +771,19 @@ function confirmed(key) {
   confirmFor.timer = setTimeout(() => { confirmFor.key = null; render(); }, 4000);
   return false;
 }
-const askNewGame = () => { if (confirmed('new')) newGame(); };
-const askEndGame = () => { if (confirmed('endgame')) callGame(); };
+// Giving up: the other player wins at once.
+function surrender(seat) {
+  if (state.over) return;
+  gameOver(1 - seat, `${playerName(seat)} surrendered.`);
+}
+// The person here surrenders: online their own seat, against the computer seat 0,
+// on a shared screen whoever's turn it is.
+function askSurrender() {
+  if (!confirmed('surrender')) return;
+  const seat = net.role ? net.seat : settings.vsComputer ? 0 : state.current;
+  if (net.role === 'guest') net.conn && net.conn.send({ t: 'act', a: 'surrender' });
+  else surrender(seat);
+}
 
 function endTurn() {
   if (state.over) return;
@@ -746,7 +816,13 @@ function endTurn() {
 }
 
 function onTileClick(r, c) {
-  if (state.over || isBotTurn()) return;
+  if (!myTurn()) return;
+  if (net.role === 'guest') { net.conn.send({ t: 'tile', r, c }); return; }
+  playTile(r, c);
+}
+
+// What a click on a tile does (for the person here, or for the guest, on the host).
+function playTile(r, c) {
   if (state.mode === 'blast') {
     if (blastCentres()[r + ',' + c]) blast(r, c);
     else state.mode = null;   // clicking elsewhere cancels
@@ -771,7 +847,7 @@ function nextMinerIfDone() {
 // Once every miner has used his actions, the turn ends by itself (right after the last action is drawn).
 const autoEnd = { timer: null };
 function scheduleAutoEnd() {
-  if (autoEnd.timer || state.over || isBotTurn() || state.mode) return;
+  if (autoEnd.timer || state.over || isBotTurn() || state.mode || net.role === 'guest') return;
   if (!me().miners.every(m => m.ap <= 0)) return;
   const turn = state.turnNo;
   autoEnd.timer = setTimeout(() => {
@@ -904,11 +980,6 @@ function scheduleBot() {
   if (isBotTurn() && !bot.timer) bot.timer = setTimeout(botStep, BOT_DELAY);
 }
 
-function toggleOpponent() {
-  settings.vsComputer = !settings.vsComputer;
-  try { localStorage.setItem('goldrush-vs', settings.vsComputer ? 'computer' : 'human'); } catch (e) { /* private mode */ }
-  addLog(settings.vsComputer ? 'The computer takes over Player 2.' : 'A person now plays Player 2.');
-}
 
 // ---------------------------------------------------------------- sound
 
@@ -1004,6 +1075,13 @@ const ICON_BODIES = {
 const icon = (key, attrs = '') =>
   `<svg viewBox="0 0 40 40" ${attrs} aria-hidden="true" fill="none" stroke="${INK}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON_BODIES[key]}</svg>`;
 
+// "No blasting" sign on the Assay Office: a stick of dynamite, crossed out in a red ring.
+const NO_BLAST = '<g transform="translate(30 46)">' +
+  '<circle r="9" fill="#FFF6EC" stroke="#B3261E" stroke-width="2.2"/>' +
+  '<rect x="-2" y="-6" width="4" height="10" rx="1" fill="#D9534F" stroke="#2B1D12" stroke-width=".8"/>' +
+  '<path d="M0 -6 Q1 -8.5 3.5 -8" stroke="#2B1D12" stroke-width="1" fill="none"/>' +
+  '<path d="M-6.4 -6.4 L6.4 6.4" stroke="#B3261E" stroke-width="2.4" stroke-linecap="round"/></g>';
+
 // Dark ink on light colours, cream on dark ones.
 function inkOn(hex) {
   const v = parseInt(hex.slice(1), 16);
@@ -1021,7 +1099,9 @@ function townArt(tile, bare = false) {
   const ink = inkOn(hue);
   return base +
     `<rect x="3" y="3" width="54" height="54" rx="5" fill="${hue}"/>` +
-    `<svg x="11" y="${key === 'assay' ? 11 : 4}" width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${ICON_BODIES[key]}</svg>`;
+    (key === 'assay'
+      ? `<svg x="14" y="3" width="32" height="32" viewBox="0 0 40 40" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${ICON_BODIES[key]}</svg>` + NO_BLAST
+      : `<svg x="11" y="4" width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${ICON_BODIES[key]}</svg>`);
 }
 
 function tileArt(tile, bare = false) {
@@ -1102,7 +1182,7 @@ function minerToken(playerIndex, miner, index) {
   }
   const mine = playerIndex === state.current && !state.over;
   const tired = mine && miner.ap <= 0;
-  const chosen = mine && index === state.selected && !isBotTurn();
+  const chosen = mine && index === state.selected && myTurn();
   return `<span class="miner-fig p${playerIndex}${tired ? ' tired' : ''}${chosen ? ' chosen' : ''}" aria-hidden="true">${figure}` +
     (nuggets.length ? `<span class="cargo">${nuggets.join('')}</span>` : '') + '</span>';
 }
@@ -1204,7 +1284,7 @@ function cargoWords(m) {
 
 function renderBoard() {
   const N = CONFIG.boardSize;
-  const tgt = isBotTurn() ? {} : targets();
+  const tgt = myTurn() ? targets() : {};
   const centres = state.mode === 'blast' ? blastCentres() : {};
   const spreadAt = {};
   state.spreads.forEach(s => { spreadAt[s.r + ',' + s.c] = s.type; });
@@ -1237,7 +1317,7 @@ function renderBoard() {
       const effect = state.fx.tiles[key];
       const deed = tile.type === 'town' ? state.deeds[tile.building] : null;
       const ownerClass = deed && deed.owner !== null ? ` owned-${deed.owner}` : '';
-      const classes = ['tile', action ? 't-' + action : '', tile.revealed ? '' : 'hid', isSel ? 'sel' : '', effect ? 'fx-' + effect : '', tile.type === 'town' ? 'town' : ''].join(' ') + ownerClass;
+      const classes = ['tile', action ? 't-' + action : '', tile.revealed ? '' : 'hid', isSel ? 'sel' : '', effect ? 'fx-' + effect : '', tile.type === 'town' ? 'town' : '', safeGround(tile) ? 'safe' : ''].join(' ') + ownerClass;
       const uses = isOre(tile.type) && tile.revealed && tile.uses > 0
         ? `<span class="uses">${tile.uses}/${CONFIG.veinUses}</span>` : '';
       const extras = (spread
@@ -1280,7 +1360,7 @@ function renderBoard() {
 
   document.getElementById('board-wrap').innerHTML = `
     <div class="board-frame${state.fx.shake ? ' fx-shake' : ''}">
-      <div id="board" class="board">${tiles}</div>
+      <div id="board" class="board${state.mode === 'blast' ? ' blasting' : ''}">${tiles}</div>
       <div class="floats" aria-hidden="true">${floats}</div>
     </div>`;
 }
@@ -1310,7 +1390,7 @@ function minerRow(i, m, k, active) {
   const worth = carried(m) ? `<b class="worth">$${cargoValue(m)}</b>` : '';
   const ap = active
     ? `<span class="ap" aria-label="${m.ap} actions left">${'●'.repeat(Math.max(0, m.ap))}${'○'.repeat(Math.max(0, actionsFor(i) - m.ap))}</span>` : '';
-  const chosen = active && k === state.selected && !isBotTurn();
+  const chosen = active && k === state.selected && myTurn();
   return `<div class="miner-row${chosen ? ' chosen' : ''}">
       <span class="portrait">${drawnMiner(CONFIG.players[i].color, k)}</span>
       <div class="miner-info">
@@ -1333,7 +1413,8 @@ function renderPlayers() {
         <div class="card-head">
           <h2 style="color:${info.color}">${playerName(i)}</h2>
           ${!active ? '<span class="waiting">Waiting</span>'
-            : (i === 1 && settings.vsComputer) ? '<span class="stamp">Its turn</span>' : '<span class="stamp">Your turn</span>'}
+            : (i === 1 && settings.vsComputer && !net.role) ? '<span class="stamp">Its turn</span>'
+            : isMe(i) ? '<span class="stamp">Your turn</span>' : '<span class="stamp">Their turn</span>'}
         </div>
         <div class="money-row">
           <div class="cash${state.fx.cash === i ? ' fx-pop' : ''}">$${p.cash.toLocaleString()}</div>
@@ -1356,7 +1437,7 @@ function renderSide() {
   const info = CONFIG.players[state.current];
   const p = me();
   const m = selectedMiner();
-  const locked = isBotTurn();   // the computer is playing: the person's controls are off
+  const locked = !myTurn();   // the computer or the other player is playing: the controls here are off
   const here = tileAt(m);
   const amount = locked ? 0 : mineAmount();
   const sellable = !locked && canSell();
@@ -1369,7 +1450,7 @@ function renderSide() {
   // Only a short line when it matters; the buttons and board say the rest.
   let hint = '';
   if (state.over) hint = '';
-  else if (locked) hint = '<span class="thinking" style="--pc:' + info.color + '">Computer’s turn</span>';
+  else if (locked) hint = `<span class="thinking" style="--pc:${info.color}">${playerName(state.current)}’s turn</span>`;
   else if (state.mode === 'blast') hint = 'Pick a tile to blast.';
   const tabs = p.miners.length > 1 ? `<div class="miner-tabs">${p.miners.map((x, k) =>
     `<button class="btn tab${k === state.selected ? ' on' : ''}" data-action="select" data-key="${k}" ${locked || state.over ? 'disabled' : ''}>${minerName(state.current, k)} <span class="ap">${'●'.repeat(Math.max(0, x.ap))}${'○'.repeat(Math.max(0, actionsFor(state.current) - x.ap))}</span></button>`).join('')}</div>` : '';
@@ -1390,7 +1471,17 @@ function renderSide() {
   ];
   if (pullable) buttons.push(`<button class="btn ready" data-action="pull">Pull stake</button>`);
   if (hasPowder) buttons.push(`<button class="btn${state.mode === 'blast' ? ' danger' : ''}" data-action="blast" ${canBlast || state.mode ? '' : 'disabled'}>${state.mode === 'blast' ? 'Cancel blast' : me().recharge > 0 ? `Blast in ${me().recharge}` : 'Blast'}</button>`);
+  // While aiming: how far rivals caught in the blast are knocked back.
+  if (hasPowder && state.mode === 'blast' && !locked) {
+    const [lo, hi] = CONFIG.blastPush;
+    const opts = [];
+    for (let n = lo; n <= hi; n++) opts.push(`<button class="btn seg${blastPush() === n ? ' on' : ''}" data-action="push" data-key="${n}" aria-pressed="${blastPush() === n}">${n}</button>`);
+    buttons.push(`<div class="push-pick"><span>Knock back</span>${opts.join('')}<span>tiles</span></div>`);
+  }
   buttons.push(`<button class="btn primary end-btn" data-action="end" ${state.over || locked ? 'disabled' : ''}>Abandon turn</button>`);
+  // Surrender works on any turn (it is your own game to give up), after a second click.
+  const sure = confirmFor.key === 'surrender';
+  buttons.push(`<button class="btn small-btn surrender-btn${sure ? ' danger' : ''}" data-action="surrender" ${state.over ? 'disabled' : ''}>${sure ? 'Sure? Click again' : 'Surrender'}</button>`);
 
   document.getElementById('side').innerHTML = `
     <section class="card">
@@ -1414,6 +1505,23 @@ const EVENT_ICONS = (() => {
     strike: svg('<path d="M40 50 V22" stroke-width="3" stroke="#7A4E28"/><rect x="18" y="6" width="44" height="18" fill="#F1E3C3"/><text x="40" y="20" font-size="11" text-anchor="middle" fill="' + INK + '" stroke="none" font-family="Georgia" font-weight="700">STRIKE</text>'),
   };
 })();
+// A boom and a crash share the engraving of their metal; the card's tint tells them apart.
+EVENT_ICONS.crash = EVENT_ICONS.fever;
+EVENT_ICONS.boom = EVENT_ICONS.glut;
+
+// The event in play, in a banner across the top of the screen: what it does and how
+// many rounds are left. Nothing shows between events.
+function renderEventBanner() {
+  const el = document.getElementById('event-banner');
+  if (!el) return;
+  if (!state.event || state.over) { el.innerHTML = ''; return; }
+  const ev = currentEvent();
+  el.innerHTML = `<div class="event-banner" style="--tint:${ev.tint}" role="status">
+      <span class="event-banner-icon">${EVENT_ICONS[state.event] || ''}</span>
+      <span class="event-banner-text"><b>${ev.title}</b> ${ev.text}</span>
+      <span class="event-banner-left">${state.eventLeft} round${state.eventLeft === 1 ? '' : 's'} left</span>
+    </div>`;
+}
 
 // A card in the right-hand column: what the Assay Office pays for one ore of each metal,
 // with an arrow when the price has moved, and the event in play below.
@@ -1424,16 +1532,12 @@ function renderPrices() {
     return `<div class="price-row"><i class="nugget" style="background:${o.color}"></i>` +
       `<span class="price-name">${o.label}</span><b class="price-now">$${now} ${dir}</b></div>`;
   }).join('');
-  const ev = state.event
-    ? `<div class="event-chip" style="--tint:${currentEvent().tint}">${currentEvent().title} · ${state.eventLeft} round${state.eventLeft === 1 ? '' : 's'} left</div>`
-    : '';
   document.getElementById('prices').innerHTML = `
     <section class="card prices-card">
       <span class="pin" aria-hidden="true"></span>
       <h2>Ore prices</h2>
       <p class="muted small">What the Assay Office pays for one ore</p>
       <div class="price-rows">${rows}</div>
-      ${ev}
     </section>`;
 }
 
@@ -1448,7 +1552,7 @@ function renderTown() {
         ? `<span class="owned" style="--pc:${owner.color}">P${d.owner + 1}</span><span class="muted small">$${buyoutPrice(d.price)}</span>`
         : `<span class="price">$${d.price}</span>`;
       const ink = inkOn(b.hue);
-      return `<div class="shop-item${owner ? ` owned-${d.owner}` : ''}" style="--hue:${b.hue}; --on:${ink}">
+      return `<div data-shop="${key}" class="shop-item${owner ? ` owned-${d.owner}` : ''}" style="--hue:${b.hue}; --on:${ink}">
         <span class="shop-swatch">${icon(key, `stroke="${ink}" stroke-width="2.4"`)}</span>
         <div class="shop-text"><b>${b.label}</b></div>
         <div class="shop-status">${status}</div>
@@ -1459,14 +1563,22 @@ function renderTown() {
 // The card that pops up when a shop is bought (what its new owner can now do) or an
 // event starts. It closes with its button, or by itself after a few seconds; a second
 // popup waits its turn behind the first.
+// Popups belong to each screen, not to the game, so each player closes their own. A popup
+// made by the rules also goes into this action's effects, which an online game sends on.
+const ui = { popup: null, popupQueue: [] };
 const popupTimer = { id: null, timer: null };
-function showPopup(p) {
-  p.id = (state.popupCount = (state.popupCount || 0) + 1);
-  if (state.popup) (state.popupQueue = state.popupQueue || []).push(p);
-  else state.popup = p;
+function showPopup(p, fromRules = true) {
+  if (fromRules) {
+    p.id = (state.popupCount = (state.popupCount || 0) + 1);
+    if (state.fx) state.fx.popups.push(p);
+  } else if (p.id === undefined) {
+    p.id = 'here-' + (popupTimer.local = (popupTimer.local || 0) + 1);   // a popup for this screen only
+  }
+  if (ui.popup) ui.popupQueue.push(p);
+  else ui.popup = p;
 }
 function closePopup() {
-  state.popup = (state.popupQueue || []).shift() || null;
+  ui.popup = ui.popupQueue.shift() || null;
   clearTimeout(popupTimer.timer);
   popupTimer.timer = null;
 }
@@ -1478,7 +1590,7 @@ function renderPopup() {
     el.className = 'popup';
     document.body.appendChild(el);
   }
-  const pop = state.popup;
+  const pop = ui.popup;
   if (!pop || state.over) { el.hidden = true; el.innerHTML = ''; el.dataset.pid = ''; return; }
   if (el.dataset.pid === String(pop.id)) return;   // already showing: don't rebuild (it would pop in again)
   el.dataset.pid = String(pop.id);
@@ -1486,7 +1598,34 @@ function renderPopup() {
     popupTimer.id = pop.id;
     clearTimeout(popupTimer.timer);
     const byComputer = pop.kind === 'shop' && pop.buyer === 1 && settings.vsComputer;
-    popupTimer.timer = setTimeout(() => { if (state.popup && state.popup.id === pop.id) { closePopup(); render(); } }, byComputer ? 3500 : 6000);
+    popupTimer.timer = setTimeout(() => { if (ui.popup && ui.popup.id === pop.id) { closePopup(); render(); } }, byComputer ? 3500 : 6000);
+  }
+  if (pop.kind === 'net') {
+    el.hidden = false;
+    el.innerHTML = `
+    <div class="popup-card" role="status" style="--hue:#8A7560; --pc:#8A7560">
+      <div>
+        <h2>${pop.title}</h2>
+        <p>${pop.text}</p>
+        <button class="btn primary" data-action="closepopup">Got it</button>
+      </div>
+    </div>`;
+    return;
+  }
+  if (pop.kind === 'eventEnd') {
+    const ev = CONFIG.events[pop.event];
+    el.hidden = false;
+    el.innerHTML = `
+    <div class="popup-card event-pop over" role="status" style="--hue:${ev.tint}; --pc:${ev.tint}">
+      <span class="popup-icon">${EVENT_ICONS[pop.event] || ''}</span>
+      <div>
+        <p class="eyebrow">Event over</p>
+        <h2>${ev.title} is over</h2>
+        <p>${ev.wageFactor ? 'Wages are back to normal.' : 'Prices are back to normal.'}</p>
+        <button class="btn primary" data-action="closepopup">Got it</button>
+      </div>
+    </div>`;
+    return;
   }
   if (pop.kind === 'event') {
     const ev = CONFIG.events[pop.event];
@@ -1505,7 +1644,6 @@ function renderPopup() {
   }
   const b = CONFIG.buildings[pop.shop];
   const buyer = CONFIG.players[pop.buyer];
-  const you = !(pop.buyer === 1 && settings.vsComputer);
   const title = (pop.from === null ? `${playerName(pop.buyer)} bought the ${b.label}!` : `${playerName(pop.buyer)} bought out the ${b.label}!`);
   const lost = pop.from !== null ? `<p class="muted small">${playerName(pop.from)} loses it${pop.shop === 'miner' ? ', and their Crew leaves' : ''}.</p>` : '';
   el.hidden = false;
@@ -1513,7 +1651,7 @@ function renderPopup() {
     <div class="popup-card" role="status" style="--hue:${b.hue}; --pc:${buyer.color}">
       <span class="popup-icon">${icon(pop.shop)}</span>
       <div>
-        <p class="eyebrow" style="color:${buyer.color}">New ability${you ? '' : ' for the computer'}</p>
+        <p class="eyebrow" style="color:${buyer.color}">New ability · ${playerName(pop.buyer)}</p>
         <h2>${title}</h2>
         <p>${b.text}</p>
         ${lost}
@@ -1526,23 +1664,40 @@ function renderOverlay() {
   if (!state.over) {
     el.hidden = true;
     el.innerHTML = '';
+    el.dataset.key = '';
     return;
   }
   const { winner, reason } = state.over;
   const color = winner === null ? 'var(--ink)' : CONFIG.players[winner].color;
   const title = winner === null ? 'It’s a draw' : `${playerName(winner)} wins!`;
-  const wasOpen = !el.hidden;
+  const key = `${state.turnNo}|${winner}|${net.role}`;
+  if (el.dataset.key === key && !el.hidden) return;   // already showing
+  el.dataset.key = key;
+  // One column per player: name, a winner's ribbon, shops owned (as colour blocks) and cash.
+  const column = i => {
+    const owned = SHOPS.filter(k => owns(i, k));
+    return `<div class="score${winner === i ? ' won' : ''}" style="--pc:${CONFIG.players[i].color}">
+        ${winner === i ? '<span class="ribbon-won">Winner</span>' : ''}
+        <b class="score-name">${playerName(i)}</b>
+        <div class="score-line"><span>Shops</span><b>${owned.length}</b></div>
+        <div class="score-shops">${owned.map(k => `<span class="mini-shop" style="--hue:${CONFIG.buildings[k].hue}">${icon(k, `stroke="${inkOn(CONFIG.buildings[k].hue)}" stroke-width="2.6"`)}</span>`).join('') || '<span class="muted small">none</span>'}</div>
+        <div class="score-line"><span>Cash</span><b>$${state.players[i].cash.toLocaleString()}</b></div>
+      </div>`;
+  };
+  const buttons = net.role === 'guest'
+    ? `<p class="muted small">Waiting for ${playerName(0)} to start a rematch…</p><button class="btn" data-action="menu">Leave</button>`
+    : `<button class="btn primary" data-action="rematch">Play again</button><button class="btn" data-action="menu">Main menu</button>`;
   el.hidden = false;
   el.innerHTML = `
-    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="over-title">
-      <p class="eyebrow">GAME OVER · ROUND ${state.round}</p>
+    <div class="dialog over-card" role="dialog" aria-modal="true" aria-labelledby="over-title">
+      <p class="eyebrow">Game over · round ${state.round}</p>
       <h2 id="over-title" style="color:${color}">${title}</h2>
-      <p>${reason}</p>
-      <p class="muted small">Shops: ${playerName(0)} ${deedsOwned(0)} · ${playerName(1)} ${deedsOwned(1)}<br>
-        Cash: ${playerName(0)} $${state.players[0].cash.toLocaleString()} · ${playerName(1)} $${state.players[1].cash.toLocaleString()}</p>
-      <button class="btn primary" data-action="new">New game</button>
+      <p class="over-reason">${reason}</p>
+      <div class="scores">${column(0)}${column(1)}</div>
+      <div class="over-buttons">${buttons}</div>
     </div>`;
-  if (!wasOpen) el.querySelector('button').focus();
+  const first = el.querySelector('button');
+  if (first) first.focus();
 }
 
 // Size the tiles so the whole board fits the space left between the header and the
@@ -1570,10 +1725,11 @@ function fitBoard() {
 window.addEventListener('resize', fitBoard);
 
 function render() {
-  if (!isBotTurn()) nextMinerIfDone();
+  if (!isBotTurn() && net.role !== 'guest') nextMinerIfDone();
   // The right-hand column takes the colour of whoever's turn it is.
   const right = document.querySelector('.col-right');
   if (right) right.style.setProperty('--turn', state.over ? '#3A2719' : CONFIG.players[state.current].color);
+  renderEventBanner();
   renderPrices();
   renderPlayers();
   renderBoard();
@@ -1584,8 +1740,11 @@ function render() {
   renderMute();
   fitBoard();
   renderTutorial();
+  renderLobby();
   varyPaper();
 
+  // Online, the host sends the game (with this change's sounds and popups) to the guest.
+  sendState();
   // Play this action's sounds once, then clear its effects so they don't replay.
   state.fx.sounds.forEach(name => sound.play(name));
   state.fx = freshFx();
@@ -1606,20 +1765,6 @@ function renderMute() {
     btn.setAttribute('aria-label', sound.muted ? 'Sound off' : 'Sound on');
     btn.title = sound.muted ? 'Sound off' : 'Sound on';
     btn.innerHTML = sound.muted ? SPEAKER_OFF : SPEAKER_ON;
-  }
-  const opp = document.getElementById('opponent');
-  if (opp) {
-    opp.setAttribute('aria-pressed', String(settings.vsComputer));
-    opp.textContent = settings.vsComputer ? 'Player 2: computer' : 'Player 2: a person';
-  }
-  // Second-click confirmation for New game / End game.
-  const ng = document.getElementById('new-game');
-  const eg = document.getElementById('end-game');
-  if (ng) { ng.textContent = confirmFor.key === 'new' ? 'Sure? Click again' : 'New game'; ng.classList.toggle('danger', confirmFor.key === 'new'); }
-  if (eg) {
-    eg.textContent = confirmFor.key === 'endgame' ? 'Sure? Click again' : 'End game';
-    eg.classList.toggle('danger', confirmFor.key === 'endgame');
-    eg.disabled = !!state.over;
   }
 }
 
@@ -1655,19 +1800,23 @@ const TUTORIAL = [
   { at: () => '#players .player-card.active', title: 'Your camp',
     text: 'Your cash, shops and miners. The right-hand panel turns red or blue for whoever’s turn it is.' },
   { at: () => { const m = selectedMiner(); return `.tile[data-r="${m.r}"][data-c="${m.c}"]`; }, title: 'Your miner',
-    text: 'Each miner gets 3 actions a turn.' },
+    text: '3 actions a turn. When they’re used up, the turn passes on its own.' },
   { at: () => '.tile.t-move, .tile.t-dig', title: 'Walk and dig',
-    text: 'Boot: walk there. Pick: dig into unknown ground.' },
+    text: 'Click a marked tile: walk onto open ground, or dig into the unknown.' },
   { at: () => '#side .actions', title: 'Mine',
-    text: 'Stand on a vein and press Mine. Gold is worth most.' },
+    text: 'Stand on a vein and press Mine. Copper, silver, gold: gold pays most.' },
   { at: () => { const a = state.places.assay; return `.tile[data-r="${a.r}"][data-c="${a.c}"]`; }, title: 'Sell',
-    text: 'Bring ore to the Assay Office in the middle to sell it.' },
+    text: 'Sell your ore at the Assay Office in the middle. No dynamite there.' },
   { at: () => '#prices', title: 'Prices',
-    text: 'What one ore of each metal sells for. Selling lowers the price for both players; it recovers each round.' },
+    text: 'Selling lowers a price for both players. Events push prices up or down for a few rounds: a banner at the top shows them.' },
   { at: () => '#shop', title: 'Shops',
-    text: 'Walk onto a shop to buy its power. Own 4 at the start of your turn to win.' },
+    text: 'Walk onto a shop to buy it (). Own 4 at the start of your turn to win.' },
+  { at: () => '#shop [data-shop="dynamite"]', title: 'Dynamite',
+    text: 'Every 5th turn, blast rivals near you: they’re knocked back 1 to 3 tiles and drop their ore.' },
   { at: () => '#players .wages', title: 'Wages',
-    text: 'Wages are paid every round. Run out of cash and you lose.' },
+    text: 'Paid every round. Run out of cash and you lose.' },
+  { at: () => '#side .surrender-btn', title: 'Surrender',
+    text: 'Gives the game to your rival. That’s all: good luck!' },
 ];
 const tutorial = { step: -1, offer: false };
 try { tutorial.offer = !localStorage.getItem(TUTORIAL_KEY); } catch (e) { /* storage blocked: no offer */ }
@@ -1689,7 +1838,7 @@ function renderTutorial() {
     el.className = 'tutorial';
     document.body.appendChild(el);
   }
-  if (state.over || (!tutorial.offer && tutorial.step < 0)) { el.hidden = true; el.innerHTML = ''; el.dataset.key = ''; return; }
+  if (state.over || lobby.open || (!tutorial.offer && tutorial.step < 0)) { el.hidden = true; el.innerHTML = ''; el.dataset.key = ''; return; }
   el.hidden = false;
   if (tutorial.step >= 0) document.querySelectorAll(TUTORIAL[tutorial.step].at()).forEach(t => t.classList.add('tut-focus'));
   const key = String(tutorial.step);
@@ -1720,27 +1869,300 @@ function renderTutorial() {
     </div>`;
 }
 
-const ACTIONS = {
-  mine, sell, deed: buyDeed, pull: pullStake, blast: toggleBlast, select: selectMiner, end: endTurn,
-  closepopup: closePopup, new: askNewGame, endgame: askEndGame, mute: toggleMute, opponent: toggleOpponent,
-  tutorial: startTutorial, tutnext: nextTutorial, tutskip: skipTutorial,
+// ---------------------------------------------------------------- start screen
+
+// Shown when the page opens and from "New game": your name, and who you play against.
+const lobby = { open: true, mode: settings.vsComputer ? 'computer' : 'local', key: '', played: false };
+
+const openLobby = () => { lobby.open = true; lobby.key = ''; };
+const setLobbyMode = mode => {
+  if (!['computer', 'local', 'online'].includes(mode)) return;
+  if (mode !== 'online') leaveOnline();
+  lobby.mode = mode;
 };
-// Usable even during the computer's turn.
-const ALWAYS_ALLOWED = new Set(['new', 'endgame', 'mute', 'opponent', 'closepopup', 'tutorial', 'tutnext', 'tutskip']);
+const backToGame = () => { if (lobby.played) lobby.open = false; };
+
+// Start a game on this computer, against the computer or a second person.
+function startLocal() {
+  settings.vsComputer = lobby.mode === 'computer';
+  store('goldrush-vs', settings.vsComputer ? 'computer' : 'human');
+  store('calaveras-name', settings.name);
+  store('calaveras-name2', settings.name2);
+  lobby.open = false;
+  lobby.played = true;
+  newGame();
+}
+
+// After a game: the same players again. Online, only the host starts it.
+function rematch() {
+  if (net.role === 'guest') return;
+  newGame(state.names);
+}
+// After a game: back to the start screen (leaving any online game).
+function toMenu() {
+  leaveOnline();
+  openLobby();
+}
+
+function renderLobby() {
+  let el = document.getElementById('lobby');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'lobby';
+    el.className = 'overlay lobby';
+    document.body.appendChild(el);
+  }
+  if (!lobby.open) { el.hidden = true; el.innerHTML = ''; lobby.key = ''; return; }
+  // Rebuild only when something shown changes, so typing in a box is never interrupted.
+  const key = [lobby.mode, net.role, net.status, net.code, !!net.conn, lobby.played].join('|');
+  if (lobby.key === key) return;
+  lobby.key = key;
+  el.hidden = false;
+  const opt = (mode, label) =>
+    `<button class="btn seg${lobby.mode === mode ? ' on' : ''}" data-action="lobbymode" data-key="${mode}" aria-pressed="${lobby.mode === mode}">${label}</button>`;
+  let body = '';
+  if (lobby.mode === 'local') {
+    body = `<label class="field">Player 2’s name<input id="name-2" maxlength="16" autocomplete="off" value="${settings.name2}" placeholder="Player 2"></label>`;
+  } else if (lobby.mode === 'online') {
+    if (!net.role) {
+      body = `<div class="online-choice">
+          <button class="btn primary" data-action="host">Host a game</button>
+          <span class="muted small">or join one:</span>
+          <div class="join-row"><input id="join-code" maxlength="5" autocomplete="off" placeholder="CODE" value="${settings.joinCode}"><button class="btn" data-action="join">Join</button></div>
+        </div>`;
+    } else if (net.conn && lobby.played) {
+      body = `<p class="muted">Playing online against ${playerName(1 - net.seat)}.</p><button class="btn" data-action="leave">Leave the game</button>`;
+    } else if (net.role === 'host') {
+      body = net.code && net.status === 'waiting'
+        ? `<p class="code-label">Your game code</p><p class="code">${net.code}</p><p class="muted small">Send it to your friend. The game starts as soon as they join.</p>`
+        : `<p class="muted">Setting up…</p>`;
+      body += `<button class="btn" data-action="leave">Cancel</button>`;
+    } else {
+      body = `<p class="muted">${net.conn ? 'Connected. Waiting for the game…' : `Joining game ${net.code}…`}</p><button class="btn" data-action="leave">Cancel</button>`;
+    }
+  }
+  if (net.status && !['waiting', 'playing', ''].includes(net.status)) body += `<p class="net-error">${net.status}</p>`;
+  const start = lobby.mode === 'online' ? '' : `<button class="btn primary big" data-action="start">Start</button>`;
+  el.innerHTML = `
+    <div class="dialog lobby-card" role="dialog" aria-modal="true" aria-labelledby="lobby-title">
+      <h2 id="lobby-title" class="lobby-title">Calaveras County</h2>
+      <label class="field">Your name<input id="name-1" maxlength="16" autocomplete="off" value="${settings.name}" placeholder="Your name"></label>
+      <p class="field-label">Play against</p>
+      <div class="segs">${opt('computer', 'The computer')}${opt('local', 'A friend here')}${opt('online', 'A friend online')}</div>
+      <div class="lobby-body">${body}</div>
+      <div class="lobby-buttons">${start}${lobby.played && (!net.role || net.conn) ? '<button class="btn" data-action="back">Back to game</button>' : ''}</div>
+    </div>`;
+  const name = document.getElementById('name-1');
+  if (name && !settings.name) name.focus();   // first visit: ask for a name straight away
+}
+
+// Leave an online game (or stop hosting / joining) and stay on the start screen.
+function leaveGame() {
+  const wasPlaying = !!net.conn;
+  leaveOnline();
+  if (wasPlaying) lobby.played = false;   // that game can't be carried on alone
+  lobby.key = '';
+}
+
+// Typing in the start screen updates the settings straight away (cleaned as you type).
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'name-1') settings.name = cleanName(t.value);
+  else if (t.id === 'name-2') settings.name2 = cleanName(t.value);
+  else if (t.id === 'join-code') { t.value = t.value.toUpperCase().replace(/[^A-Z]/g, ''); settings.joinCode = t.value; }
+});
+
+// ---------------------------------------------------------------- online play
+
+// Two computers play peer to peer with PeerJS: its free public server only introduces
+// them, then they talk directly. The host's game is the real one: the guest sends its
+// clicks to the host, and the host sends the whole game back after every change.
+const PEERJS_URL = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+const CODE_PREFIX = 'calaveras-county-';
+// What a guest may ask the host to do (and only on the guest's own turn, except surrender).
+const GUEST_ACTIONS = new Set(['mine', 'sell', 'deed', 'pull', 'blast', 'push', 'select', 'end', 'surrender']);
+
+function loadPeer() {
+  if (window.Peer) return Promise.resolve(window.Peer);
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = PEERJS_URL;
+    s.onload = () => (window.Peer ? resolve(window.Peer) : reject(new Error('no Peer')));
+    s.onerror = () => reject(new Error('Could not reach the online service. Check your connection.'));
+    document.head.appendChild(s);
+  });
+}
+
+function makeCode() {
+  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';   // no I or O, easy to read out
+  return Array.from({ length: 5 }, () => letters[Math.floor(Math.random() * letters.length)]).join('');
+}
+
+function setNet(status) { net.status = status; render(); }
+
+function leaveOnline() {
+  const { conn, peer } = net;
+  Object.assign(net, { role: null, seat: 0, peer: null, conn: null, code: '', status: '', started: false });
+  try { if (conn) conn.close(); } catch (e) { /* already closed */ }
+  try { if (peer) peer.destroy(); } catch (e) { /* already gone */ }
+}
+
+async function hostGame() {
+  leaveOnline();
+  Object.assign(net, { role: 'host', seat: 0, code: makeCode(), status: '' });
+  render();
+  let Peer;
+  try { Peer = await loadPeer(); } catch (e) { setNet(e.message); return; }
+  if (net.role !== 'host') return;   // cancelled meanwhile
+  const peer = new Peer(CODE_PREFIX + net.code);
+  net.peer = peer;
+  peer.on('open', () => { if (net.peer === peer) setNet('waiting'); });
+  peer.on('connection', conn => {
+    if (net.peer !== peer || (net.conn && net.conn.open)) { conn.close(); return; }   // one opponent at a time
+    conn.on('open', () => { net.conn = conn; });
+    conn.on('data', d => onHostData(conn, d));
+    conn.on('close', () => onNetClosed(conn));
+  });
+  peer.on('error', err => {
+    if (net.peer !== peer) return;
+    if (err.type === 'unavailable-id') hostGame();   // that code is taken: pick another
+    else setNet('Online play isn’t working right now. Try again in a moment.');
+  });
+}
+
+async function joinGame() {
+  const code = (settings.joinCode || '').toUpperCase().replace(/[^A-Z]/g, '');
+  if (code.length !== 5) { net.status = 'Enter the 5-letter code from your friend.'; lobby.key = ''; render(); return; }
+  leaveOnline();
+  Object.assign(net, { role: 'guest', seat: 1, code, status: '' });
+  render();
+  let Peer;
+  try { Peer = await loadPeer(); } catch (e) { setNet(e.message); return; }
+  if (net.role !== 'guest') return;
+  const peer = new Peer();
+  net.peer = peer;
+  peer.on('open', () => {
+    if (net.peer !== peer) return;
+    const conn = peer.connect(CODE_PREFIX + code, { serialization: 'json', reliable: true });
+    conn.on('open', () => {
+      net.conn = conn;
+      conn.send({ t: 'hello', name: settings.name });
+      store('calaveras-name', settings.name);
+      render();
+    });
+    conn.on('data', onGuestData);
+    conn.on('close', () => onNetClosed(conn));
+  });
+  peer.on('error', err => {
+    if (net.peer !== peer) return;
+    setNet(err.type === 'peer-unavailable' ? `No game with the code ${code}. Check it and try again.` : 'Could not connect. Try again in a moment.');
+    net.role = null;
+  });
+}
+
+// The host hears from the guest: a hello (with their name), a click, or a surrender.
+function onHostData(conn, d) {
+  if (conn !== net.conn || !d || typeof d !== 'object') return;
+  if (d.t === 'hello') {
+    const guest = cleanName(d.name) || 'Player 2';
+    store('calaveras-name', settings.name);
+    settings.vsComputer = false;
+    lobby.open = false;
+    lobby.played = true;
+    net.status = 'playing';
+    if (!net.started || state.over) { net.started = true; newGame([settings.name || 'Player 1', guest]); }
+    else { state.names[1] = guest; render(); }   // the same friend coming back: carry on
+    return;
+  }
+  if (d.t === 'act' && GUEST_ACTIONS.has(d.a)) {
+    if (d.a === 'surrender') surrender(1);
+    else if (state.current === 1 && !state.over) ACTIONS[d.a](d.a === 'select' || d.a === 'push' ? String(Number(d.k) || 0) : undefined);
+    render();
+    return;
+  }
+  if (d.t === 'tile' && state.current === 1 && !state.over) {
+    const r = Number(d.r), c = Number(d.c), N = CONFIG.boardSize;
+    if (Number.isInteger(r) && Number.isInteger(c) && r >= 0 && c >= 0 && r < N && c < N) playTile(r, c);
+  }
+}
+
+// Text that came from the other computer must never hold markup.
+function plainText(value) {
+  if (typeof value === 'string') return !/[<>"&`]/.test(value);
+  if (Array.isArray(value)) return value.every(plainText);
+  if (value && typeof value === 'object') return Object.keys(value).every(k => plainText(k) && plainText(value[k]));
+  return true;
+}
+
+// The guest hears from the host: the whole game, after every change.
+function onGuestData(d) {
+  if (!d || d.t !== 'state' || !d.s || typeof d.s !== 'object' || !plainText(d.s)) return;
+  const known = p => p && ((p.kind === 'shop' && CONFIG.buildings[p.shop] && CONFIG.players[p.buyer])
+    || ((p.kind === 'event' || p.kind === 'eventEnd') && CONFIG.events[p.event]));
+  const popups = ((d.s.fx && Array.isArray(d.s.fx.popups)) ? d.s.fx.popups : []).filter(known);
+  Object.assign(state, d.s);
+  state.names = (state.names || []).map(cleanName);
+  if (!state.fx || typeof state.fx !== 'object') state.fx = freshFx();
+  state.fx.popups = [];
+  popups.forEach(p => showPopup(p, false));   // this screen shows them, and closes its own
+  lobby.open = false;
+  lobby.played = true;
+  render();
+}
+
+function onNetClosed(conn) {
+  if (conn !== net.conn) return;
+  net.conn = null;
+  if (net.role === 'guest') {
+    // The game lives on the host's computer: without it there is nothing to play.
+    leaveOnline();
+    lobby.mode = 'online';
+    lobby.played = false;
+    openLobby();
+    net.status = 'The connection to the host was lost.';
+  } else {
+    // The host keeps the game; the friend can join again with the same code.
+    net.status = 'waiting';
+    if (lobby.played) showPopup({ kind: 'net', title: 'Your friend left', text: `They can rejoin with the code ${net.code}.` }, false);
+  }
+  render();
+}
+
+// The host sends the game to the guest after every change (with this change's effects,
+// so the guest hears the same sounds and sees the same popups).
+function sendState() {
+  if (net.role !== 'host' || !net.conn || !net.conn.open) return;
+  try { net.conn.send({ t: 'state', s: state }); } catch (e) { /* the close handler deals with it */ }
+}
+
+const ACTIONS = {
+  mine, sell, deed: buyDeed, pull: pullStake, blast: toggleBlast, push: setPush, select: selectMiner, end: endTurn,
+  surrender: askSurrender, closepopup: closePopup, new: openLobby, mute: toggleMute,
+  tutorial: startTutorial, tutnext: nextTutorial, tutskip: skipTutorial,
+  lobbymode: setLobbyMode, start: startLocal, host: hostGame, join: joinGame, leave: leaveGame, back: backToGame,
+  rematch, menu: toMenu,
+};
+// Moves in the game: only on your own turn. Online, the guest's go to the host.
+const GAME_ACTIONS = new Set(['mine', 'sell', 'deed', 'pull', 'blast', 'push', 'select', 'end']);
 
 document.addEventListener('click', e => {
   const btn = e.target.closest('[data-action]');
-  if (!btn || btn.disabled || !ACTIONS[btn.dataset.action]) return;
-  if (isBotTurn() && !ALWAYS_ALLOWED.has(btn.dataset.action)) return;
-  ACTIONS[btn.dataset.action](btn.dataset.key);
+  const action = btn && btn.dataset.action;
+  if (!btn || btn.disabled || !ACTIONS[action]) return;
+  if (GAME_ACTIONS.has(action)) {
+    if (!myTurn()) return;
+    if (net.role === 'guest') { net.conn.send({ t: 'act', a: action, k: btn.dataset.key }); return; }
+  }
+  ACTIONS[action](btn.dataset.key);
   render();
 });
 
-// Escape cancels a blast.
+// Escape cancels a blast (Enter in the start screen's code box joins).
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && state.mode) {
-    state.mode = null;
-    render();
+  if (e.key === 'Enter' && e.target.id === 'join-code') { joinGame(); return; }
+  if (e.key === 'Escape' && state.mode && myTurn()) {
+    if (net.role === 'guest') net.conn.send({ t: 'act', a: 'blast' });
+    else { state.mode = null; render(); }
   }
 });
 
