@@ -70,3 +70,5 @@ All files are PNG (except the paper card, a JPG) and named exactly as below (low
   each one easy to tell apart at a glance (its sign or something in the window
   shows the upgrade). Leave the top edge fairly plain: the game draws the
   owner's red or blue flag and frame over the picture.
+- `title-sticker.png`: the GOLD RUSH title from the team's Canva design, cut out as a sticker: the gold wordmark with a border of the design's own gradient following the letters and a thin gold rim. Shown on the welcome screen.
+- `../fonts/GoldRush-Regular.ttf`: the Gold Rush display font, made from the same wordmark. Used for the big titles, cash and prices (it replaces Rye).

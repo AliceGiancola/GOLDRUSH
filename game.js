@@ -1806,6 +1806,7 @@ const CREDITS = [
   ['Pictures', '<i>Worlds Without End</i> icon pack (Compact edition)'],
   ['Sound effects', '<a href="https://shmank.itch.io/free-fantasy-strategy-sound-effects" target="_blank" rel="noopener"><i>Free Fantasy Strategy SFX</i></a> by Shmank; <a href="https://caseportman.itch.io/cute-cozy-ui-sfx-free-sample-pack" target="_blank" rel="noopener"><i>Cute &amp; Cozy UI SFX</i></a> by Case Portman Audio'],
   ['Music', '<a href="https://soopurkul.itch.io/minstrels-tales-the-barren-lands" target="_blank" rel="noopener"><i>Minstrel\'s Tales: The Barren Lands</i></a> by soopurkul'],
+  ['Title and font', 'The <i>Gold Rush</i> wordmark and font, made for this game'],
   ['Textures', 'Dark rich soil, muddy trail and mineral stone textures; old paper card'],
 ];
 function showCredits() {
@@ -2087,19 +2088,19 @@ function render() {
   scheduleAutoEnd();
 }
 
-const SPEAKER_BODY = '<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>';
-const SPEAKER_ON = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${SPEAKER_BODY}<path d="M16 9.5a4 4 0 0 1 0 5M18.5 7a7.5 7.5 0 0 1 0 10"/></svg>`;
-const SPEAKER_OFF = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${SPEAKER_BODY}<path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>`;
-
-function renderMute() {
-  const btn = document.getElementById('mute');
-  if (btn) {
-    btn.setAttribute('aria-pressed', String(sound.muted));
-    btn.setAttribute('aria-label', sound.muted ? 'Sound off' : 'Sound on');
-    btn.title = sound.muted ? 'Sound off' : 'Sound on';
-    btn.innerHTML = sound.muted ? SPEAKER_OFF : SPEAKER_ON;
-  }
+// The sound and music buttons share one look: the icon when on; faded, with a slash, when off.
+const SPEAKER_ICON = '<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9.5a4 4 0 0 1 0 5M18.5 7a7.5 7.5 0 0 1 0 10"/>';
+const NOTE_ICON = '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="16.5" cy="16" r="2.5" fill="currentColor"/>';
+const audioIcon = (body, on) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${on ? body : `<g opacity=".4">${body}</g><path d="M3.5 3.5l17 17"/>`}</svg>`;
+function renderAudioButton(id, what, on) {
+  const btn = document.getElementById(id);
+  if (!btn) return;
+  btn.setAttribute('aria-pressed', String(on));
+  btn.setAttribute('aria-label', `${what} ${on ? 'on' : 'off'}`);
+  btn.classList.toggle('audio-off', !on);
+  btn.innerHTML = audioIcon(what === 'Music' ? NOTE_ICON : SPEAKER_ICON, on);
 }
+function renderMute() { renderAudioButton('mute', 'Sound effects', !sound.muted); }
 
 function toggleMute() {
   sound.setMuted(!sound.muted);
@@ -2195,15 +2196,7 @@ const music = {
   music.start();
 }, { capture: true }));
 
-const NOTE_ON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="16.5" cy="16" r="2.5" fill="currentColor"/></svg>';
-const NOTE_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 18V6l10-2v12" opacity=".45"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor" opacity=".45"/><circle cx="16.5" cy="16" r="2.5" fill="currentColor" opacity=".45"/><path d="M3 3l18 18"/></svg>';
-function renderMusic() {
-  const btn = document.getElementById('music');
-  if (!btn) return;
-  btn.setAttribute('aria-pressed', String(music.on));
-  btn.setAttribute('aria-label', music.on ? 'Music on' : 'Music off');
-  btn.innerHTML = music.on ? NOTE_ON : NOTE_OFF;
-}
+function renderMusic() { renderAudioButton('music', 'Music', music.on); }
 const toggleMusic = () => music.toggle();
 
 // ---------------------------------------------------------------- input
@@ -2429,6 +2422,7 @@ function renderLobby() {
   const start = lobby.mode === 'online' ? '' : `<button class="btn primary big" data-action="start">Start</button>`;
   el.innerHTML = `
     <div class="dialog lobby-card" role="dialog" aria-modal="true" aria-labelledby="lobby-title">
+      <img class="lobby-sticker" src="art/title-sticker.png" alt="Gold Rush">
       <h2 id="lobby-title" class="lobby-title">Troves: 1849</h2>
       <p class="lobby-sub">A gold-rush race for 2 players</p>
       <label class="field">Your name<input id="name-1" maxlength="16" autocomplete="off" value="${settings.name}" placeholder="Your name"></label>

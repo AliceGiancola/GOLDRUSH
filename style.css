@@ -1,3 +1,6 @@
+/* The display font: Gold Rush, made from the team's GOLD RUSH wordmark (fonts/). */
+@font-face { font-family: "Gold Rush"; src: url("fonts/GoldRush-Regular.ttf") format("truetype"); font-display: swap; }
+
 /* Troves: 1849 - printed ephemera on a walnut table, with a lantern-lit mine for a board. */
 
 :root {
@@ -37,7 +40,7 @@
   /* Tile size follows the window so the whole game fits on one screen. */
   --n: 11;
   --tile: clamp(36px, min(calc((100vh - 185px) / var(--n) - 4px), calc((100vw - 720px) / var(--n))), 100px);
-  --display: 'Rye', Georgia, serif;
+  --display: 'Gold Rush', Georgia, serif;
   --label: 'IM Fell English SC', Georgia, serif;
   --body: 'Libre Caslon Text', Georgia, serif;
 
@@ -432,7 +435,7 @@ button { font-family: inherit; cursor: pointer; }
 .btn.small-btn { min-height: 32px; font-size: 14px; padding: 0 10px; }
 .btn.icon-btn { width: 40px; padding: 0; display: grid; place-items: center; }
 .btn.icon-btn svg { width: 22px; height: 22px; }
-.btn.small-btn[aria-pressed="true"] { opacity: .8; }
+.btn.icon-btn.audio-off { background: rgba(241, 227, 195, .55); }   /* sound or music off: the button looks switched off */
 .thinking { font-family: var(--label); font-size: 14px; color: var(--pc); }
 .thinking::after { content: '…'; display: inline-block; animation: dots 1.2s steps(4) infinite; width: 1.2em; text-align: left; overflow: hidden; vertical-align: bottom; }
 @keyframes dots { from { width: 0; } to { width: 1.2em; } }
@@ -707,6 +710,8 @@ button { font-family: inherit; cursor: pointer; }
 .lobby { z-index: 110; }
 .lobby-card { width: min(480px, 100%); gap: 10px; text-align: left; }
 .lobby-title { text-align: center; color: #B0381F; margin-bottom: 0; }
+/* The GOLD RUSH sticker, stuck on slightly askew over the top of the welcome card. */
+.lobby-sticker { display: block; width: 104%; max-height: 22vh; object-fit: contain; margin: -64px -2% -6px; transform: rotate(-2.5deg); filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .45)); pointer-events: none; }
 .lobby-sub { text-align: center; margin: 0 0 10px; color: var(--ink-soft); font-style: italic; }
 .field { display: flex; flex-direction: column; gap: 4px; font-family: var(--label); font-size: 16px; }
 .field-label { font-family: var(--label); font-size: 16px; margin-top: 4px !important; }
