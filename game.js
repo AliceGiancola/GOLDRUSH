@@ -106,7 +106,7 @@ const state = {
 };
 
 // Online play: who this screen is, and the connection to the other computer.
-const net = { role: null, seat: 0, clients: [], conn: null, code: '', gid: '', status: '', note: '', started: false };
+const net = { role: null, seat: 0, bus: null, conn: null, code: '', id: '', hostId: '', status: '', note: '', started: false, pinger: null, heard: 0, lastState: 0, sendTimer: null, pendingFx: null };
 
 // Effects collected by the rules and played once by render().
 function freshFx() {
@@ -1958,7 +1958,7 @@ function renderLobby() {
   }
   if (!lobby.open) { el.hidden = true; el.innerHTML = ''; lobby.key = ''; return; }
   // Rebuild only when something shown changes, so typing in a box is never interrupted.
-  const key = [lobby.mode, net.role, net.status, net.note, net.code, !!net.conn, lobby.played].join('|');
+  const key = [lobby.mode, net.role, net.status, net.note, net.code, !!net.conn, lobby.played, readyLinks(net.bus)].join('|');
   if (lobby.key === key) return;
   lobby.key = key;
   el.hidden = false;
@@ -1978,11 +1978,11 @@ function renderLobby() {
       body = `<p class="muted">Playing online against ${playerName(1 - net.seat)}.</p><button class="btn" data-action="leave">Leave the game</button>`;
     } else if (net.role === 'host') {
       body = net.code && net.status === 'waiting'
-        ? `<p class="code-label">Your game code</p><p class="code">${net.code}</p><p class="muted small">Send it to your friend. The game starts as soon as they join.</p>`
+        ? `<p class="code-label">Your game code</p><p class="code">${net.code}</p><p class="muted small">Send it to your friend, and keep this screen open: the game starts as soon as they join.</p><p class="muted small relays">Online via ${readyLinks(net.bus)} relay${readyLinks(net.bus) === 1 ? '' : 's'}</p>`
         : `<p class="muted">Setting up…</p>`;
       body += `<button class="btn" data-action="leave">Cancel</button>`;
     } else {
-      body = `<p class="muted">${net.conn ? 'Connected. Waiting for the game…' : net.note || `Joining game ${net.code}…`}</p><button class="btn" data-action="leave">Cancel</button>`;
+      body = `<p class="muted">${net.conn ? 'Connected. Waiting for the game…' : net.note || `Joining game ${net.code}…`}</p>${net.bus ? `<p class="muted small relays">${readyLinks(net.bus)} relay${readyLinks(net.bus) === 1 ? '' : 's'} connected</p>` : ''}<button class="btn" data-action="leave">Cancel</button>`;
     }
   }
   if (net.status && !['waiting', 'playing', ''].includes(net.status)) body += `<p class="net-error">${net.status}</p>`;
@@ -2008,6 +2008,9 @@ function leaveGame() {
   lobby.key = '';
 }
 
+// While connecting, keep the start screen's relay count up to date.
+setInterval(() => { if (lobby.open && net.role) renderLobby(); }, 1000);
+
 // Typing in the start screen updates the settings straight away (cleaned as you type).
 document.addEventListener('input', e => {
   const t = e.target;
@@ -2018,32 +2021,47 @@ document.addEventListener('input', e => {
 
 // ---------------------------------------------------------------- online play
 
-// Two computers play through free public message relays (MQTT brokers). They are reached
-// over an ordinary secure web connection, so this works on nearly any network and needs
-// no account. Each game talks on its own channel, named after its code:
-//   <code>/here         the host is there (kept by the relay; cleared when the host goes)
-//   <code>/host         the guest's messages to the host
-//   <code>/guest/<id>   the host's messages to that guest
-// The host's game is the real one: the guest sends its clicks to the host, and the host
-// sends the whole game back after every change.
+// Two computers play through free public message relays: no account, and they are reached
+// over ordinary secure web connections, so almost any network works. Every message goes
+// out on every relay this computer can reach (MQTT brokers and Nostr relays), and copies
+// that arrive twice are dropped, so the two players only need one relay in common.
+// Each game talks on its own channels, named after its code: one for messages to the host,
+// one for messages to the guest. The host's game is the real one: the guest sends its
+// clicks to the host, and the host sends the whole game back after every change.
 const MQTT_URL = 'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';
-// The host listens on every relay it can reach; the guest uses whichever finds the host first.
-const BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081'];
-const TOPIC = 'troves-1849/v1/';
-const JOIN_TIMEOUT = 10000;   // ms to look for the host before saying there's no such game
+const NOSTR_URL = 'https://unpkg.com/nostr-tools@2.7.2/lib/nostr.bundle.js';
+const RELAYS = window.TROVES_RELAYS || {
+  mqtt: ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'],
+  nostr: ['wss://nos.lol', 'wss://relay.primal.net', 'wss://relay.snort.social', 'wss://nostr.mom',
+    'wss://offchain.pub', 'wss://relay.nostr.net', 'wss://relay.damus.io'],
+};
+const NOSTR_KIND = 25913;      // a short-lived message: Nostr relays pass it on without keeping it
+const TOPIC = 'troves-1849/v2/';
+const JOIN_TIMEOUT = 15000;    // ms the guest keeps knocking before saying there's no such game
+const KNOCK_EVERY = 1500;
+const PING_EVERY = 5000;       // both sides say "still here" this often...
+const SILENCE = 30000;         // ...and give up on the other after this long without a word
+const RETRY_EVERY = 4000;      // dropped relays are reconnected this often
 const NO_SERVICE = 'Couldn’t reach the online service. Check your internet connection and try again.';
 // What a guest may ask the host to do (and only on the guest's own turn, except surrender).
 const GUEST_ACTIONS = new Set(['mine', 'sell', 'deed', 'pull', 'blast', 'push', 'select', 'end', 'surrender']);
 
-function loadMqtt() {
-  if (window.mqtt) return Promise.resolve(window.mqtt);
+function loadScript(src, ready) {
+  if (ready()) return Promise.resolve();
   return new Promise((resolve, reject) => {
     const s = document.createElement('script');
-    s.src = MQTT_URL;
-    s.onload = () => (window.mqtt ? resolve(window.mqtt) : reject(new Error(NO_SERVICE)));
+    s.src = src;
+    s.onload = () => (ready() ? resolve() : reject(new Error(NO_SERVICE)));
     s.onerror = () => reject(new Error(NO_SERVICE));
     document.head.appendChild(s);
   });
+}
+async function loadRelays() {
+  await Promise.allSettled([
+    RELAYS.mqtt.length ? loadScript(MQTT_URL, () => window.mqtt) : null,
+    RELAYS.nostr.length ? loadScript(NOSTR_URL, () => window.NostrTools) : null,
+  ]);
+  if (!window.mqtt && !window.NostrTools) throw new Error(NO_SERVICE);
 }
 
 function makeCode() {
@@ -2051,92 +2069,173 @@ function makeCode() {
   return Array.from({ length: 5 }, () => letters[Math.floor(Math.random() * letters.length)]).join('');
 }
 const makeId = () => Math.random().toString(36).slice(2, 12).padEnd(10, '0');
-const channel = (code, part) => TOPIC + code + '/' + part;
+const nowSecs = () => Math.floor(Date.now() / 1000);
 
 function setNet(status) { net.status = status; render(); }
 
-// One relay connection. `will` is what the relay announces if this computer vanishes.
-function connectBroker(url, will) {
-  return new Promise((resolve, reject) => {
-    let done = false;
-    const client = window.mqtt.connect(url, { keepalive: 15, reconnectPeriod: 0, connectTimeout: 6000, clean: true, will });
-    const fail = () => {
-      if (done) return;
-      done = true;
-      try { client.end(true); } catch (e) { /* already closed */ }
-      reject(new Error(NO_SERVICE));
-    };
-    client.once('connect', () => { if (done) return; done = true; resolve(client); });
-    client.once('error', fail);
-    setTimeout(fail, 7000);
-  });
+// ---- the relay bus: one message, sent on every relay; duplicates dropped on arrival
+
+function openBus(code, listen, id, onMessage) {
+  const bus = { code, listen, id, links: [], seq: 0, seen: new Set(), closed: false, timer: null };
+  bus.sk = window.NostrTools ? window.NostrTools.generateSecretKey() : null;
+  const deliver = text => {
+    if (bus.closed) return;
+    let d;
+    try { d = JSON.parse(text); } catch (e) { return; }
+    if (!d || typeof d !== 'object' || typeof d.from !== 'string' || d.from === id || !Number.isInteger(d.seq)) return;
+    const key = d.from + ':' + d.seq;
+    if (bus.seen.has(key)) return;
+    bus.seen.add(key);
+    if (bus.seen.size > 4000) bus.seen = new Set([...bus.seen].slice(-1000));
+    onMessage(d);
+  };
+  const connectAll = () => {
+    if (window.mqtt) RELAYS.mqtt.forEach(url => connectMqtt(bus, url, deliver));
+    if (window.NostrTools) RELAYS.nostr.forEach(url => connectNostr(bus, url, deliver));
+  };
+  connectAll();
+  bus.timer = setInterval(() => { if (!bus.closed) connectAll(); }, RETRY_EVERY);
+  return bus;
+}
+const readyLinks = bus => (bus ? bus.links.filter(l => l.ready).length : 0);
+
+function addLink(bus, url) {
+  if (bus.closed || bus.links.some(l => l.url === url)) return null;
+  const link = { url, ready: false, send() {}, close() {} };
+  bus.links.push(link);
+  link.drop = () => { link.ready = false; bus.links = bus.links.filter(l => l !== link); };
+  return link;
 }
 
-// A link to the other player over one relay: send() posts a message to their channel.
-function relayLink(client, to, from) {
-  return {
-    open: true, client, from,
-    send(d) {
-      if (!this.open) throw new Error('closed');
-      client.publish(to, JSON.stringify({ ...d, from }), { qos: 1 });
-    },
-    close() { this.open = false; },
+function connectMqtt(bus, url, deliver) {
+  const link = addLink(bus, url);
+  if (!link) return;
+  const topic = part => TOPIC + bus.code + '/' + part;
+  let client;
+  try { client = window.mqtt.connect(url, { keepalive: 20, reconnectPeriod: 0, connectTimeout: 7000, clean: true }); } catch (e) { link.drop(); return; }
+  client.on('connect', () => client.subscribe(topic(bus.listen), { qos: 0 }, () => { link.ready = true; }));
+  client.on('message', (t, payload) => deliver(String(payload)));
+  client.on('close', link.drop);
+  client.on('error', () => { try { client.end(true); } catch (e) { /* closed */ } });
+  link.send = (to, text) => client.publish(topic(to), text, { qos: 0 });
+  link.close = () => { try { client.end(true); } catch (e) { /* closed */ } link.drop(); };
+}
+
+function connectNostr(bus, url, deliver) {
+  const link = addLink(bus, url);
+  if (!link) return;
+  const tag = part => 'troves-1849-v2-' + bus.code + '-' + part;
+  let ws;
+  try { ws = new WebSocket(url); } catch (e) { link.drop(); return; }
+  ws.onopen = () => {
+    ws.send(JSON.stringify(['REQ', 'game', { kinds: [NOSTR_KIND], '#t': [tag(bus.listen)], since: nowSecs() - 30 }]));
+    link.ready = true;
   };
+  ws.onmessage = m => {
+    let d;
+    try { d = JSON.parse(m.data); } catch (e) { return; }
+    if (Array.isArray(d) && d[0] === 'EVENT' && d[2] && typeof d[2].content === 'string') deliver(d[2].content);
+  };
+  ws.onclose = link.drop;
+  ws.onerror = () => { try { ws.close(); } catch (e) { /* closed */ } };
+  setTimeout(() => { if (!link.ready) { try { ws.close(); } catch (e) { /* closed */ } link.drop(); } }, 8000);
+  link.send = (to, text, event) => ws.send(JSON.stringify(['EVENT', event(to)]));
+  link.close = () => { try { ws.close(); } catch (e) { /* closed */ } link.drop(); };
+}
+
+// Sends one message (to the host's or the guest's channel) on every relay that is up.
+function busSend(bus, to, d) {
+  if (!bus || bus.closed) return;
+  const text = JSON.stringify({ ...d, from: bus.id, seq: ++bus.seq });
+  const events = {};
+  const event = channel => events[channel] || (events[channel] = window.NostrTools.finalizeEvent({
+    kind: NOSTR_KIND, created_at: nowSecs(), tags: [['t', 'troves-1849-v2-' + bus.code + '-' + channel]], content: text,
+  }, bus.sk));
+  for (const link of bus.links) {
+    if (!link.ready) continue;
+    try { link.send(to, text, event); } catch (e) { /* that relay is going; the others carry it */ }
+  }
+}
+
+function closeBus(bus) {
+  if (!bus || bus.closed) return;
+  bus.closed = true;
+  clearInterval(bus.timer);
+  bus.links.slice().forEach(l => l.close());
+}
+
+// The other player, as seen from here: send() posts to their channel, addressed to them.
+function peerLink(bus, channel, peer) {
+  return { open: true, peer, send(d) { busSend(bus, channel, { ...d, to: peer }); }, close() { this.open = false; } };
 }
 
 function leaveOnline() {
-  const { conn, clients = [], role, code, gid } = net;
-  Object.assign(net, { role: null, seat: 0, clients: [], conn: null, code: '', gid: '', status: '', note: '', started: false });
-  if (conn) conn.close();
-  for (const client of clients) {
-    try {
-      // Say goodbye properly, so the other side knows at once.
-      if (role === 'host') client.publish(channel(code, 'here'), '', { retain: true, qos: 1 });
-      else if (role === 'guest') client.publish(channel(code, 'host'), JSON.stringify({ t: 'bye', from: gid }), { qos: 1 });
-      client.end(false);
-    } catch (e) { /* already closed */ }
-  }
+  const { bus, conn, role } = net;
+  if (bus && conn && conn.open) conn.send({ t: 'bye' });   // say goodbye, so the other side knows at once
+  if (bus) setTimeout(() => closeBus(bus), 600);
+  clearInterval(net.pinger);
+  clearTimeout(net.sendTimer);
+  Object.assign(net, { role: null, seat: 0, bus: null, conn: null, code: '', id: '', hostId: '', status: '', note: '',
+    started: false, pinger: null, heard: 0, lastState: 0, sendTimer: null, pendingFx: null });
+  return role;
 }
+
+// Both sides: "still here" every few seconds, and notice when the other side goes quiet.
+// A phone that was asleep gets a fresh start rather than being thrown out on waking.
+function startPinger() {
+  clearInterval(net.pinger);
+  let lastTick = Date.now();
+  net.heard = Date.now();
+  net.pinger = setInterval(() => {
+    const now = Date.now();
+    if (now - lastTick > PING_EVERY * 2) { net.heard = now; wokeUp(); }   // this page was asleep
+    lastTick = now;
+    if (net.conn && net.conn.open) {
+      net.conn.send({ t: 'ping' });
+      if (now - net.heard > SILENCE) onNetClosed(net.conn);
+    }
+  }, PING_EVERY);
+}
+function wokeUp() {
+  if (!net.role) return;
+  net.heard = Date.now();
+  if (net.role === 'guest' && net.conn) net.conn.send({ t: 'hello', name: settings.name });   // "send me the game again"
+  if (net.role === 'host') sendState(true);
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wokeUp(); });
 
 async function hostGame() {
   leaveOnline();
-  const code = makeCode();
-  Object.assign(net, { role: 'host', seat: 0, code, status: '', clients: [] });
+  const code = makeCode(), id = makeId();
+  Object.assign(net, { role: 'host', seat: 0, code, id, status: '' });
   render();
-  try { await loadMqtt(); } catch (e) { setNet(e.message); return; }
-  if (net.code !== code) return;   // cancelled meanwhile
-  const here = channel(code, 'here');
-  let left = BROKERS.length;
-  for (const url of BROKERS) {
-    connectBroker(url, { topic: here, payload: '', retain: true, qos: 1 }).then(client => {
-      if (net.code !== code || net.role !== 'host') { client.end(true); return; }
-      net.clients.push(client);
-      client.on('message', (topic, payload) => onHostMessage(client, String(payload)));
-      client.on('close', () => onRelayClosed(client));
-      client.subscribe(channel(code, 'host'), { qos: 1 }, () => {
-        client.publish(here, JSON.stringify({ t: 'here' }), { retain: true, qos: 1 });
-        if (net.code === code && !net.status) setNet('waiting');
-      });
-    }, () => {
-      if (--left === 0 && net.code === code && !net.clients.length) { leaveOnline(); setNet(NO_SERVICE); }
-    });
-  }
+  try { await loadRelays(); } catch (e) { leaveOnline(); setNet(e.message); return; }
+  if (net.id !== id) return;   // cancelled meanwhile
+  net.bus = openBus(code, 'host', id, onHostMessage);
+  startPinger();
+  const t0 = Date.now();
+  const ready = () => {
+    if (net.id !== id) return;
+    if (readyLinks(net.bus)) { if (!net.status) setNet('waiting'); return; }
+    if (Date.now() - t0 > 10000) { leaveOnline(); setNet(NO_SERVICE); return; }
+    setTimeout(ready, 250);
+  };
+  ready();
 }
 
-// The host hears from a guest, on any of its relays.
-function onHostMessage(client, text) {
-  let d;
-  try { d = JSON.parse(text); } catch (e) { return; }
-  if (!d || typeof d !== 'object' || typeof d.from !== 'string' || !/^[a-z0-9]{6,20}$/.test(d.from)) return;
-  if (d.t === 'hello' && !(net.conn && net.conn.open && net.conn.from !== d.from)) {
-    // A new guest (or the same one again): talk to them over the relay they came in on.
-    if (!net.conn || net.conn.from !== d.from || net.conn.client !== client) {
-      net.conn = relayLink(client, channel(net.code, 'guest/' + d.from), d.from);
-    }
+// The host hears from a guest.
+function onHostMessage(d) {
+  if (!/^[a-z0-9]{6,20}$/.test(d.from)) return;
+  const busy = net.conn && net.conn.open && net.conn.peer !== d.from;
+  if (d.t === 'hello') {
+    if (busy) { busSend(net.bus, 'guest', { t: 'full', to: d.from }); return; }   // two players already
+    if (!net.conn || net.conn.peer !== d.from) net.conn = peerLink(net.bus, 'guest', d.from);
     net.conn.open = true;
   }
-  if (!net.conn || net.conn.from !== d.from) return;   // someone else is already playing
-  if (d.t === 'bye') { if (net.conn.client === client) { net.conn.close(); onNetClosed(net.conn); } return; }
+  if (!net.conn || net.conn.peer !== d.from) return;
+  net.heard = Date.now();
+  if (d.t === 'ping') return;
+  if (d.t === 'bye') { onNetClosed(net.conn); return; }
   onHostData(net.conn, d);
 }
 
@@ -2144,65 +2243,55 @@ async function joinGame() {
   const code = (settings.joinCode || '').toUpperCase().replace(/[^A-Z]/g, '');
   if (code.length !== 5) { net.status = 'Enter the 5-letter code from your friend.'; lobby.key = ''; render(); return; }
   leaveOnline();
-  const gid = makeId();
-  Object.assign(net, { role: 'guest', seat: 1, code, gid, status: '', note: 'Connecting…', clients: [] });
+  const id = makeId();
+  Object.assign(net, { role: 'guest', seat: 1, code, id, status: '', note: 'Connecting…' });
   render();
-  try { await loadMqtt(); } catch (e) { leaveOnline(); setNet(e.message); return; }
-  if (net.gid !== gid) return;
-  const here = channel(code, 'here'), mine = channel(code, 'guest/' + gid), toHost = channel(code, 'host');
-  let left = BROKERS.length, found = null;
-  const giveUp = setTimeout(() => {
-    if (net.gid !== gid || found) return;
-    const reached = net.clients.length;
-    leaveOnline();
-    lobby.key = '';
-    setNet(reached ? `No game with the code ${code}. Check it and try again.` : NO_SERVICE);
-  }, JOIN_TIMEOUT);
-  for (const url of BROKERS) {
-    connectBroker(url, { topic: toHost, payload: JSON.stringify({ t: 'bye', from: gid }), qos: 1, retain: false }).then(client => {
-      if (net.gid !== gid || found) { client.end(false); return; }
-      net.clients.push(client);
-      if (net.note === 'Connecting…') { net.note = 'Looking for the game…'; lobby.key = ''; render(); }
-      client.on('close', () => onRelayClosed(client));
-      client.on('message', (topic, payload) => {
-        if (net.gid !== gid) return;
-        const text = String(payload);
-        if (topic === here) {
-          if (!text) { if (found === client && net.conn) onNetClosed(net.conn); return; }   // the host left
-          if (found) return;
-          // The host is on this relay: use it, and let the others go.
-          found = client;
-          clearTimeout(giveUp);
-          net.clients.filter(c => c !== client).forEach(c => { try { c.end(false); } catch (e) { /* fine */ } });
-          net.clients = [client];
-          net.note = '';
-          net.conn = relayLink(client, toHost, gid);
-          net.conn.send({ t: 'hello', name: settings.name });
-          sound.play('join');
-          store('calaveras-name', settings.name);
-          lobby.key = '';
-          render();
-          return;
-        }
-        if (topic === mine && found === client) {
-          let d;
-          try { d = JSON.parse(text); } catch (e) { return; }
-          onGuestData(d);
-        }
-      });
-      // Listen on our own channel first, so nothing the host sends is missed.
-      client.subscribe(mine, { qos: 1 }, () => client.subscribe(here, { qos: 1 }));
-    }, () => {
-      if (--left === 0 && net.gid === gid && !net.clients.length) { clearTimeout(giveUp); leaveOnline(); lobby.key = ''; setNet(NO_SERVICE); }
-    });
-  }
+  try { await loadRelays(); } catch (e) { leaveOnline(); setNet(e.message); return; }
+  if (net.id !== id) return;
+  net.bus = openBus(code, 'guest', id, onGuestMessage);
+  const t0 = Date.now();
+  // Knock until the host answers (it answers with the game).
+  const knock = () => {
+    if (net.id !== id || net.hostId) return;
+    const up = readyLinks(net.bus);
+    if (up) {
+      const note = 'Looking for the game…';
+      if (net.note !== note) { net.note = note; lobby.key = ''; render(); }
+      busSend(net.bus, 'host', { t: 'hello', name: settings.name });
+    }
+    if (Date.now() - t0 > JOIN_TIMEOUT) {
+      leaveOnline();
+      lobby.key = '';
+      setNet(up ? `No game with the code ${code}. Check the code, and that your friend still has the game open on their screen.` : NO_SERVICE);
+      return;
+    }
+    setTimeout(knock, up ? KNOCK_EVERY : 250);   // quick checks until a relay is up
+  };
+  knock();
 }
 
-// A relay connection dropped.
-function onRelayClosed(client) {
-  if (!net.clients || !net.clients.includes(client)) return;
-  net.clients = net.clients.filter(c => c !== client);
-  if (net.conn && net.conn.client === client) { net.conn.close(); onNetClosed(net.conn); }
+// The guest hears from the host.
+function onGuestMessage(d) {
+  if (d.to !== net.id) return;
+  if (d.t === 'full' && !net.hostId) { leaveOnline(); lobby.key = ''; setNet('That game already has two players.'); return; }
+  if (!net.hostId) {
+    // The host answered: from now on, talk only to it.
+    net.hostId = d.from;
+    net.conn = peerLink(net.bus, 'host', d.from);
+    startPinger();
+    sound.play('join');
+    store('calaveras-name', settings.name);
+    net.note = '';
+    lobby.key = '';
+  }
+  if (d.from !== net.hostId) return;
+  net.heard = Date.now();
+  if (d.t === 'bye') { onNetClosed(net.conn); return; }
+  if (d.t === 'state') {
+    if (d.seq <= net.lastState) return;   // an older copy that arrived late
+    net.lastState = d.seq;
+    onGuestData(d);
+  }
 }
 
 // The host hears from the guest: a hello (with their name), a click, or a surrender.
@@ -2216,7 +2305,7 @@ function onHostData(conn, d) {
     lobby.open = false;
     lobby.played = true;
     net.status = 'playing';
-    if (!net.started || state.over) { net.started = true; newGame([settings.name || 'Player 1', guest]); }
+    if (!net.started) { net.started = true; newGame([settings.name || 'Player 1', guest]); }
     else { state.names[1] = guest; render(); }   // the same friend coming back: carry on
     return;
   }
@@ -2276,9 +2365,28 @@ function onNetClosed(conn) {
 
 // The host sends the game to the guest after every change (with this change's effects,
 // so the guest hears the same sounds and sees the same popups).
-function sendState() {
+// Changes that come in a quick burst go out as one message (with all their sounds and
+// popups), so the relays aren't flooded. `again` resends the game as it is now.
+function sendState(again = false) {
   if (net.role !== 'host' || !net.conn || !net.conn.open) return;
-  try { net.conn.send({ t: 'state', s: state }); } catch (e) { /* the close handler deals with it */ }
+  const p = net.pendingFx || (net.pendingFx = freshFx());
+  const fx = again ? freshFx() : state.fx;
+  p.sounds.push(...fx.sounds);
+  p.popups.push(...fx.popups);
+  p.floats.push(...fx.floats);
+  Object.assign(p.tiles, fx.tiles);
+  p.shake = p.shake || fx.shake;
+  if (fx.cash) p.cash = fx.cash;
+  if (net.sendTimer) return;
+  net.sendTimer = setTimeout(() => {
+    net.sendTimer = null;
+    const merged = net.pendingFx;
+    net.pendingFx = null;
+    if (!net.conn || !net.conn.open) return;
+    const s = JSON.parse(JSON.stringify(state));
+    s.fx = merged;
+    net.conn.send({ t: 'state', s });
+  }, 80);
 }
 
 const ACTIONS = {

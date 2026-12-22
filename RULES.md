@@ -123,7 +123,7 @@ Names are remembered for next time. **New game** at the top of the screen opens 
 - One player clicks **Host a game** and gets a **5-letter code**. The other enters it and clicks **Join**. The game starts as soon as they connect. The host plays Red and goes first.
 - Each player can only act on their own turn. The player cards read **Your turn** and **Their turn**.
 - If your friend's connection drops, the game waits: they can join again with the same code and carry on.
-- The two computers talk through free public message relays over an ordinary secure web connection, so no account is needed and almost any network works. Both need an internet connection. If the relays can't be reached, the start screen says so.
+- The two computers talk through free public message relays over ordinary secure web connections, so no account is needed and almost any network works. Both need an internet connection. The host should keep the game open until the friend has joined. If a phone goes to sleep mid-game it catches up when it wakes; after 30 seconds without a word, the other player is treated as gone (the host keeps the game, and the friend can rejoin with the same code).
 
 ## Computer opponent
 

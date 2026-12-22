@@ -12,7 +12,7 @@ The start screen asks for your name and who you play against:
 
 - **The computer.**
 - **A friend here:** two people share one screen.
-- **A friend online:** one player clicks **Host a game** and reads out the 5-letter code; the other enters it and clicks **Join**. The two browsers talk through free public MQTT message relays (HiveMQ, EMQX and Mosquitto) over an ordinary secure web connection, so it works on almost any network with no account; both need internet access. Anyone who knew a game's code could watch its moves, so don't put anything private in your name. This works from the GitHub Pages site and from a local copy of `index.html`.
+- **A friend online:** one player clicks **Host a game** and reads out the 5-letter code; the other enters it and clicks **Join**. The two browsers talk through free public message relays (two MQTT brokers and several Nostr relays), over ordinary secure web connections, so it works on almost any network with no account; both need internet access. Every message goes out on every relay, so the two players only need one relay in common. Anyone who knew a game's code could watch its moves, so don't put anything private in your name. This works from the GitHub Pages site and from a local copy of `index.html`.
 
 ## Publishing
 
