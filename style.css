@@ -1,7 +1,7 @@
 /* The display font: Gold Rush, made from the team's GOLD RUSH wordmark (fonts/). */
 @font-face { font-family: "Gold Rush"; src: url("fonts/GoldRush-Regular.ttf") format("truetype"); font-display: swap; }
 
-/* Troves: 1849 - printed ephemera on a walnut table, with a lantern-lit mine for a board. */
+/* Gold Rush - printed ephemera on a walnut table, with a lantern-lit mine for a board. */
 
 :root {
   /* table and paper */
@@ -852,3 +852,6 @@ button { font-family: inherit; cursor: pointer; }
 .credits dd { margin: 0; }
 @media (max-width: 960px) { .credits { font-size: 12px; gap: 3px 8px; } .credits dt { font-size: 10px; } }
 .credits a { color: inherit; text-decoration-color: rgba(58, 39, 25, .45); text-underline-offset: 2px; }
+
+/* Read by screen readers, not shown (the welcome card's title is the Gold Rush sticker). */
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

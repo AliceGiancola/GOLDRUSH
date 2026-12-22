@@ -1,4 +1,4 @@
-# Artwork for Troves: 1849
+# Artwork for Gold Rush
 
 Put picture files in this folder and the game uses them on its own. A file that
 is missing keeps the game's built-in drawing, so you can add them one at a time.
@@ -49,7 +49,7 @@ All files are PNG (except the paper card, a JPG) and named exactly as below (low
 
 ## Notes for the artist
 
-- **Style:** match the reference pictures. They are 1849 printed ephemera:
+- **Style:** match the reference pictures. They are mid-1800s printed ephemera:
   hand-engraved and woodcut-style line work, cross-hatching for shade, a
   slightly uneven hand-inked line, and muted hand-tinted colour on aged paper.
   Not clean vector or computer-drawn line art.
@@ -65,10 +65,10 @@ All files are PNG (except the paper card, a JPG) and named exactly as below (low
 - Keep the feet at the bottom edge of the picture: the figure stands in the
   lower-right corner of the tile.
 - Square tiles are cropped to fit if they are not exactly square.
-- **Shops** are drawn by the game as plain blocks of colour on the dirt, from the palette in the GR2 folder: Pick Forest #25533F, Mine Cart Limeade #C9D763, Dynamite vibrant red #E3262E, Prospector's Lamp Lemon Curd #FADD8B, Extra Miner Bubblegum #E9B0C8, Extra Action Periwinkle #A0B3F5. Shop pictures, if you add them, should keep those colours so players can tell them apart.
+- **Shops** are drawn by the game as plain blocks of colour on the dirt, from the palette in the GR2 folder: Pick Forest #25533F, Mine Cart Limeade #C9D763, Dynamite dark red #8B1E1E, Prospector's Lamp Lemon Curd #FADD8B, Extra Miner Bubblegum #E9B0C8, Extra Action Periwinkle #A0B3F5. Shop pictures, if you add them, should keep those colours so players can tell them apart.
 - **Buildings** (the Assay Office and the shops) are frontier false-front shops, seen from the front. Make
   each one easy to tell apart at a glance (its sign or something in the window
   shows the upgrade). Leave the top edge fairly plain: the game draws the
   owner's red or blue flag and frame over the picture.
-- `title-sticker.png`: the GOLD RUSH title from the team's Canva design, cut out as a sticker: the gold wordmark with a border of the design's own gradient following the letters and a thin gold rim. Shown on the welcome screen.
+- `title-sticker.png`: the GOLD RUSH title from the team's Canva design, cut out as a sticker: the gold wordmark with a thick border following the letters, filled with an even rose, violet and sky-blue gradient (the design's colours, made brighter), and a thin gold rim. Shown on the welcome screen.
 - `../fonts/GoldRush-Regular.ttf`: the Gold Rush display font, made from the same wordmark. Used for the big titles, cash and prices (it replaces Rye).

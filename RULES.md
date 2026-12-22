@@ -1,4 +1,4 @@
-# Troves: 1849 Rules
+# Gold Rush Rules
 
 A gold-rush race for **2 players**. Two prospectors work one mountain dotted with shops. Mine ore, sell it at the Assay
 Office, and use the money to **buy up the shops** before your rival does.
@@ -15,6 +15,7 @@ rival can't pay their wages.
 - Buildings are always face-up. Every other tile starts face-down: dirt, stone and copper, silver and gold veins. There are no cave-ins. The layout is random but mirrored, so both players get the same mountain.
 - **Ore is scarce, and the dearer the metal the scarcer:** the 112 open tiles hold 66 dirt, 24 stone, **14 copper, 6 silver and 2 gold** veins (7 copper to 3 silver to 1 gold).
 - **Gold is never within 4 steps of a camp.** The tiles next to each camp are always dirt.
+- **Ore is 30% less likely around the Assay Office:** within 2 steps of it (the 5×5 block around it), each tile is 30% less likely to hold a vein, and veins are 30% less likely to spread into it.
 
 ## What you know
 

@@ -1,4 +1,4 @@
-// Troves: 1849 - game rules, state and drawing.
+// Gold Rush - game rules, state and drawing.
 // Every number here comes from RULES.md. Change it in both places.
 
 const CONFIG = {
@@ -18,6 +18,7 @@ const CONFIG = {
   // Shops: buying one gives its owner that shop's upgrade. Own enough to win.
   shopMinDistance: 4,     // shops stand at least this many steps from either camp
   shopCrowd: { size: 4, max: 2 },   // at most 2 shops in any 4×4 block of tiles; never on the outer edge
+  assayCalm: { radius: 2, factor: 0.67, spread: 0.7 },   // ore is 30% less likely within 2 steps of the Assay Office (a 0.67 pick weight comes out at about 0.7)
   buyoutFactor: 2,        // buying a shop from your rival costs this × its price, paid to them
   deedsToWin: 4,
 
@@ -62,7 +63,7 @@ const CONFIG = {
     // a softer red for Dynamite, Lemon Curd, Bubblegum, Periwinkle).
     pick:     { label: 'Pick',         price: 350, hue: '#25533F', short: 'Half the time, mine 2', text: 'Each time you mine, a 50% chance of 2 ore instead of 1.' },
     cart:     { label: 'Mine Cart',    price: 350, hue: '#C9D763', short: 'Carry 10 ore',          text: 'Each miner carries 10 ore.' },
-    dynamite: { label: 'Dynamite',     price: 350, hue: '#D9534F', short: 'Blast every 5th turn',  text: 'Every 5th turn, blast a 3×3 area near a miner. Rivals caught in it are knocked back 1 to 3 tiles and drop their ore.' },
+    dynamite: { label: 'Dynamite',     price: 350, hue: '#8B1E1E', short: 'Blast every 5th turn',  text: 'Every 5th turn, blast a 3×3 area near a miner. Rivals caught in it are thrown 3 tiles, wherever you choose, and drop their ore.' },
     lamp:     { label: 'Prospector’s Lamp', price: 350, hue: '#FADD8B', short: 'See hidden ore nearby', text: 'Your miners see a glint on unexplored ground that hides ore, up to 2 tiles away: not which metal, just that something is there.' },
     miner:    { label: 'Extra Miner',  price: 350, hue: '#E9B0C8', short: 'Hire a crew',           text: 'A second miner, the Crew, joins you at camp. He’s pricey: $20 a round in wages.' },
     action:   { label: 'Extra Action', price: 350, hue: '#A0B3F5', short: '4 actions per miner',   text: '4 actions per miner each turn.' },  },
@@ -234,13 +235,24 @@ function generateBoard() {
   }
   shuffle(slots);
 
-  // Gold goes first, and only far enough from both camps.
+  // Ore is less likely right around the Assay Office (CONFIG.assayCalm): each tile there is
+  // picked for ore with a lower weight, so the rich ground is out on the mountain.
+  const weight = s => nearAssay(s) ? CONFIG.assayCalm.factor : 1;
+  const pickSlot = ok => {
+    const pool = slots.filter(ok);
+    let x = Math.random() * pool.reduce((sum, s) => sum + weight(s), 0);
+    const s = pool.find(s => (x -= weight(s)) < 0) || pool[pool.length - 1];
+    slots.splice(slots.indexOf(s), 1);
+    return s;
+  };
+  // Gold goes first, and only far enough from both camps; then the other ore anywhere.
   const far = ({ r, c }) => r + c >= CONFIG.goldMinDistance && (2 * (N - 1) - r - c) >= CONFIG.goldMinDistance;
-  while (bag.includes('gold')) {
-    const i = slots.findIndex(far);
-    setPair(slots[i].r, slots[i].c, 'gold');
-    slots.splice(i, 1);
-    take('gold');
+  for (const type of ['gold', 'silver', 'copper']) {
+    while (bag.includes(type)) {
+      const s = pickSlot(type === 'gold' ? far : () => true);
+      setPair(s.r, s.c, type);
+      take(type);
+    }
   }
   shuffle(bag);
   for (const s of slots) setPair(s.r, s.c, bag.pop());
@@ -302,8 +314,8 @@ const cleanName = s => String(s || '').replace(/[^\p{L}\p{N} .'_-]/gu, '').repla
 
 const settings = {
   vsComputer: stored('goldrush-vs') === 'computer',
-  name: cleanName(stored('calaveras-name')),     // the person at this computer
-  name2: cleanName(stored('calaveras-name2')),   // Player 2 on the same computer
+  name: cleanName(stored('goldrush-name')),     // the person at this computer
+  name2: cleanName(stored('goldrush-name2')),   // Player 2 on the same computer
   joinCode: '',
 };
 
@@ -556,6 +568,9 @@ function selectMiner(key) {
 
 // ---------------------------------------------------------------- veins
 
+// Within CONFIG.assayCalm.radius steps of the Assay Office, where ore turns up 30% less often.
+function nearAssay({ r, c }) { const a = state.places.assay; return Math.max(Math.abs(r - a.r), Math.abs(c - a.c)) <= CONFIG.assayCalm.radius; }
+
 // At the start of each round, each face-up original vein that hasn't spread yet has a
 // chance to pick a neighbour to grow into at the end of the round.
 function chooseSpreads() {
@@ -574,6 +589,7 @@ function chooseSpreads() {
       });
       if (!options.length) continue;
       const pick = options[Math.floor(Math.random() * options.length)];
+      if (nearAssay(pick) && Math.random() >= CONFIG.assayCalm.spread) continue;   // less ore by the Assay Office
       taken.add(pick.r + ',' + pick.c);
       state.spreads.push({ r: pick.r, c: pick.c, type: tile.type, from: { r, c } });
     }
@@ -1162,11 +1178,11 @@ setTimeout(() => Object.keys(SAMPLES).forEach(n => { sampleCache[n] = Object.ass
 
 const sound = {
   ctx: null,
-  muted: (() => { try { return localStorage.getItem('calaveras-muted') === '1'; } catch (e) { return false; } })(),
+  muted: (() => { try { return localStorage.getItem('goldrush-muted') === '1'; } catch (e) { return false; } })(),
 
   setMuted(value) {
     this.muted = value;
-    try { localStorage.setItem('calaveras-muted', value ? '1' : '0'); } catch (e) { /* private mode */ }
+    try { localStorage.setItem('goldrush-muted', value ? '1' : '0'); } catch (e) { /* private mode */ }
   },
 
   context() {
@@ -2114,7 +2130,7 @@ function toggleMute() {
 // On a web server each track runs through the sound's volume control (so the fades work on
 // phones too); opened as a file, it uses the player's own volume.
 const music = {
-  on: stored('troves-music') !== 'off',
+  on: stored('goldrush-music') !== 'off',
   files: ['music/a-town-that-says-yall.mp3', 'music/song-2.mp3'],
   volume: 0.32,
   fade: 5,          // seconds the two tracks overlap
@@ -2182,7 +2198,7 @@ const music = {
 
   toggle() {
     this.on = !this.on;
-    store('troves-music', this.on ? 'on' : 'off');
+    store('goldrush-music', this.on ? 'on' : 'off');
     if (this.on) { this.now = -1; this.start(); return; }
     for (const d of this.decks) {
       if (!d) continue;
@@ -2221,7 +2237,7 @@ function varyPaper() {
 
 // A short, opt-in tour: one card at a time, each lighting up the part of the
 // screen it talks about. First-time visitors are asked once whether they want it.
-const TUTORIAL_KEY = 'calaveras-tutorial-seen';
+const TUTORIAL_KEY = 'goldrush-tutorial-seen';
 const TUTORIAL = [
   { at: () => '#shop', title: 'How to win',
     text: 'Own 4 of these 6 shops at the start of your turn. You buy them with money from selling ore. You also win if your rival runs out of cash.' },
@@ -2324,7 +2340,7 @@ function buildTutorial() {
   if (tutorial.step < 0) {   // first visit: offer it, once
     el.innerHTML = `
       <div class="tutorial-card" role="dialog" aria-label="Tutorial">
-        <h2>New to Troves: 1849?</h2>
+        <h2>New to Gold Rush?</h2>
         <div class="tutorial-buttons">
           <button class="btn primary" data-action="tutorial">Show me how</button>
           <button class="btn" data-action="tutskip">No thanks</button>
@@ -2363,8 +2379,8 @@ const backToGame = () => { if (lobby.played) lobby.open = false; };
 function startLocal() {
   settings.vsComputer = lobby.mode === 'computer';
   store('goldrush-vs', settings.vsComputer ? 'computer' : 'human');
-  store('calaveras-name', settings.name);
-  store('calaveras-name2', settings.name2);
+  store('goldrush-name', settings.name);
+  store('goldrush-name2', settings.name2);
   lobby.open = false;
   lobby.played = true;
   newGame();
@@ -2422,8 +2438,8 @@ function renderLobby() {
   const start = lobby.mode === 'online' ? '' : `<button class="btn primary big" data-action="start">Start</button>`;
   el.innerHTML = `
     <div class="dialog lobby-card" role="dialog" aria-modal="true" aria-labelledby="lobby-title">
-      <img class="lobby-sticker" src="art/title-sticker.png" alt="Gold Rush">
-      <h2 id="lobby-title" class="lobby-title">Troves: 1849</h2>
+      <img class="lobby-sticker" src="art/title-sticker.png" alt="">
+      <h2 id="lobby-title" class="lobby-title visually-hidden">Gold Rush</h2>
       <p class="lobby-sub">A gold-rush race for 2 players</p>
       <label class="field">Your name<input id="name-1" maxlength="16" autocomplete="off" value="${settings.name}" placeholder="Your name"></label>
       <p class="field-label">Play against</p>
@@ -2465,13 +2481,13 @@ document.addEventListener('input', e => {
 // clicks to the host, and the host sends the whole game back after every change.
 const MQTT_URL = 'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';
 const NOSTR_URL = 'https://unpkg.com/nostr-tools@2.7.2/lib/nostr.bundle.js';
-const RELAYS = window.TROVES_RELAYS || {
+const RELAYS = window.GOLDRUSH_RELAYS || {
   mqtt: ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'],
   nostr: ['wss://nos.lol', 'wss://relay.primal.net', 'wss://relay.snort.social', 'wss://nostr.mom',
     'wss://offchain.pub', 'wss://relay.nostr.net', 'wss://relay.damus.io'],
 };
 const NOSTR_KIND = 25913;      // a short-lived message: Nostr relays pass it on without keeping it
-const TOPIC = 'troves-1849/v2/';
+const TOPIC = 'gold-rush/v2/';
 const JOIN_TIMEOUT = 15000;    // ms the guest keeps knocking before saying there's no such game
 const KNOCK_EVERY = 1500;
 const PING_EVERY = 5000;       // both sides say "still here" this often...
@@ -2559,7 +2575,7 @@ function connectMqtt(bus, url, deliver) {
 function connectNostr(bus, url, deliver) {
   const link = addLink(bus, url);
   if (!link) return;
-  const tag = part => 'troves-1849-v2-' + bus.code + '-' + part;
+  const tag = part => 'gold-rush-v2-' + bus.code + '-' + part;
   let ws;
   try { ws = new WebSocket(url); } catch (e) { link.drop(); return; }
   ws.onopen = () => {
@@ -2584,7 +2600,7 @@ function busSend(bus, to, d) {
   const text = JSON.stringify({ ...d, from: bus.id, seq: ++bus.seq });
   const events = {};
   const event = channel => events[channel] || (events[channel] = window.NostrTools.finalizeEvent({
-    kind: NOSTR_KIND, created_at: nowSecs(), tags: [['t', 'troves-1849-v2-' + bus.code + '-' + channel]], content: text,
+    kind: NOSTR_KIND, created_at: nowSecs(), tags: [['t', 'gold-rush-v2-' + bus.code + '-' + channel]], content: text,
   }, bus.sk));
   for (const link of bus.links) {
     if (!link.ready) continue;
@@ -2715,7 +2731,7 @@ function onGuestMessage(d) {
     net.conn = peerLink(net.bus, 'host', d.from);
     startPinger();
     sound.play('join');
-    store('calaveras-name', settings.name);
+    store('goldrush-name', settings.name);
     net.note = '';
     lobby.key = '';
   }
@@ -2735,7 +2751,7 @@ function onHostData(conn, d) {
   if (d.t === 'hello') {
     const guest = cleanName(d.name) || 'Player 2';
     sound.play('join');
-    store('calaveras-name', settings.name);
+    store('goldrush-name', settings.name);
     settings.vsComputer = false;
     lobby.open = false;
     lobby.played = true;
