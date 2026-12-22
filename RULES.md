@@ -123,7 +123,7 @@ Names are remembered for next time. **New game** at the top of the screen opens 
 - One player clicks **Host a game** and gets a **5-letter code**. The other enters it and clicks **Join**. The game starts as soon as they connect. The host plays Red and goes first.
 - Each player can only act on their own turn. The player cards read **Your turn** and **Their turn**.
 - If your friend's connection drops, the game waits: they can join again with the same code and carry on.
-- The two computers connect directly through the free PeerJS service. Both need an internet connection; a few strict school or office networks block this kind of connection.
+- The two computers talk through free public message relays over an ordinary secure web connection, so no account is needed and almost any network works. Both need an internet connection. If the relays can't be reached, the start screen says so.
 
 ## Computer opponent
 

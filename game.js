@@ -106,7 +106,7 @@ const state = {
 };
 
 // Online play: who this screen is, and the connection to the other computer.
-const net = { role: null, seat: 0, peer: null, conn: null, code: '', status: '', started: false };
+const net = { role: null, seat: 0, clients: [], conn: null, code: '', gid: '', status: '', note: '', started: false };
 
 // Effects collected by the rules and played once by render().
 function freshFx() {
@@ -2018,42 +2018,30 @@ document.addEventListener('input', e => {
 
 // ---------------------------------------------------------------- online play
 
-// Two computers play peer to peer with PeerJS: its free public server only introduces
-// them, then they talk directly. The host's game is the real one: the guest sends its
-// clicks to the host, and the host sends the whole game back after every change.
-const PEERJS_URL = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
-const CODE_PREFIX = 'troves-1849-';
+// Two computers play through free public message relays (MQTT brokers). They are reached
+// over an ordinary secure web connection, so this works on nearly any network and needs
+// no account. Each game talks on its own channel, named after its code:
+//   <code>/here         the host is there (kept by the relay; cleared when the host goes)
+//   <code>/host         the guest's messages to the host
+//   <code>/guest/<id>   the host's messages to that guest
+// The host's game is the real one: the guest sends its clicks to the host, and the host
+// sends the whole game back after every change.
+const MQTT_URL = 'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';
+// The host listens on every relay it can reach; the guest uses whichever finds the host first.
+const BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081'];
+const TOPIC = 'troves-1849/v1/';
+const JOIN_TIMEOUT = 10000;   // ms to look for the host before saying there's no such game
+const NO_SERVICE = 'Couldn’t reach the online service. Check your internet connection and try again.';
 // What a guest may ask the host to do (and only on the guest's own turn, except surrender).
-// How the two computers find a way to each other. STUN servers let each one learn its
-// public address, which is enough on most home networks. Where routers block that, the
-// data has to go through a relay (TURN). PeerJS's free relay is listed, but it is often
-// down: for reliable play, make a free account at metered.ca (Open Relay), and paste the
-// TURN details it gives you into RELAY below.
-const RELAY = [
-  // { urls: 'turn:XXXX.relay.metered.ca:80', username: '...', credential: '...' },
-  // { urls: 'turn:XXXX.relay.metered.ca:443?transport=tcp', username: '...', credential: '...' },
-];
-const PEER_OPTIONS = {
-  config: {
-    iceServers: [
-      { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
-      { urls: 'stun:stun.cloudflare.com:3478' },
-      { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' },
-      ...RELAY,
-    ],
-  },
-};
-const JOIN_TIMEOUT = 20000;   // ms to wait for the two computers to connect before giving up
-const CANT_CONNECT = 'Couldn’t reach your friend’s computer. One of your networks is blocking the connection: try again, or try another network (a phone hotspot often works).';
 const GUEST_ACTIONS = new Set(['mine', 'sell', 'deed', 'pull', 'blast', 'push', 'select', 'end', 'surrender']);
 
-function loadPeer() {
-  if (window.Peer) return Promise.resolve(window.Peer);
+function loadMqtt() {
+  if (window.mqtt) return Promise.resolve(window.mqtt);
   return new Promise((resolve, reject) => {
     const s = document.createElement('script');
-    s.src = PEERJS_URL;
-    s.onload = () => (window.Peer ? resolve(window.Peer) : reject(new Error('no Peer')));
-    s.onerror = () => reject(new Error('Could not reach the online service. Check your connection.'));
+    s.src = MQTT_URL;
+    s.onload = () => (window.mqtt ? resolve(window.mqtt) : reject(new Error(NO_SERVICE)));
+    s.onerror = () => reject(new Error(NO_SERVICE));
     document.head.appendChild(s);
   });
 }
@@ -2062,89 +2050,159 @@ function makeCode() {
   const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';   // no I or O, easy to read out
   return Array.from({ length: 5 }, () => letters[Math.floor(Math.random() * letters.length)]).join('');
 }
+const makeId = () => Math.random().toString(36).slice(2, 12).padEnd(10, '0');
+const channel = (code, part) => TOPIC + code + '/' + part;
 
 function setNet(status) { net.status = status; render(); }
 
+// One relay connection. `will` is what the relay announces if this computer vanishes.
+function connectBroker(url, will) {
+  return new Promise((resolve, reject) => {
+    let done = false;
+    const client = window.mqtt.connect(url, { keepalive: 15, reconnectPeriod: 0, connectTimeout: 6000, clean: true, will });
+    const fail = () => {
+      if (done) return;
+      done = true;
+      try { client.end(true); } catch (e) { /* already closed */ }
+      reject(new Error(NO_SERVICE));
+    };
+    client.once('connect', () => { if (done) return; done = true; resolve(client); });
+    client.once('error', fail);
+    setTimeout(fail, 7000);
+  });
+}
+
+// A link to the other player over one relay: send() posts a message to their channel.
+function relayLink(client, to, from) {
+  return {
+    open: true, client, from,
+    send(d) {
+      if (!this.open) throw new Error('closed');
+      client.publish(to, JSON.stringify({ ...d, from }), { qos: 1 });
+    },
+    close() { this.open = false; },
+  };
+}
+
 function leaveOnline() {
-  const { conn, peer } = net;
-  Object.assign(net, { role: null, seat: 0, peer: null, conn: null, code: '', status: '', note: '', started: false });
-  try { if (conn) conn.close(); } catch (e) { /* already closed */ }
-  try { if (peer) peer.destroy(); } catch (e) { /* already gone */ }
+  const { conn, clients = [], role, code, gid } = net;
+  Object.assign(net, { role: null, seat: 0, clients: [], conn: null, code: '', gid: '', status: '', note: '', started: false });
+  if (conn) conn.close();
+  for (const client of clients) {
+    try {
+      // Say goodbye properly, so the other side knows at once.
+      if (role === 'host') client.publish(channel(code, 'here'), '', { retain: true, qos: 1 });
+      else if (role === 'guest') client.publish(channel(code, 'host'), JSON.stringify({ t: 'bye', from: gid }), { qos: 1 });
+      client.end(false);
+    } catch (e) { /* already closed */ }
+  }
 }
 
 async function hostGame() {
   leaveOnline();
-  Object.assign(net, { role: 'host', seat: 0, code: makeCode(), status: '' });
+  const code = makeCode();
+  Object.assign(net, { role: 'host', seat: 0, code, status: '', clients: [] });
   render();
-  let Peer;
-  try { Peer = await loadPeer(); } catch (e) { setNet(e.message); return; }
-  if (net.role !== 'host') return;   // cancelled meanwhile
-  const peer = new Peer(CODE_PREFIX + net.code, PEER_OPTIONS);
-  net.peer = peer;
-  peer.on('open', () => { if (net.peer === peer) setNet('waiting'); });
-  // Lost touch with the introducing server (not with the friend): ask it again.
-  peer.on('disconnected', () => { if (net.peer === peer && !peer.destroyed) peer.reconnect(); });
-  peer.on('connection', conn => {
-    if (net.peer !== peer || (net.conn && net.conn.open)) { conn.close(); return; }   // one opponent at a time
-    conn.on('open', () => { net.conn = conn; });
-    conn.on('data', d => onHostData(conn, d));
-    conn.on('close', () => onNetClosed(conn));
-  });
-  peer.on('error', err => {
-    if (net.peer !== peer) return;
-    if (err.type === 'unavailable-id') hostGame();   // that code is taken: pick another
-    else setNet('Online play isn’t working right now. Try again in a moment.');
-  });
+  try { await loadMqtt(); } catch (e) { setNet(e.message); return; }
+  if (net.code !== code) return;   // cancelled meanwhile
+  const here = channel(code, 'here');
+  let left = BROKERS.length;
+  for (const url of BROKERS) {
+    connectBroker(url, { topic: here, payload: '', retain: true, qos: 1 }).then(client => {
+      if (net.code !== code || net.role !== 'host') { client.end(true); return; }
+      net.clients.push(client);
+      client.on('message', (topic, payload) => onHostMessage(client, String(payload)));
+      client.on('close', () => onRelayClosed(client));
+      client.subscribe(channel(code, 'host'), { qos: 1 }, () => {
+        client.publish(here, JSON.stringify({ t: 'here' }), { retain: true, qos: 1 });
+        if (net.code === code && !net.status) setNet('waiting');
+      });
+    }, () => {
+      if (--left === 0 && net.code === code && !net.clients.length) { leaveOnline(); setNet(NO_SERVICE); }
+    });
+  }
+}
+
+// The host hears from a guest, on any of its relays.
+function onHostMessage(client, text) {
+  let d;
+  try { d = JSON.parse(text); } catch (e) { return; }
+  if (!d || typeof d !== 'object' || typeof d.from !== 'string' || !/^[a-z0-9]{6,20}$/.test(d.from)) return;
+  if (d.t === 'hello' && !(net.conn && net.conn.open && net.conn.from !== d.from)) {
+    // A new guest (or the same one again): talk to them over the relay they came in on.
+    if (!net.conn || net.conn.from !== d.from || net.conn.client !== client) {
+      net.conn = relayLink(client, channel(net.code, 'guest/' + d.from), d.from);
+    }
+    net.conn.open = true;
+  }
+  if (!net.conn || net.conn.from !== d.from) return;   // someone else is already playing
+  if (d.t === 'bye') { if (net.conn.client === client) { net.conn.close(); onNetClosed(net.conn); } return; }
+  onHostData(net.conn, d);
 }
 
 async function joinGame() {
   const code = (settings.joinCode || '').toUpperCase().replace(/[^A-Z]/g, '');
   if (code.length !== 5) { net.status = 'Enter the 5-letter code from your friend.'; lobby.key = ''; render(); return; }
   leaveOnline();
-  Object.assign(net, { role: 'guest', seat: 1, code, status: '' });
+  const gid = makeId();
+  Object.assign(net, { role: 'guest', seat: 1, code, gid, status: '', note: 'Connecting…', clients: [] });
   render();
-  let Peer;
-  try { Peer = await loadPeer(); } catch (e) { setNet(e.message); return; }
-  if (net.role !== 'guest') return;
-  const peer = new Peer(PEER_OPTIONS);
-  net.peer = peer;
-  net.note = 'Looking for the game…';
-  render();
-  // If the two computers can't find a way to each other, say so rather than wait forever.
+  try { await loadMqtt(); } catch (e) { leaveOnline(); setNet(e.message); return; }
+  if (net.gid !== gid) return;
+  const here = channel(code, 'here'), mine = channel(code, 'guest/' + gid), toHost = channel(code, 'host');
+  let left = BROKERS.length, found = null;
   const giveUp = setTimeout(() => {
-    if (net.peer !== peer || net.conn) return;
+    if (net.gid !== gid || found) return;
+    const reached = net.clients.length;
     leaveOnline();
     lobby.key = '';
-    setNet(CANT_CONNECT);
+    setNet(reached ? `No game with the code ${code}. Check it and try again.` : NO_SERVICE);
   }, JOIN_TIMEOUT);
-  peer.on('open', () => {
-    if (net.peer !== peer) return;
-    net.note = 'Game found. Connecting…';
-    lobby.key = '';
-    render();
-    const conn = peer.connect(CODE_PREFIX + code, { serialization: 'json', reliable: true });
-    conn.on('iceStateChanged', s => {
-      if (s === 'failed' && net.peer === peer && !net.conn) { clearTimeout(giveUp); leaveOnline(); lobby.key = ''; setNet(CANT_CONNECT); }
+  for (const url of BROKERS) {
+    connectBroker(url, { topic: toHost, payload: JSON.stringify({ t: 'bye', from: gid }), qos: 1, retain: false }).then(client => {
+      if (net.gid !== gid || found) { client.end(false); return; }
+      net.clients.push(client);
+      if (net.note === 'Connecting…') { net.note = 'Looking for the game…'; lobby.key = ''; render(); }
+      client.on('close', () => onRelayClosed(client));
+      client.on('message', (topic, payload) => {
+        if (net.gid !== gid) return;
+        const text = String(payload);
+        if (topic === here) {
+          if (!text) { if (found === client && net.conn) onNetClosed(net.conn); return; }   // the host left
+          if (found) return;
+          // The host is on this relay: use it, and let the others go.
+          found = client;
+          clearTimeout(giveUp);
+          net.clients.filter(c => c !== client).forEach(c => { try { c.end(false); } catch (e) { /* fine */ } });
+          net.clients = [client];
+          net.note = '';
+          net.conn = relayLink(client, toHost, gid);
+          net.conn.send({ t: 'hello', name: settings.name });
+          sound.play('join');
+          store('calaveras-name', settings.name);
+          lobby.key = '';
+          render();
+          return;
+        }
+        if (topic === mine && found === client) {
+          let d;
+          try { d = JSON.parse(text); } catch (e) { return; }
+          onGuestData(d);
+        }
+      });
+      // Listen on our own channel first, so nothing the host sends is missed.
+      client.subscribe(mine, { qos: 1 }, () => client.subscribe(here, { qos: 1 }));
+    }, () => {
+      if (--left === 0 && net.gid === gid && !net.clients.length) { clearTimeout(giveUp); leaveOnline(); lobby.key = ''; setNet(NO_SERVICE); }
     });
-    conn.on('open', () => {
-      clearTimeout(giveUp);
-      net.conn = conn;
-      net.note = '';
-      conn.send({ t: 'hello', name: settings.name });
-      sound.play('join');
-      store('calaveras-name', settings.name);
-      render();
-    });
-    conn.on('data', onGuestData);
-    conn.on('close', () => onNetClosed(conn));
-  });
-  peer.on('error', err => {
-    if (net.peer !== peer) return;
-    clearTimeout(giveUp);
-    net.note = '';
-    setNet(err.type === 'peer-unavailable' ? `No game with the code ${code}. Check it and try again.` : 'Could not connect. Try again in a moment.');
-    net.role = null;
-  });
+  }
+}
+
+// A relay connection dropped.
+function onRelayClosed(client) {
+  if (!net.clients || !net.clients.includes(client)) return;
+  net.clients = net.clients.filter(c => c !== client);
+  if (net.conn && net.conn.client === client) { net.conn.close(); onNetClosed(net.conn); }
 }
 
 // The host hears from the guest: a hello (with their name), a click, or a surrender.
