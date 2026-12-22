@@ -97,6 +97,13 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 | Copper Glut | Copper sells for 40% less. |
 | Miners' Strike | Wages are doubled. |
 
+## Rumours
+
+- Every **4 to 8 rounds** (the first after 4 to 8 rounds too), word spreads of a gold strike out on the mountain: in **the north-east** or **the south-west**, always the **same distance from both camps**.
+- The rumour is true. Up to **2 face-down tiles** in a 3×3 patch there turn to **gold** (veins this far out hold 12 ore). Nobody is told which tiles: dig to find them, or use the Prospector's Lamp.
+- A popup announces it, a **banner** at the top shows it for **4 rounds**, and the patch is framed with a **dashed gold line** on the board. When the rumour fades the frame goes, but the gold stays.
+- A rumour can run at the same time as an event.
+
 ## Tutorial
 
 - The first time the game opens it offers a short tutorial. **Tutorial** at the top of the screen runs it again at any time. A big arrow points at the part of the screen each step talks about: your camp, your miner, walking and digging, mining, selling, prices and events, shops, dynamite, wages and surrendering. On a phone the page scrolls to each part, the arrow points from above or below, and the card moves to the other half of the screen so it never covers what the arrow points at.
@@ -129,7 +136,8 @@ The computer plays by the same rules and sees the same board. It:
 - mines the nearest vein and sells at the Assay Office when its load is full, or when the sale would let it buy a shop;
 - heads for the cheapest shop it doesn't own as soon as it can afford it with some cash to spare for wages, including buyouts (it only takes on the Crew with 8 rounds of his wages saved);
 - blasts your miner when he's carrying 3 or more ore in range, if it owns the Dynamite (knocking him back 2 tiles);
-- digs towards ore its Prospector's Lamp shows, if it owns the Lamp.
+- digs towards ore its Prospector's Lamp shows, if it owns the Lamp;
+- follows a rumour when it has no vein close by.
 
 ## Artwork
 

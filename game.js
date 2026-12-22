@@ -75,6 +75,10 @@ const CONFIG = {
     strike: { title: 'Miners’ Strike', tint: '#A8321E', wageFactor: 2,          text: 'Wages are doubled.' },
   },
 
+  // Rumours: every few rounds word spreads of a gold strike out in the middle, the same
+  // distance from both camps. It's true: a couple of face-down tiles there turn to gold.
+  rumour: { gap: [4, 8], length: 4, golds: 2 },
+
   players: [
     { name: 'Player 1', camp: 'Red Camp',  art: 'red',  color: '#A8321E', tent: '#E9B9A6', chip: '#F0CDBF', start: { r: 0, c: 0 }, miners: ['Miner', 'Crew'] },
     { name: 'Player 2', camp: 'Blue Camp', art: 'blue', color: '#2F5F8A', tent: '#B9CDE0', chip: '#CFDCE8', start: { r: 10, c: 10 }, miners: ['Miner', 'Crew'] },
@@ -246,6 +250,8 @@ function newGame(names = localNames()) {
   state.event = null;
   state.eventLeft = 0;
   state.eventGap = between(CONFIG.eventBreak);   // rounds until the first event
+  state.rumour = null;                           // { r, c, where, left } while a rumour runs
+  state.rumourGap = between(CONFIG.rumour.gap);  // rounds until the first rumour
   state.deck = [];
   state.market = Object.fromEntries(Object.entries(CONFIG.ore).map(([k, o]) => [k, o.price]));
   state.deeds = Object.fromEntries(SHOPS.map(k => [k, { owner: null, price: CONFIG.buildings[k].price }]));
@@ -704,6 +710,51 @@ function startRoundEvents() {
   if (!state.event && eventThisRound()) startEvent(drawEvent());
 }
 
+// ---------------------------------------------------------------- rumours
+
+// Where a rumour can point: the 3×3 area around a tile on the diagonal that is equally
+// far from both camps (r + c = N - 1), away from the board's edges and the Assay Office.
+const RUMOUR_SPOTS = [2, 3, 7, 8];
+const rumourWhere = r => (r < CONFIG.boardSize / 2 ? 'the north-east' : 'the south-west');
+const inRumour = (r, c) => !!state.rumour && Math.abs(r - state.rumour.r) <= 1 && Math.abs(c - state.rumour.c) <= 1;
+
+function startRoundRumour() {
+  if (state.rumour || state.rumourGap-- > 0) return;
+  startRumour();
+}
+
+// Plants the gold and tells everyone roughly where. Returns false if nowhere has room.
+function startRumour(row) {
+  const N = CONFIG.boardSize;
+  const spots = shuffle(row === undefined ? RUMOUR_SPOTS.slice() : [row]);
+  for (const r of spots) {
+    const c = N - 1 - r;
+    const free = blastArea(r, c).filter(a => {
+      const t = state.board[a.r][a.c];
+      return !t.revealed && (t.type === 'dirt' || t.type === 'stone');
+    });
+    if (!free.length) continue;
+    shuffle(free).slice(0, CONFIG.rumour.golds).forEach(a => {
+      state.board[a.r][a.c] = { type: 'gold', revealed: false, uses: 0 };
+    });
+    state.rumour = { r, c, where: rumourWhere(r), left: CONFIG.rumour.length };
+    fx.sound('event');
+    addLog(`Rumour: gold struck in ${state.rumour.where}!`);
+    showPopup({ kind: 'rumour', where: state.rumour.where, rounds: state.rumour.left });
+    return true;
+  }
+  state.rumourGap = between(CONFIG.rumour.gap);
+  return false;
+}
+
+// End of a round: the rumour fades (the gold stays where it is).
+function endRoundRumour() {
+  if (state.rumour && --state.rumour.left <= 0) {
+    state.rumour = null;
+    state.rumourGap = between(CONFIG.rumour.gap);
+  }
+}
+
 function startEvent(key) {
   state.event = key;
   state.eventLeft = between(CONFIG.eventLength);
@@ -724,6 +775,7 @@ function gameOver(winner, reason) {
 // Runs after Player 2's turn: veins grow, prices recover, wages are paid.
 function endRound() {
   applySpreads();
+  endRoundRumour();
   for (const [type, o] of Object.entries(CONFIG.ore)) {
     state.market[type] = Math.min(o.price, state.market[type] + o.step * CONFIG.recoverySteps);
   }
@@ -810,6 +862,7 @@ function endTurn() {
     chooseSpreads();
     addLog(`Round ${state.round} begins.`);
     startRoundEvents();
+    startRoundRumour();
   } else {
     fx.sound('turn');
   }
@@ -976,6 +1029,9 @@ function aiAction() {
       };
       const toVein = routeStep(m, vein, who);
       if (carried(m) && (!toVein || toVein.dist > 6)) goal = (r, c) => state.board[r][c].building === 'assay';
+      else if (state.rumour && (!toVein || toVein.dist > 4) && routeStep(m, (r, c) => inRumour(r, c) && !state.board[r][c].revealed, who)) {
+        goal = (r, c) => inRumour(r, c) && !state.board[r][c].revealed;   // follow the rumour
+      }
       else goal = toVein ? vein : (r, c) => !state.board[r][c].revealed;   // explore
     }
 
@@ -1101,8 +1157,10 @@ const ICON_BODIES = {
   action: '<path d="M11 4 H29 M11 36 H29" stroke-width="2.4"/><path d="M13 4 C13 14 20 16 20 20 C20 24 13 26 13 36 H27 C27 26 20 24 20 20 C20 16 27 14 27 4 Z" fill="#F1E3C3"/><path d="M15 33 Q20 27 25 33 Z M16 9 H24 Q22 14 20 15 Q18 14 16 9 Z" fill="#C9962B" stroke-width="1"/>',
   miner: '<path d="M7 27 Q7 11 20 10 Q33 11 33 27 Z" fill="#D8CFC0"/><path d="M4 27 H36 Q36 31 32 31 H8 Q4 31 4 27 Z" fill="#7A3A22"/><rect x="16" y="13" width="8" height="8" rx="2" fill="#C9962B"/><circle cx="20" cy="17" r="2.2" fill="#FFF3C4"/>',
 };
-const icon = (key, attrs = '') =>
-  `<svg viewBox="0 0 40 40" ${attrs} aria-hidden="true" fill="none" stroke="${INK}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON_BODIES[key]}</svg>`;
+// A shop's picture: the artwork if it loaded, else the line drawing.
+const icon = (key, attrs = '') => ART.has(`icon-${key}`)
+  ? `<img class="icon-img" src="${artUrl(`icon-${key}`)}" alt="">`
+  : `<svg viewBox="0 0 40 40" ${attrs} aria-hidden="true" fill="none" stroke="${INK}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON_BODIES[key]}</svg>`;
 
 // Dark ink on light colours, cream on dark ones.
 function inkOn(hex) {
@@ -1121,7 +1179,9 @@ function townArt(tile, bare = false) {
   const ink = inkOn(hue);
   return base +
     `<rect x="3" y="3" width="54" height="54" rx="5" fill="${hue}"/>` +
-    (key === 'assay'
+    (ART.has(`icon-${key}`)
+      ? `<image href="${artUrl(`icon-${key}`)}" ${key === 'assay' ? 'x="6" y="6" width="48" height="48"' : 'x="7" y="2" width="46" height="42"'} preserveAspectRatio="xMidYMid meet"/>`
+      : key === 'assay'
       ? `<svg x="8" y="8" width="44" height="44" viewBox="0 0 40 40" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${ICON_BODIES[key]}</svg>`
       : `<svg x="11" y="4" width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${ICON_BODIES[key]}</svg>`);
 }
@@ -1193,8 +1253,7 @@ function tileLabel(tile) {
 // carries. The selected miner stands on a glowing ring with a marker over his head.
 function minerToken(playerIndex, miner, index) {
   const col = CONFIG.players[playerIndex].color;
-  const art = `miner-${CONFIG.players[playerIndex].art}` + (index ? '-2' : '');
-  const figure = ART.has(art) ? `<img src="${artUrl(art)}" alt="">` : drawnMiner(col, index);
+  const figure = minerFigure(playerIndex, index);
   const nuggets = [];
   for (const type of METALS) {
     for (let n = 0; n < miner.ore[type]; n++) nuggets.push(`<i style="background:${CONFIG.ore[type].color}"></i>`);
@@ -1204,6 +1263,14 @@ function minerToken(playerIndex, miner, index) {
   const chosen = mine && index === state.selected && myTurn();
   return `<span class="miner-fig p${playerIndex}${tired ? ' tired' : ''}${chosen ? ' chosen' : ''}" aria-hidden="true">${figure}` +
     (nuggets.length ? `<span class="cargo">${nuggets.join('')}</span>` : '') + '</span>';
+}
+
+// A miner's picture: the artwork (on a base in the camp's colour) or the built-in drawing.
+function minerFigure(i, k) {
+  const art = `miner-${CONFIG.players[i].art}` + (k ? '-2' : '');
+  return ART.has(art)
+    ? `<span class="base" style="--pc:${CONFIG.players[i].color}"></span><img src="${artUrl(art)}" alt="">`
+    : drawnMiner(CONFIG.players[i].color, k);
 }
 
 // Built-in figure until the art arrives: a prospector with hat, beard and pick,
@@ -1267,6 +1334,7 @@ const ART_FILES = [
   ...TEXTURES.flatMap(t => [1, 2, 3, 4, 5, 6, 7, 8, 9].map(v => `tile-${t}-${v}`)),
   'tile-hidden', 'tile-dirt', 'tile-stone', 'tile-copper', 'tile-silver', 'tile-gold',
   'camp-red', 'camp-blue', 'miner-red', 'miner-blue', 'miner-red-2', 'miner-blue-2',
+  ...['pick', 'cart', 'dynamite', 'lamp', 'miner', 'action', 'assay'].map(k => `icon-${k}`),
   'town-assay', 'shop-pick', 'shop-cart', 'shop-dynamite', 'shop-lamp', 'shop-miner', 'shop-action',
 ];
 const ART = new Set();                 // names of the files that loaded
@@ -1346,11 +1414,12 @@ function renderBoard() {
       if (landAt[key]) label += ', a rival miner would land here';
       if (spread) label += `, ${spread} spreads here at the end of the round`;
       if (lampSees(viewer(), r, c)) label += `, your lamp shows ${tile.type} here`;
+      if (inRumour(r, c)) label += ', rumoured gold nearby';
 
       const effect = state.fx.tiles[key];
       const deed = tile.type === 'town' ? state.deeds[tile.building] : null;
       const ownerClass = deed && deed.owner !== null ? ` owned-${deed.owner}` : '';
-      const classes = ['tile', action ? 't-' + action : '', tile.revealed ? '' : 'hid', isSel ? 'sel' : '', effect ? 'fx-' + effect : '', tile.type === 'town' ? 'town' : '', safeGround(tile) ? 'safe' : '', inAim[key] ? 'aimed' : '', pathAt[key] ? 'knock-path' : ''].join(' ') + ownerClass;
+      const classes = ['tile', action ? 't-' + action : '', tile.revealed ? '' : 'hid', isSel ? 'sel' : '', effect ? 'fx-' + effect : '', tile.type === 'town' ? 'town' : '', safeGround(tile) ? 'safe' : '', inAim[key] ? 'aimed' : '', pathAt[key] ? 'knock-path' : '', inRumour(r, c) ? 'rumour' : ''].join(' ') + ownerClass;
       const uses = isOre(tile.type) && tile.revealed && tile.uses > 0
         ? `<span class="uses">${tile.uses}/${veinCapacity(r, c)}</span>` : '';
       const extras = (spread
@@ -1360,7 +1429,10 @@ function renderBoard() {
       const artName = tileArtName(tile, r, c);
       // Camps and buildings without their own picture stand on the dirt texture.
       const campGround = (tile.type === 'camp' || tile.type === 'town') && !ART.has(artName) && tileArtName({ revealed: true, type: 'dirt' }, r, c);
-      const picture = campGround && ART.has(campGround)
+      const tentGround = tile.type === 'camp' && ART.has(artName) && tileArtName({ revealed: true, type: 'dirt' }, r, c);
+      const picture = tentGround && ART.has(tentGround)
+        ? `<img class="tile-img camp-ground" src="${artUrl(tentGround)}" alt=""><img class="tile-img tent" src="${artUrl(artName)}" alt=""><svg viewBox="0 0 60 60" aria-hidden="true">${extras}</svg>`
+        : campGround && ART.has(campGround)
         ? `<img class="tile-img camp-ground" src="${artUrl(campGround)}" alt=""><svg viewBox="0 0 60 60" aria-hidden="true">${tileArt(tile, true)}${extras}</svg>`
         : ART.has(artName)
         ? `<img class="tile-img" src="${artUrl(artName)}" alt=""><svg viewBox="0 0 60 60" aria-hidden="true">${extras}` +
@@ -1383,6 +1455,7 @@ function renderBoard() {
       tiles += `<button class="${classes}" data-r="${r}" data-c="${c}" aria-label="${label}">` +
         `${picture}${uses}${hint}${tag}` +
         (landAt[key] ? `<span class="land" style="--pc:${rivalColor}"></span>` : '') +
+        (inRumour(r, c) ? '<span class="rumour-mark"></span>' : '') +
         (tokens ? `<span class="miners${count > 1 ? ' stacked' : ''}">${tokens}</span>` : '') + '</button>';
     }
   }
@@ -1426,7 +1499,7 @@ function minerRow(i, m, k, active) {
     ? `<span class="ap" aria-label="${m.ap} actions left">${'●'.repeat(Math.max(0, m.ap))}${'○'.repeat(Math.max(0, actionsFor(i) - m.ap))}</span>` : '';
   const chosen = active && k === state.selected && myTurn();
   return `<div class="miner-row${chosen ? ' chosen' : ''}">
-      <span class="portrait">${drawnMiner(CONFIG.players[i].color, k)}</span>
+      <span class="portrait">${minerFigure(i, k)}</span>
       <div class="miner-info">
         <div class="miner-line"><b class="miner-name">${minerName(i, k)}</b>${ap}</div>
         <div class="load-bar" aria-label="Carrying ${carried(m)} of ${cap}">${slots.join('')}</div>
@@ -1536,6 +1609,8 @@ const EVENT_ICONS = (() => {
     glut: svg('<path d="M16 42 h22 l4 -8 h-22 z M38 42 h22 l4 -8 h-22 z M27 34 h22 l4 -8 h-22 z" fill="#E08A4F"/><path d="M12 46 H68"/>'),
     silver: svg('<ellipse cx="30" cy="38" rx="14" ry="6" fill="#D3DAE0"/><path d="M16 38 v-6 a14 6 0 0 1 28 0 v6" fill="#D3DAE0"/><ellipse cx="30" cy="32" rx="14" ry="6" fill="#E8EDF1"/><ellipse cx="52" cy="30" rx="11" ry="11" fill="#E8EDF1"/><text x="52" y="35" font-size="13" text-anchor="middle" fill="' + INK + '" stroke="none" font-family="Georgia">$</text>'),
     strike: svg('<path d="M40 50 V22" stroke-width="3" stroke="#7A4E28"/><rect x="18" y="6" width="44" height="18" fill="#F1E3C3"/><text x="40" y="20" font-size="11" text-anchor="middle" fill="' + INK + '" stroke="none" font-family="Georgia" font-weight="700">STRIKE</text>'),
+    // A rumour: a scrap of map, a dashed trail and an X over a gold nugget.
+    rumour: svg('<path d="M12 10 L36 6 L48 10 L70 6 L68 46 L46 50 L34 46 L10 50 Z" fill="#F1E3C3"/><path d="M36 6 L34 46 M48 10 L46 50" stroke-opacity=".35"/><path d="M18 40 Q26 30 34 34 T52 22" stroke-dasharray="3 3"/><path d="M55 14 l8 8 M63 14 l-8 8" stroke="#A8321E" stroke-width="2.6"/><path d="M53 30 l6 -3 l5 3 l-2 5 l-6 1 z" fill="#F2C14E"/>'),
   };
 })();
 // A boom and a crash share the engraving of their metal; the card's tint tells them apart.
@@ -1547,13 +1622,25 @@ EVENT_ICONS.boom = EVENT_ICONS.glut;
 function renderEventBanner() {
   const el = document.getElementById('event-banner');
   if (!el) return;
-  if (!state.event || state.over) { el.innerHTML = ''; return; }
-  const ev = currentEvent();
-  el.innerHTML = `<div class="event-banner" style="--tint:${ev.tint}" role="status">
+  if (state.over || (!state.event && !state.rumour)) { el.innerHTML = ''; return; }
+  const rounds = n => `${n} round${n === 1 ? '' : 's'} left`;
+  let html = '';
+  if (state.event) {
+    const ev = currentEvent();
+    html += `<div class="event-banner" style="--tint:${ev.tint}" role="status">
       <span class="event-banner-icon">${EVENT_ICONS[state.event] || ''}</span>
       <span class="event-banner-text"><b>${ev.title}</b> ${ev.text}</span>
-      <span class="event-banner-left">${state.eventLeft} round${state.eventLeft === 1 ? '' : 's'} left</span>
+      <span class="event-banner-left">${rounds(state.eventLeft)}</span>
     </div>`;
+  }
+  if (state.rumour) {
+    html += `<div class="event-banner rumour-banner" style="--tint:#B8862B" role="status">
+      <span class="event-banner-icon">${EVENT_ICONS.rumour}</span>
+      <span class="event-banner-text"><b>Rumour</b> Gold in ${state.rumour.where}</span>
+      <span class="event-banner-left">${rounds(state.rumour.left)}</span>
+    </div>`;
+  }
+  el.innerHTML = html;
 }
 
 // A card in the right-hand column: what the Assay Office pays for one ore of each metal,
@@ -1669,6 +1756,20 @@ function renderPopup() {
         ${status ? `<p class="eyebrow">${status}</p>` : ''}
         <h2>${b.label}</h2>
         <p>${b.text}</p>
+        <button class="btn primary" data-action="closepopup">Got it</button>
+      </div>
+    </div>`;
+    return;
+  }
+  if (pop.kind === 'rumour') {
+    el.hidden = false;
+    el.innerHTML = `
+    <div class="popup-card event-pop" role="status" style="--hue:#B8862B; --pc:#B8862B">
+      <span class="popup-icon">${EVENT_ICONS.rumour}</span>
+      <div>
+        <p class="eyebrow">Rumour · marked for ${pop.rounds} rounds</p>
+        <h2>Gold struck in ${pop.where}!</h2>
+        <p>Word in camp is of gold under the dashed ground, as far from one camp as the other. First to dig gets it.</p>
         <button class="btn primary" data-action="closepopup">Got it</button>
       </div>
     </div>`;
@@ -2401,7 +2502,8 @@ function plainText(value) {
 function onGuestData(d) {
   if (!d || d.t !== 'state' || !d.s || typeof d.s !== 'object' || !plainText(d.s)) return;
   const known = p => p && ((p.kind === 'shop' && CONFIG.buildings[p.shop] && CONFIG.players[p.buyer])
-    || ((p.kind === 'event' || p.kind === 'eventEnd') && CONFIG.events[p.event]));
+    || ((p.kind === 'event' || p.kind === 'eventEnd') && CONFIG.events[p.event])
+    || (p.kind === 'rumour' && /^the (north-east|south-west)$/.test(p.where) && Number.isInteger(p.rounds)));
   const popups = ((d.s.fx && Array.isArray(d.s.fx.popups)) ? d.s.fx.popups : []).filter(known);
   Object.assign(state, d.s);
   state.names = (state.names || []).map(cleanName);

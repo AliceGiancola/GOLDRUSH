@@ -24,6 +24,7 @@ All files are PNG (except the paper card, a JPG) and named exactly as below (low
 | `miner-blue.png` | Player 2's miner, full body, standing | 160 × 240, transparent background |
 | `miner-red-2.png` | Player 1's second miner, the Crew: a different outfit from the first, e.g. miner's helmet with a lamp, overalls in red, shovel | 160 × 240, transparent background |
 | `miner-blue-2.png` | Player 2's Crew: the same idea in blue | 160 × 240, transparent background |
+| `icon-pick.png`, `icon-cart.png`, `icon-dynamite.png`, `icon-lamp.png`, `icon-miner.png`, `icon-action.png`, `icon-assay.png` | A picture for each shop (and the Assay Office). It shows inside the shop's block of colour on the board, in the shop list, on popups and on the info card. | 160 × 160, transparent background |
 | `town-assay.png` | Assay Office: where ore is weighed and bought (scales on the sign) | 240 × 240 |
 | `shop-pick.png` | Pick shop (mine 2 ore per action) | 240 × 240 |
 | `shop-cart.png` | Minecart shop (carry 10 ore) | 240 × 240 |
@@ -33,6 +34,8 @@ All files are PNG (except the paper card, a JPG) and named exactly as below (low
 | `shop-action.png` | Extra Action shop (4 actions per miner) | 240 × 240 |
 
 ## What is in the folder now
+
+- `icon-*`, `camp-red`, `camp-blue`, `miner-red`, `miner-red-2`, `miner-blue`, `miner-blue-2`: from the **Worlds Without End** icon pack (Compact edition, PNG 256 px), cropped to the picture and resized. Its licence allows use in games but **not redistributing the original files**. Pack files used: pick `cave_0193`, mine cart `cave_0148`, dynamite (a powder keg; the pack has no dynamite) `cave_0181`, lamp `cave_0329`, Extra Miner (helmet) `cave_0353`, Extra Action (hourglass) `camp_0340`, Assay Office (scales) `market_0305`, red tent `camp_0157`, blue tent `camp_0159`, miners `cave_0121` and `cave_0124` (Red), `cave_0105` and `cave_0112` (Blue). The pack's miners all dress alike, so the game stands each on a disc in their camp's colour and outlines them in it.
 
 - `tile-hidden-1..9`: unexplored ground, cut from `dark-rich-soil-001` (a 1024 × 1024 texture split into a 3 × 3 grid). The game shows it a shade darker than dug dirt.
 - `tile-dirt-1..9`: dug-out earth, cut from `muddy-trail-001`.

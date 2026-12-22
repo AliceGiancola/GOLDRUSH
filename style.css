@@ -259,6 +259,8 @@ button { font-family: inherit; cursor: pointer; }
 .glint { transform-origin: 30px 30px; animation: glint 1.6s ease-in-out infinite; }
 @keyframes glint { 50% { transform: scale(.6) rotate(20deg); opacity: .65; } }
 @media (prefers-reduced-motion: reduce) { .land, .glint { animation: none; } }
+/* A rumour's ground: a dashed gold frame while it runs. */
+.rumour-mark { position: absolute; inset: 2px; z-index: 3; border: 2px dashed #F2C14E; border-radius: 3px; box-shadow: 0 0 6px rgba(242, 193, 78, .55), inset 0 0 6px rgba(242, 193, 78, .35); pointer-events: none; }
 .tile:focus-visible { outline: 3px solid #FFF6DD; outline-offset: 2px; }
 
 .miners { position: absolute; right: 1px; bottom: 2px; display: flex; gap: 2px; z-index: 4; pointer-events: none; }
@@ -295,7 +297,20 @@ button { font-family: inherit; cursor: pointer; }
 /* ore being carried: one nugget per ore, stacked beside the miner */
 .cargo { position: absolute; left: -5px; bottom: 3px; display: flex; flex-direction: column-reverse; gap: 1px; }
 .cargo i { display: block; width: 7px; height: 7px; border-radius: 50%; border: 1px solid #120B06; }
-.miner-fig img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; display: block; }
+.miner-fig img { position: relative; width: 100%; height: 100%; object-fit: contain; object-position: bottom; display: block; }
+/* The artwork's miners look alike, so each stands on a disc in his camp's colour and wears a thin outline of it. */
+.base { position: absolute; left: -12%; right: -12%; bottom: -4%; height: 26%; border-radius: 50%; background: var(--pc); border: 1.5px solid #FFF6DD; box-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
+.miner-fig.p0 img { filter: drop-shadow(0 0 1.2px #E8573C) drop-shadow(0 0 1px #E8573C); }
+.miner-fig.p1 img { filter: drop-shadow(0 0 1.2px #5C9BD6) drop-shadow(0 0 1px #5C9BD6); }
+.portrait { position: relative; display: block; width: 30px; height: 44px; }
+.portrait img { position: relative; width: 100%; height: 100%; object-fit: contain; object-position: bottom; display: block; }
+.portrait .base { height: 22%; }
+/* The shops' pictures (artwork) wherever a shop's icon shows. */
+.icon-img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.shop-swatch .icon-img { width: 30px; height: 30px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .5)); }
+.popup-icon .icon-img { width: 54px; height: 54px; background: #F6ECD6; border-radius: 4px; padding: 3px; box-sizing: border-box; }
+.powder-icon .icon-img { width: 20px; height: 20px; }
+.tile-img.tent { object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .6)); }
 .uses {
   position: absolute; top: 3px; left: 3px;
   font-family: var(--label); font-size: 12px; line-height: 1.2; color: var(--ink);
@@ -587,7 +602,7 @@ button { font-family: inherit; cursor: pointer; }
 @media (max-width: 960px) { .layout > .col.col-left:not(#board-wrap) { overflow: visible; } .col-left #players { overflow: visible; } }
 
 /* ---------- the event in play, in the middle of the header */
-.event-slot { flex: 1 1 320px; display: flex; justify-content: center; min-width: 0; }
+.event-slot { flex: 1 1 320px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; min-width: 0; }
 .event-slot:empty { visibility: hidden; }
 .event-banner {
   display: flex; align-items: center; gap: 10px;
