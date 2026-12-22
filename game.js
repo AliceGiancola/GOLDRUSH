@@ -2226,10 +2226,9 @@ function render() {
   scheduleAutoEnd();
 }
 
-// The sound and music buttons share one look: the icon when on; faded, with a slash, when off.
-const SPEAKER_ICON = '<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9.5a4 4 0 0 1 0 5M18.5 7a7.5 7.5 0 0 1 0 10"/>';
-const NOTE_ICON = '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="16.5" cy="16" r="2.5" fill="currentColor"/>';
-const audioIcon = (body, on) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${on ? body : `<g opacity=".4">${body}</g><path d="M3.5 3.5l17 17"/>`}</svg>`;
+// The sound and music buttons share one look: the picture (a lute, a desk bell) when on;
+// faded, with a slash, when off. The pictures always ship with the game, so they are used
+// straight away (index.html preloads them): no drawing shows first and then swaps.
 function renderAudioButton(id, what, on) {
   const btn = document.getElementById(id);
   if (!btn) return;
@@ -2237,11 +2236,10 @@ function renderAudioButton(id, what, on) {
   btn.setAttribute('aria-label', `${what} ${on ? tr('on', 'attiva') : tr('off', 'disattivata')}`);
   btn.classList.toggle('audio-off', !on);
   const pic = id === 'music' ? 'ui-music' : 'ui-sound';
-  btn.innerHTML = ART.has(pic)
-    ? `<span class="audio-pic"><img src="${artUrl(pic)}" alt="">${on ? '' : '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3.5 3.5l17 17"/></svg>'}</span>`
-    : audioIcon(id === 'music' ? NOTE_ICON : SPEAKER_ICON, on);
+  const html = `<span class="audio-pic"><img src="${artUrl(pic)}" alt="">${on ? '' : '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3.5 3.5l17 17"/></svg>'}</span>`;
+  if (btn.dataset.shown !== html) { btn.innerHTML = html; btn.dataset.shown = html; }
 }
-// The header buttons' words, and the language button (it names the other language).
+// The header buttons' words, and the language button (the flag of the language in use).
 function renderHeader() {
   const words = (id, wide, narrow, label) => {
     const btn = document.getElementById(id);
@@ -2259,7 +2257,7 @@ function renderHeader() {
   if (btn) {
     // The flag of the language the page is in now; pressing it switches to the other one.
     const flag = `flag-${lang === 'it' ? 'it' : 'en'}`;
-    const html = ART.has(flag) ? `<img class="flag-img" src="${artUrl(flag)}" alt="">` : (lang === 'it' ? 'IT' : 'EN');
+    const html = `<img class="flag-img" src="${artUrl(flag)}" alt="">`;
     if (btn.dataset.shown !== html) { btn.innerHTML = html; btn.dataset.shown = html; }
     btn.setAttribute('aria-label', tr('Language: English. Switch to Italian', 'Lingua: italiano. Passa all\u2019inglese'));
   }
@@ -2569,12 +2567,12 @@ function renderLobby() {
   }
   if (!lobby.open) { el.hidden = true; el.innerHTML = ''; lobby.key = ''; return; }
   // Rebuild only when something shown changes, so typing in a box is never interrupted.
-  const key = [lang, ART.size, lobby.mode, net.role, net.status, net.note, net.code, !!net.conn, lobby.played].join('|');
+  const key = [lang, lobby.mode, net.role, net.status, net.note, net.code, !!net.conn, lobby.played].join('|');
   if (lobby.key === key) return;
   lobby.key = key;
   el.hidden = false;
   const opt = (mode, label) =>
-    `<button class="btn seg${lobby.mode === mode ? ' on' : ''}" data-action="lobbymode" data-key="${mode}" aria-pressed="${lobby.mode === mode}">${ART.has(`lobby-${mode}`) ? `<img class="seg-img" src="${artUrl(`lobby-${mode}`)}" alt="">` : `<svg class="seg-icon" viewBox="0 0 32 24" aria-hidden="true">${LOBBY_ICONS[mode]}</svg>`}<span>${label}</span></button>`;
+    `<button class="btn seg${lobby.mode === mode ? ' on' : ''}" data-action="lobbymode" data-key="${mode}" aria-pressed="${lobby.mode === mode}"><img class="seg-img" src="${artUrl(`lobby-${mode}`)}" alt=""><span>${label}</span></button>`;
   let body = '';
   if (lobby.mode === 'local') {
     body = `<label class="field">${tr('Player 2’s name', 'Nome del Giocatore 2')}<input id="name-2" maxlength="16" autocomplete="off" value="${settings.name2}" placeholder="${tr('Player 2', 'Giocatore 2')}"></label>`;
@@ -2629,13 +2627,6 @@ function netText(s) {
   if (m) return `Nessuna partita con il codice ${m[1]}. Controlla il codice e che il tuo amico abbia ancora la partita aperta.`;
   return s;
 }
-
-// Little line drawings on the start screen's "Play against" choices.
-const LOBBY_ICONS = {
-  computer: '<rect x="6" y="3" width="20" height="13" rx="2"/><path d="M12 20h8M16 16v4"/><path d="M11 9.5h2M19 9.5h2"/>',
-  local: '<circle cx="10" cy="7" r="3.5"/><circle cx="22" cy="7" r="3.5"/><path d="M3 21c0-4 3-7 7-7s7 3 7 7M15 21c0-4 3-7 7-7s7 3 7 7"/>',
-  online: '<circle cx="16" cy="12" r="9"/><path d="M7 12h18M16 3c3 3 4 6 4 9s-1 6-4 9c-3-3-4-6-4-9s1-6 4-9z"/>',
-};
 
 // Leave an online game (or stop hosting / joining) and stay on the start screen.
 function leaveGame() {

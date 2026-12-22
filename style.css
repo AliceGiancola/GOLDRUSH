@@ -910,7 +910,6 @@ button { font-family: inherit; cursor: pointer; }
 .lobby-card .field, .lobby-card .field-label, .lobby-card .code-label { font-family: var(--heading); font-size: 18px; color: var(--ink); }
 .lobby-card .field input { text-align: center; font-size: 19px; }
 .lobby .segs .btn.seg { min-height: 66px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 6px 4px; line-height: 1.1; }
-.seg-icon { width: 30px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .seg-img { width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .35)); }
 .lobby-buttons .btn.big { flex: 1; max-width: 260px; min-height: 50px; font-size: 19px; }
 .lobby-buttons { margin-top: 6px; }
