@@ -65,7 +65,7 @@ All files are PNG (except the paper card, a JPG) and named exactly as below (low
 - Keep the feet at the bottom edge of the picture: the figure stands in the
   lower-right corner of the tile.
 - Square tiles are cropped to fit if they are not exactly square.
-- **Shops** are drawn by the game as plain blocks of colour on the dirt, from the palette in the GR2 folder: Pick Forest #25533F, Mine Cart Limeade #C9D763, Dynamite salmon #F6967C (far from the Red player's #A8321E, and dark red dynamite stands out on it), Prospector's Lamp Lemon Curd #FADD8B, Extra Miner Bubblegum #E9B0C8, Extra Action Periwinkle #A0B3F5. Shop pictures, if you add them, should keep those colours so players can tell them apart.
+- **Shops** are drawn by the game as plain blocks of colour on the dirt, from the palette in the GR2 folder: Pick soft sage #8DBF97 (dark text, gentle on the eyes, far from the Blue player's #2F5F8A), Mine Cart Limeade #C9D763, Dynamite salmon #F6967C (far from the Red player's #A8321E, and dark red dynamite stands out on it), Prospector's Lamp Lemon Curd #FADD8B, Extra Miner Bubblegum #E9B0C8, Extra Action Periwinkle #A0B3F5. Shop pictures, if you add them, should keep those colours so players can tell them apart.
 - **Buildings** (the Assay Office and the shops) are frontier false-front shops, seen from the front. Make
   each one easy to tell apart at a glance (its sign or something in the window
   shows the upgrade). Leave the top edge fairly plain: the game draws the

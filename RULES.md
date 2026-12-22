@@ -79,7 +79,7 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 
 ## Dynamite
 
-- The Dynamite owner may blast **once every 5 turns**: after a blast, the button counts down "Blast in 4", "Blast in 3", "Blast in 2", "Blast in 1", and it is ready again on your fifth turn. Both player cards show the countdown too ("Blast in 4" … "Blast ready"). To blast, click **Blast**, then **tap a tile** up to 2 steps from the selected miner to aim. Nothing blows yet: the 3×3 area is marked, and a **solid ring** shows where each rival miner would land (dots mark the way). Tap another tile to aim again, then press **Detonate!**, or **Cancel blast**. The 3×3 area is flipped face-up and stone is cleared.
+- The Dynamite owner may blast **once every 5 turns**: after a blast, the button counts down "Blast in 4", "Blast in 3", "Blast in 2", "Blast in 1", and it is ready again on your fifth turn. Both player cards show the countdown too ("Blast in 4" … "Blast ready"). To blast, click **Blast**, then **tap a tile** up to 2 steps from the selected miner to aim. Nothing blows yet: the 3×3 area is marked, and a **solid ring** shows where each rival miner would land (dots mark the way). Tap another tile to aim again, then press **Detonate!** (it appears on the board, right by the area), or **Cancel blast**. Once placed, the area stays put until you tap another tile. The 3×3 area is flipped face-up and stone is cleared.
 - Rival miners caught in the blast are **always thrown exactly 3 tiles** and **drop a random half of the ore they carry** (rounded up, so a miner with 1 ore loses it). **You choose where they land:** they can go in any of the 8 directions (sides and corners), and **faint rings** show every other spot 3 tiles away they could land on. Tap one to throw them there instead. At first the solid ring is straight away from the blast's centre (away from your miner if they stood on the centre).
 - **Face-down ground doesn't stop them:** they tumble across it and uncover it, smashing any stone hidden there. The board's edge, face-up stone, your camp and other miners do: a direction that is blocked before 3 tiles can't be chosen. Only if every direction is blocked early are they thrown as far as they can go.
 - A thrown miner sees the ground he lands on (see What you know); the blaster doesn't.
@@ -88,7 +88,7 @@ Only the shop's owner has its upgrade. Owning 4 of them wins the game.
 ## Veins
 
 - **Veins near the camps run dry sooner.** A vein within 5 steps of either camp can be mined **5 times**; further out, **10 times**. Then it runs dry and turns into dirt. A counter on the tile shows how many times it has been mined out of how many (for example 2/5). The rich ground is out in the middle.
-- Each of the mountain's original veins can spread **once per game**. At the start of each round, every face-up original vein that hasn't spread has a **1 in 3 chance** to pick a neighbouring tile (face-down or dirt) to spread into at the end of the round. A soft glowing outline in the metal's colour (grey if you don't know the metal yet) shows these targets. Veins that grew this way never spread.
+- Each of the mountain's original veins can spread **once per game**. At the start of each round, every face-up original vein that hasn't spread has a **1 in 3 chance** to pick a neighbouring **face-up dirt** tile to spread into at the end of the round (nothing grows under face-down ground). Nothing marks the tile beforehand: the new vein simply appears. Veins that grew this way never spread.
 
 ## Money, wages and bankruptcy
 

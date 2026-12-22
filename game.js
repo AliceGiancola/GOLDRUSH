@@ -61,7 +61,7 @@ const CONFIG = {
     // price: what the shop costs at first: every shop starts at $350.
     // hue: the shop's own colour, from the palette in the team's GR2 folder (Forest, Limeade,
     // a softer red for Dynamite, Lemon Curd, Bubblegum, Periwinkle).
-    pick:     { label: 'Pick',         price: 350, hue: '#25533F', short: 'Half the time, mine 2', text: 'Each time you mine, a 50% chance of 2 ore instead of 1.' },
+    pick:     { label: 'Pick',         price: 350, hue: '#8DBF97', short: 'Half the time, mine 2', text: 'Each time you mine, a 50% chance of 2 ore instead of 1.' },
     cart:     { label: 'Mine Cart',    price: 350, hue: '#C9D763', short: 'Carry 10 ore',          text: 'Each miner carries 10 ore.' },
     dynamite: { label: 'Dynamite',     price: 350, hue: '#F6967C', short: 'Blast every 5th turn',  text: 'Every 5th turn, blast a 3×3 area near a miner. Rivals caught in it are thrown 3 tiles, wherever you choose, and drop half their ore.' },
     lamp:     { label: 'Prospector’s Lamp', price: 350, hue: '#FADD8B', short: 'See hidden ore nearby', text: 'Your miners see a glint on unexplored ground that hides ore, up to 2 tiles away: not which metal, just that something is there.' },
@@ -640,7 +640,7 @@ function chooseSpreads() {
       const options = neighbours(r, c).filter(n => {
         const t = state.board[n.r][n.c];
         return !taken.has(n.r + ',' + n.c) && t.type !== 'camp' && t.type !== 'town' && !isOre(t.type) &&
-          (!t.revealed || t.type === 'dirt');
+          t.revealed && t.type === 'dirt';   // only into open ground: nothing grows out of sight
       });
       if (!options.length) continue;
       const pick = options[Math.floor(Math.random() * options.length)];
@@ -664,7 +664,7 @@ function applySpreads() {
     target.original = false;   // new veins never spread
     source.hasSpread = true;   // and each original spreads only once
     fx.tile(s.r, s.c, 'grow');
-    addLog(`${CONFIG.ore[s.type].label} spread${target.revealed ? '' : ' (still face-down)'}.`);
+    addLog(`${CONFIG.ore[s.type].label} spread.`);
   }
   state.spreads = [];
 }
@@ -1578,9 +1578,6 @@ function renderBoard() {
   const N = CONFIG.boardSize;
   const tgt = myTurn() ? targets() : {};
   const centres = state.mode === 'blast' && myTurn() ? blastCentres() : {};   // aiming shows only to the blaster
-  const spreadAt = {};
-  // A vein about to spread: in its metal's colour if this player knows the metal.
-  state.spreads.forEach(s => { spreadAt[s.r + ',' + s.c] = knows(viewer(), s.from.r, s.from.c) ? s.type : 'unknown'; });
   const sel = selectedMiner();
   // Aiming: the area that would blow, and where each rival miner would land.
   const aim = myTurn() ? aimed() : null;
@@ -1603,7 +1600,6 @@ function renderBoard() {
       const tile = state.board[r][c];
       const key = r + ',' + c;
       const action = centres[key] ? 'blast' : tgt[key];
-      const spread = spreadAt[key];
       const isSel = sel.r === r && sel.c === c && !state.mode && !state.over;
       let tokens = '';
       const who = [];
@@ -1623,7 +1619,6 @@ function renderBoard() {
       if (action === 'blast') label += aim ? tr(', click to aim here instead', ', clicca per mirare qui') : tr(', click to aim the dynamite here', ', clicca per mirare la dinamite qui');
       if (landAt[key]) label += tr(', a rival miner would land here', ', un minatore rivale atterrerebbe qui');
       else if (altAt[key]) label += tr(', click to throw a rival miner here instead', ', clicca per lanciare qui un minatore rivale');
-      if (spread) label += tr(`, ${spread === 'unknown' ? 'a vein' : spread} spreads here at the end of the round`, `, ${spread === 'unknown' ? 'una vena' : oreLabel(spread).toLowerCase()} si estende qui a fine round`);
       if (lampSees(viewer(), r, c)) label += tr(', your lamp shows ore here', ', la tua lampada mostra minerale qui');
       if (inRumour(r, c)) label += tr(', rumoured gold nearby', ', si dice che ci sia oro qui vicino');
 
@@ -1633,9 +1628,7 @@ function renderBoard() {
       const classes = ['tile', action ? 't-' + action : '', tile.revealed ? '' : 'hid', isSel ? 'sel' : '', effect ? 'fx-' + effect : '', tile.type === 'town' ? 'town' : '', safeGround(tile) ? 'safe' : '', inAim[key] ? 'aimed' : '', pathAt[key] ? 'knock-path' : '', unknownVein ? 'unknown-vein' : ''].join(' ') + ownerClass;
       const uses = isOre(tile.type) && tile.revealed && tile.uses > 0
         ? `<span class="uses">${tile.uses}/${veinCapacity(r, c)}</span>` : '';
-      const extras = (spread
-        ? `<rect class="spread-mark" x="4" y="4" width="52" height="52" rx="6" fill="${spread === 'unknown' ? '#E8DFCC' : CONFIG.ore[spread].color}" fill-opacity=".16" stroke="${spread === 'unknown' ? '#E8DFCC' : CONFIG.ore[spread].color}" stroke-width="2" stroke-opacity=".85"/>`
-        : '') + (lampSees(viewer(), r, c) ? glintArt() : '');
+      const extras = lampSees(viewer(), r, c) ? glintArt() : '';   // veins about to spread aren't marked
 
       // A vein this player hasn't been to is drawn as a grey vein with a question mark.
       const shown = unknownVein ? { ...tile, type: 'copper' } : tile;
@@ -1685,6 +1678,18 @@ function renderBoard() {
       <div id="board" class="board${state.mode === 'blast' && myTurn() ? ' blasting' : ''}">${tiles}</div>
       ${state.rumour ? `<div class="rumour-zone" style="--r:${state.rumour.r - 1}; --c:${state.rumour.c - 1}" aria-hidden="true"></div>` : ''}
       <div class="floats" aria-hidden="true">${floats}</div>
+      ${detonatePop()}
+    </div>`;
+}
+
+// Once a blast is aimed, Detonate sits on the board, just below the area (above it near
+// the bottom edge), so it's right where you're looking.
+function detonatePop() {
+  const a = myTurn() ? aimed() : null;
+  if (!a) return '';
+  const below = a.r + 2 < CONFIG.boardSize;
+  return `<div class="detonate-pop${below ? '' : ' above'}" style="--r:${below ? a.r + 2 : a.r - 1}; --c:${a.c}">
+      <button class="btn danger detonate-btn" data-action="detonate">${tr('Detonate!', 'Detona!')}</button>
     </div>`;
 }
 
@@ -1692,6 +1697,7 @@ function renderBoard() {
 function previewBlast(e) {
   if (state.mode !== 'blast') return;
   document.querySelectorAll('.tile.in-blast').forEach(t => t.classList.remove('in-blast'));
+  if (aimed()) return;   // once placed, the aim stays put: it doesn't follow the pointer
   const btn = e.target.closest && e.target.closest('.tile.t-blast');
   if (!btn) return;
   for (const { r, c } of blastArea(Number(btn.dataset.r), Number(btn.dataset.c))) {
@@ -1770,11 +1776,6 @@ function renderSide() {
   const hasPowder = owns(state.current, 'dynamite');
   const canBlast = !locked && Object.keys(blastCentres()).length > 0;
 
-  // Only a short line when it matters; the buttons and board say the rest.
-  let hint = '';
-  if (state.over) hint = '';
-  else if (locked) hint = `<span class="thinking" style="--pc:${info.color}">${tr(`${playerName(state.current)}’s turn`, `Turno di ${playerName(state.current)}`)}</span>`;
-  else if (state.mode === 'blast') hint = aimed() ? tr('Tap a faint ring to throw them there instead.', 'Tocca un cerchio tenue per lanciarli lì.') : tr('Tap a tile to aim.', 'Tocca una casella per mirare.');
   const tabs = p.miners.length > 1 ? `<div class="miner-tabs">${p.miners.map((x, k) =>
     `<button class="btn tab${k === state.selected ? ' on' : ''}" data-action="select" data-key="${k}" ${locked || state.over ? 'disabled' : ''}>${minerName(state.current, k)} <span class="ap">${'●'.repeat(Math.max(0, x.ap))}${'○'.repeat(Math.max(0, actionsFor(state.current) - x.ap))}</span></button>`).join('')}</div>` : '';
   const pips = Array.from({ length: actionsFor(state.current) }, (_, k) =>
@@ -1793,9 +1794,12 @@ function renderSide() {
       : '',
   ];
   if (hasPowder) buttons.push(`<button class="btn${state.mode === 'blast' ? ' danger' : ''}" data-action="blast" ${canBlast || state.mode ? '' : 'disabled'}>${state.mode === 'blast' ? tr('Cancel blast', 'Annulla') : me().recharge > 0 ? tr(`Blast in ${me().recharge}`, `Esplosione tra ${me().recharge}`) : tr('Blast', 'Esplosione')}</button>`);
-  if (hasPowder && state.mode === 'blast' && !locked) {
-    if (aimed()) buttons.push(`<button class="btn danger detonate-btn" data-action="detonate">${tr('Detonate!', 'Detona!')}</button>`);
-  }
+  // If only the other player has the Dynamite, keep its row as an invisible placeholder,
+  // so the panel is the same height on both players' turns.
+  else if (SHOPS.includes('dynamite') && state.deeds.dynamite.owner !== null) buttons.push(`<button class="btn placeholder-btn" tabindex="-1" aria-hidden="true" disabled>${tr('Blast', 'Esplosione')}</button>`);
+  // Whose turn it is shows in the card's corner, in place of the action pips, so nothing below moves.
+  const waiting = locked && !state.over
+    ? `<span class="thinking" style="--pc:${info.color}">${tr(`${playerName(state.current)}’s turn`, `Turno di ${playerName(state.current)}`)}</span>` : '';
   buttons.push(`<button class="btn primary end-btn" data-action="end" ${state.over || locked ? 'disabled' : ''}>${tr('Abandon turn', 'Passa il turno')}</button>`);
   // Surrender works on any turn (it is your own game to give up), after a second click.
   const sure = confirmFor.key === 'surrender';
@@ -1805,10 +1809,9 @@ function renderSide() {
     <section class="card">
       <div class="card-head">
         <h2 style="color:${info.color}">${name}</h2>
-        <div class="pips" aria-label="${tr(`${m.ap} actions left for this miner`, `${m.ap} azioni rimaste a questo minatore`)}">${pips}</div>
+        ${waiting || `<div class="pips" aria-label="${tr(`${m.ap} actions left for this miner`, `${m.ap} azioni rimaste a questo minatore`)}">${pips}</div>`}
       </div>
       ${tabs}
-      ${hint ? `<p class="muted small">${hint}</p>` : ''}
       <div class="actions">${buttons.join('')}</div>
     </section>`;
 }
