@@ -374,6 +374,8 @@ const settings = {
 
 const minerName = (i, k) => (CONFIG.players[i].miners[k] ? tr(CONFIG.players[i].miners[k], IT.miners[k]) : tr(`Miner ${k + 1}`, `Minatore ${k + 1}`));
 const playerName = i => (state.names && state.names[i]) || ((i === 1 && settings.vsComputer && !net.role) ? 'Computer' : tr(CONFIG.players[i].name, IT.players[i]));
+// A player's name as shown on screen: always in the GoldRush font.
+const nameTag = i => `<span class="pname">${playerName(i)}</span>`;
 const isBotTurn = () => settings.vsComputer && !net.role && state.current === 1 && !state.over;
 // Whether the person at this screen may play right now (always, on a shared screen, except
 // while the computer plays; online, only on their own turn).
@@ -1800,7 +1802,7 @@ function renderSide() {
   else if (SHOPS.includes('dynamite') && state.deeds.dynamite.owner !== null) buttons.push(`<button class="btn placeholder-btn" tabindex="-1" aria-hidden="true" disabled>${tr('Blast', 'Esplosione')}</button>`);
   // Whose turn it is shows in the card's corner, in place of the action pips, so nothing below moves.
   const waiting = locked && !state.over
-    ? `<span class="thinking" style="--pc:${info.color}">${tr(`${playerName(state.current)}’s turn`, `Turno di ${playerName(state.current)}`)}</span>` : '';
+    ? `<span class="thinking" style="--pc:${info.color}">${tr(`${nameTag(state.current)}’s turn`, `Turno di ${nameTag(state.current)}`)}</span>` : '';
   buttons.push(`<button class="btn primary end-btn" data-action="end" ${state.over || locked ? 'disabled' : ''}>${tr('Abandon turn', 'Passa il turno')}</button>`);
   // Surrender works on any turn (it is your own game to give up), after a second click.
   const sure = confirmFor.key === 'surrender';
@@ -2006,7 +2008,7 @@ function renderPopup() {
     if (d) {
       status = d.owner === null
         ? tr(`For sale · $${d.price}`, `In vendita · $${d.price}`)
-        : tr(`Owned by ${playerName(d.owner)} · buy out for $${buyoutPrice(d.price)}`, `Di ${playerName(d.owner)} · rilevalo per $${buyoutPrice(d.price)}`);
+        : tr(`Owned by ${nameTag(d.owner)} · buy out for $${buyoutPrice(d.price)}`, `Di ${nameTag(d.owner)} · rilevalo per $${buyoutPrice(d.price)}`);
     }
     el.hidden = false;
     el.innerHTML = `
@@ -2068,7 +2070,7 @@ function renderPopup() {
   if (pop.kind === 'warn') {
     // Online or against the computer, the buyer is told they're about to win; everyone else is warned.
     const mine = (net.role || settings.vsComputer) && isMe(pop.player);
-    const who = playerName(pop.player), rival = playerName(1 - pop.player), n = CONFIG.deedsToWin;
+    const who = nameTag(pop.player), rival = nameTag(1 - pop.player), n = CONFIG.deedsToWin;
     el.hidden = false;
     el.innerHTML = `
     <div class="popup-card warn-card" role="alert" style="--hue:#A8321E; --pc:#A8321E">
@@ -2087,16 +2089,16 @@ function renderPopup() {
   const b = CONFIG.buildings[pop.shop];
   const buyer = CONFIG.players[pop.buyer];
   const title = pop.from === null
-    ? tr(`${playerName(pop.buyer)} bought the ${b.label}!`, `${playerName(pop.buyer)} ha comprato: ${bLabel(pop.shop)}!`)
-    : tr(`${playerName(pop.buyer)} bought out the ${b.label}!`, `${playerName(pop.buyer)} ha rilevato: ${bLabel(pop.shop)}!`);
+    ? tr(`${nameTag(pop.buyer)} bought the ${b.label}!`, `${nameTag(pop.buyer)} ha comprato: ${bLabel(pop.shop)}!`)
+    : tr(`${nameTag(pop.buyer)} bought out the ${b.label}!`, `${nameTag(pop.buyer)} ha rilevato: ${bLabel(pop.shop)}!`);
   const lost = pop.from !== null
-    ? `<p class="muted small">${tr(`${playerName(pop.from)} loses it${pop.shop === 'miner' ? ', and their Crew leaves' : ''}.`, `${playerName(pop.from)} lo perde${pop.shop === 'miner' ? ', e la sua Squadra se ne va' : ''}.`)}</p>` : '';
+    ? `<p class="muted small">${tr(`${nameTag(pop.from)} loses it${pop.shop === 'miner' ? ', and their Crew leaves' : ''}.`, `${nameTag(pop.from)} lo perde${pop.shop === 'miner' ? ', e la sua Squadra se ne va' : ''}.`)}</p>` : '';
   el.hidden = false;
   el.innerHTML = `
     <div class="popup-card" role="status" style="--hue:${b.hue}; --pc:${buyer.color}">
       <span class="popup-icon">${icon(pop.shop)}</span>
       <div>
-        <p class="eyebrow" style="color:${buyer.color}">${tr('New ability', 'Nuova abilità')} · ${playerName(pop.buyer)}</p>
+        <p class="eyebrow" style="color:${buyer.color}">${tr('New ability', 'Nuova abilità')} · ${nameTag(pop.buyer)}</p>
         <h2>${title}</h2>
         <p>${bText(pop.shop)}</p>
         ${lost}
@@ -2131,7 +2133,7 @@ function renderOverlay() {
       </div>`;
   };
   const buttons = net.role === 'guest'
-    ? `<p class="muted small">${tr(`Waiting for ${playerName(0)} to start a rematch…`, `In attesa che ${playerName(0)} avvii la rivincita…`)}</p><button class="btn" data-action="menu">${tr('Leave', 'Esci')}</button>`
+    ? `<p class="muted small">${tr(`Waiting for ${nameTag(0)} to start a rematch…`, `In attesa che ${nameTag(0)} avvii la rivincita…`)}</p><button class="btn" data-action="menu">${tr('Leave', 'Esci')}</button>`
     : `<button class="btn primary" data-action="rematch">${tr('Play again', 'Gioca ancora')}</button><button class="btn" data-action="menu">${tr('Main menu', 'Menu principale')}</button>`;
   el.hidden = false;
   el.innerHTML = `
@@ -2584,7 +2586,7 @@ function renderLobby() {
           <div class="join-row"><input id="join-code" maxlength="5" autocomplete="off" placeholder="${tr('CODE', 'CODICE')}" value="${settings.joinCode}"><button class="btn" data-action="join">${tr('Join', 'Entra')}</button></div>
         </div>`;
     } else if (net.conn && lobby.played) {
-      body = `<p class="muted">${tr('Playing online against', 'Giochi online contro')} ${playerName(1 - net.seat)}.</p><button class="btn" data-action="leave">${tr('Leave the game', 'Lascia la partita')}</button>`;
+      body = `<p class="muted">${tr('Playing online against', 'Giochi online contro')} ${nameTag(1 - net.seat)}.</p><button class="btn" data-action="leave">${tr('Leave the game', 'Lascia la partita')}</button>`;
     } else if (net.role === 'host') {
       body = net.code && net.status === 'waiting'
         ? `<p class="code-label">${tr('Your game code', 'Il codice della partita')}</p><p class="code">${net.code}</p>`
